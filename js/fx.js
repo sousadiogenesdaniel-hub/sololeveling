@@ -279,6 +279,19 @@ export function portaoFx(nome, cor, linha, aviso = "[ AVISO DO SISTEMA ] Uma Dun
     <div class="fx-lvl" style="top:calc(50% + 190px)">${linha}</div>`, 5000);
 }
 
+// Dungeon que se fechou pelo prazo (ou foi perdida): o portal gira, encolhe até um ponto e some num clarão
+export function dungeonFechouFx(nome, cor, linha) {
+  navigator.vibrate?.([300, 80, 120]);
+  const ctx = soundOn() && audio();
+  if (ctx) { tone(ctx, { f: 320, t: .2, d: 2, type: "sawtooth", v: .05, slide: 50 }); noise(ctx, .2, 1.8, .08);
+    tone(ctx, { f: 90, t: 2.3, d: .8, type: "sine", v: .14, slide: 40 }); }
+  return overlay("fx-portao fx-fechou", `<div class="fx-dark"></div>
+    <div class="fx-type">${typing("[ AVISO DO SISTEMA ] A Dungeon se fechou.")}</div>
+    <div class="fx-portal" style="--c:${cor}"></div><div class="fx-fechou-onda" style="--c:${cor}"></div>
+    <div class="fx-name" style="--c:#8b95a8;top:calc(50% + 110px);letter-spacing:.1em;font-size:1.4rem">${nome.toUpperCase()}</div>
+    <div class="fx-lvl" style="top:calc(50% + 190px)">${linha}</div>`, 5200);
+}
+
 // ---- extração de sombra por grau (quanto mais alto o grau, mais camadas e mais tempo) ----
 const EX = {
   soldado: { dur: 3.4, v: { dp: .1, dc: .2, df: .3, dsd: .6, ds: 1, do: 1.6, dn: 2, dfim: 2.6 } },

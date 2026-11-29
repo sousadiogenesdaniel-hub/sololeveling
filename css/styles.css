@@ -702,3 +702,14 @@ li.ex-ok { animation: exOk .9s ease-out; }
 .fx-sorteio .medalha-res.ouro { --c: var(--gold); }
 .fx-sorteio .medalha-res.xp { --c: #7aa2ff; }
 @media (prefers-reduced-motion: reduce) { .fx-ganho .moeda, .fx-ganho .faisca { display: none; } .fx-sorteio .medalha { animation: none; transform: rotateY(var(--fim)); } }
+
+/* ---- dungeon fechada pelo prazo: o portal encolhe até um ponto e some num clarão ---- */
+.fx-fechou .fx-portal { opacity: 1; animation: fechaPortal 2.3s .5s cubic-bezier(.6, 0, .9, .4) forwards, gira 1.1s linear infinite; }
+@keyframes fechaPortal { 0% { opacity: 1; transform: scale(1); } 75% { opacity: 1; transform: scale(.12); filter: drop-shadow(0 0 30px var(--c)) brightness(1.6); }
+  90% { opacity: 1; transform: scale(.04); filter: brightness(3); } 100% { opacity: 0; transform: scale(0); } }
+.fx-fechou-onda { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--c);
+  opacity: 0; animation: ondaFecha .9s 2.75s ease-out forwards; }
+@keyframes ondaFecha { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(9); } }
+.fx-fechou .fx-name { animation-delay: 3s; text-decoration: line-through; text-decoration-thickness: 2px; }
+.fx-fechou .fx-lvl { animation-delay: 3.4s; padding: 0 16px; }
+@media (prefers-reduced-motion: reduce) { .fx-fechou .fx-portal { opacity: 0; } .fx-fechou-onda { display: none; } }

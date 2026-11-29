@@ -118,7 +118,8 @@ export function fechaDe(abertoEm) {
 }
 
 // Abre o portão no dia sorteado, fecha os vencidos e aplica a pena da Emergência ignorada.
-// Devolve { eventos, abriu } (abriu = portão que acabou de abrir, para a animação).
+// Devolve { eventos, abriu, fechou } (abriu = portão que acabou de abrir; fechou = os que fecharam pelo prazo e ainda
+// não tiveram a animação de fechamento, dos últimos 7 dias). Cada um aparece uma vez.
 export function atualizarPortoes() {
   const t = today(), eventos = [];
   let abriu = null;
@@ -134,6 +135,8 @@ export function atualizarPortoes() {
     }
     if (p.status === "oculto" && p.ws < weekStart()) p.status = "perdido";
   }
+  const fechou = Object.values(S.portoes || {}).filter(x => (x.status === "expirou" || x.status === "ignorado") && !x.avisoFechou && x.fecha >= addDays(t, -7));
+  fechou.forEach(x => { x.avisoFechou = true; });
   const p = portaoSemana();
   if (p.status === "oculto" && t >= p.dia) {
     const testeColado = S.days[t]?.testeFeito || S.days[addDays(t, -1)]?.testeFeito;
@@ -147,7 +150,7 @@ export function atualizarPortoes() {
       abriu = p;
     }
   }
-  return { eventos, abriu };
+  return { eventos, abriu, fechou };
 }
 
 export function entrarPortao() {
@@ -302,6 +305,7 @@ export function atualizarNomeados() {
 }
 function falhaNomeado(k, motivo) {
   const g = nomeados()[k];
+  g.avisoFalha = { motivo, d: today() }; // a animação de fechamento aparece na próxima abertura do app
   // os itens feitos ficam no histórico: somam nos Contadores mesmo sem vencer
   const feitos = (g.desafio?.itens || []).filter((_, i) => g.feitos?.[i]);
   (g.historico ||= []).push({ d: g.dia || g.prazo || today(), motivo, fase: g.fase, ...(feitos.length ? { itens: feitos } : {}) });

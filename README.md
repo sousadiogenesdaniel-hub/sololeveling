@@ -178,7 +178,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Dungeons:** um por semana, num dia sorteado e sem aviso, com desafio calculado pelos máximos (contra o relógio,
   circuito ou resistência) e 2 dias para entrar: o dia em que abre e o seguinte, sem contar o descanso (aberta na
   quinta com descanso na sexta, vai até sábado à meia-noite; entrar no descanso pode, por escolha do jogador). Uma
-  aberta por vez: se a da semana anterior ainda estiver aberta, a nova espera. Normal (73%, opcional: +100 XP, baú Épico+, corpo e chance de item),
+  aberta por vez: se a da semana anterior ainda estiver aberta, a nova espera. Fechou pelo prazo (ou uma nomeada se
+  perdeu), a próxima abertura do app mostra o portal se fechando, uma vez só. Normal (73%, opcional: +100 XP, baú Épico+, corpo e chance de item),
   Red (15%, mais difícil; depois de entrar, sair ou estourar o tempo custa 50 XP) e de Emergência (12%,
   obrigatório: ignorar ou falhar custa 150 XP e 50 Ouro, sem Zona de Penalidade). Nunca na Zona de Penalidade nem
   colado num Teste de Rank. Não substitui a missão do dia.

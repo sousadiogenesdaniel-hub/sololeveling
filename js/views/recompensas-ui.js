@@ -3,7 +3,7 @@ import { go, refresh } from "../core.js";
 import { S, save } from "../store.js";
 import { today, esc, fmt, iso } from "../util.js";
 import { aviso, modal, closeModal, toast } from "../ui.js";
-import { celebrate, bauFx, recordeFx, tituloFx, portaoFx, itemFx, evolucaoFx, missaoFx, ganhoFx } from "../fx.js";
+import { celebrate, bauFx, recordeFx, tituloFx, portaoFx, itemFx, evolucaoFx, missaoFx, ganhoFx, dungeonFechouFx } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
 import { levelInfo, grant } from "../game.js";
 import { RAR, itemBase, migrarArsenal, possui, HP } from "../premios.js";
@@ -163,14 +163,15 @@ export async function avisosDoSistema() {
   migrarRegistroDungeons(); save();
   const antes = !!atualizacao;
   const atual = nativo ? !!(await conferirAtualizacao()) : false;
-  const { eventos, abriu } = atualizarPortoes();
+  const { eventos, abriu, fechou } = atualizarPortoes();
   const nomeados = atualizarNomeados();
+  const perdidos = Object.entries(S.nomeados || {}).filter(([, g]) => g.avisoFalha); // nomeada perdida (prazo ou dia marcado)
   save();
   const rel = relatorioPendente(); save();
   const toque = await toqueDeRecolher();
   const arsenal = mig && (mig.ouro || possui("manto-necromante"));
   const registro = reg && S.classe === "necromante";
-  const mostrou = !!(toque || eventos.length || rel || abriu || nomeados.length || arsenal || registro || precisaEscolherClasse() || atual !== antes);
+  const mostrou = !!(toque || eventos.length || rel || abriu || fechou.length || perdidos.length || nomeados.length || arsenal || registro || precisaEscolherClasse() || atual !== antes);
   if (registro) await aviso("Registro das Sombras", `<p>O exército agora tem <b>100 sombras com nome e número</b>: 65 Soldados, 20 Elites, 10 Cavaleiros, 4 Comandantes e o Marechal.
       As de cada rank só se levantam com você naquele rank ou acima, então o Registro só fecha no S.</p>
     <p>Elas sobem 1 nível a cada 10 missões e evoluem: Soldado → Elite → Cavaleiro.</p>
@@ -194,6 +195,18 @@ export async function avisosDoSistema() {
     await aviso(N.nome, `<p>Abriu. Você tem <b>${NOM.escolher} dias</b> para escolher o dia: são umas 4 horas ou mais, com 21 km de corrida e 40 km de bike pelo GPS.</p>
       <a class="btn primary block" href="#/portao" data-close>Ver o desafio e escolher o dia</a>`, { botao: "Depois" });
   }
+  // dungeons que fecharam pelo prazo (antes da cobrança da Emergência ignorada)
+  for (const p of fechou) {
+    const T = TIPOS[p.tipo];
+    await dungeonFechouFx(`${T.nome} · rank ${p.rank}`, T.cor, p.status === "ignorado"
+      ? `Obrigatória e ignorada: o prazo acabou em ${fmtD(p.fecha)} · toque para continuar`
+      : `O prazo acabou em ${fmtD(p.fecha)}. O que ela guardava se perdeu · toque para continuar`);
+  }
+  for (const [k, g] of perdidos) {
+    const N = NOMEADOS[k];
+    await dungeonFechouFx(N.nome, N.cor, `${g.avisoFalha.motivo}. ${g.status === "esgotado" ? "As chances deste rank acabaram" : "Ela volta em algumas semanas"} · toque para continuar`);
+    delete g.avisoFalha; save();
+  }
   if (eventos.length) await aviso("Dungeon", `<ul class="list">${eventos.map(linhaEv).join("")}</ul>`);
   if (rel) {
     await aviso("Relatório semanal do Sistema", `<p>Semana de ${fmtD(rel.ws)} a ${fmtD(rel.we)}</p>
@@ -203,7 +216,7 @@ export async function avisosDoSistema() {
       <a class="btn block" style="margin-top:10px" href="#/relatorio/${rel.ws}" data-close>Ver relatório completo</a>`, { botao: "Fechar" });
   }
   if (abriu) await portaoFx(TIPOS[abriu.tipo].nome + " · rank " + abriu.rank, TIPOS[abriu.tipo].cor,
-    abriu.tipo === "emergencia" ? "Obrigatória · fecha amanhã à meia-noite" : "Fecha amanhã à meia-noite · toque para continuar");
+    abriu.tipo === "emergencia" ? `Obrigatória · fecha ${fmtD(abriu.fecha)} à meia-noite` : `Fecha ${fmtD(abriu.fecha)} à meia-noite · toque para continuar`);
   await mostrarClasseSePreciso();
   return mostrou;
 }
