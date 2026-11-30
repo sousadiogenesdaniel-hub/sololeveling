@@ -5,7 +5,7 @@ import { today, addDays, fmt, fmtShort, fmtDate, signed, daysBetween, $ } from "
 import { header, panel } from "../ui.js";
 import { totals, spent, mealsOf, weightGoal, weightTrend } from "../game.js";
 import { WEEKLY } from "./outros.js";
-import { attendanceBoard } from "./assiduidade.js";
+import { attendanceBoard, dietBoard } from "./assiduidade.js";
 import { contadoresPanel } from "./contadores.js";
 
 let period = 90, charts = [];
@@ -61,6 +61,7 @@ views.evolucao = () => {
     ${panel("Resumo", `<table class="t"><tr><th></th><th>Início</th><th>Atual</th><th>Variação</th><th>Meta</th></tr>
       ${row("Peso", ini, atual, p.metaPeso, p.metaMargem ? `± ${fmt(p.metaMargem)} kg` : "kg")}${row("Abdômen", abdIni, abdAt, p.metaAbdomen, "cm")}</table>`)}
     ${attendanceBoard()}
+    ${dietBoard()}
     ${forecast(atual)}
     ${panel("Peso (kg)", box("c-peso"))}
     ${panel("Abdômen (cm)", box("c-abd"))}

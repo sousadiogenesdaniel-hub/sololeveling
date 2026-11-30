@@ -6,7 +6,7 @@ import { actions, refresh } from "../core.js";
 import { S } from "../store.js";
 import { today, iso, parseDay, fmt, fmtDate } from "../util.js";
 import { panel } from "../ui.js";
-import { isObligated } from "../game.js";
+import { isObligated, isRestDay, mealsOf, totals, cotaKcal } from "../game.js";
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const chosen = {}; // ano escolhido nas setas, por quadro (ausente = ano atual)
@@ -68,5 +68,42 @@ export function attendanceBoard() {
     <div class="as-legend small muted"><span><i class="as-c as-ok"></i> cumprida</span><span><i class="as-c as-bad"></i> falta</span>
       <span><i class="as-c as-rest"></i> descanso</span><span><i class="as-c as-hoje"></i> hoje, pendente</span></div>
     <p class="small muted" style="margin-bottom:0">Sequência atual: <b class="num">${fmt(S.game.streak)}</b> treinos · recorde: <b class="num">${fmt(S.game.bestStreak)}</b>. Assiduidade = cumpridas ÷ dias cobrados${b.multiAno ? " neste ano" : ""}.</p>`,
+    "", b.nav);
+}
+
+// Quadro da dieta: verde = dentro da meta ou abaixo · vermelho = acima da meta · cinza = dia de Loja (comprou algo)
+// ou de descanso · contorno = hoje, ainda em aberto · vazio = sem nada anotado. A meta é a que valia no dia (guardada
+// no fechamento do dia); dias antigos, sem ela, usam a meta de hoje.
+function dieta(d) {
+  const rec = S.days[d], meta = rec?.dietaMeta || S.profile?.metaKcal, kcal = Math.round(totals(rec?.meals || mealsOf(d)).kcal);
+  const loja = cotaKcal(d) > 0, descanso = isRestDay(d);
+  const st = d === today() ? "hoje" : loja || descanso ? "rest" : !meta || kcal <= 0 ? "none" : kcal <= meta ? "ok" : "bad";
+  return { st, meta, kcal, loja, descanso };
+}
+export function dietBoard() {
+  if (!S.profile?.metaKcal) return "";
+  const b = yearBoard({
+    key: "dieta",
+    statusOf: d => dieta(d).st,
+    titleOf: d => { const x = dieta(d), k = `${fmt(x.kcal)} de ${fmt(x.meta)} kcal`;
+      return x.st === "ok" ? `dentro da meta (${k})` : x.st === "bad" ? `acima da meta (${k})` : x.st === "hoje" ? "hoje, em aberto"
+        : x.loja ? "comprou na Loja" : x.descanso ? "descanso" : "sem registro"; },
+  });
+  const { ok, bad } = b.counts, total = ok + bad, pct = total ? Math.round(ok / total * 100) : null;
+  // sequência: dias seguidos na meta até ontem; dia de Loja e descanso não quebram, falta de registro sim
+  let seq = 0;
+  for (let i = 1, d = today(); i < 400; i++) {
+    d = iso(new Date(parseDay(today()).getTime() - i * 864e5)); if (d < startDay()) break;
+    const st = dieta(d).st; if (st === "ok") seq++; else if (st !== "rest") break;
+  }
+  return panel("Dieta", `
+    <div class="grid3" style="margin-bottom:12px">
+      <div class="tile"><div class="lbl">Na meta</div><div class="val num ok">${ok}</div></div>
+      <div class="tile"><div class="lbl">Acima</div><div class="val num ${bad ? "bad" : ""}">${bad}</div></div>
+      <div class="tile"><div class="lbl">Acerto</div><div class="val num">${pct === null ? "—" : pct + "%"}</div></div></div>
+    ${b.html}
+    <div class="as-legend small muted"><span><i class="as-c as-ok"></i> na meta ou abaixo</span><span><i class="as-c as-bad"></i> acima da meta</span>
+      <span><i class="as-c as-rest"></i> Loja ou descanso</span><span><i class="as-c as-hoje"></i> hoje, em aberto</span></div>
+    <p class="small muted" style="margin-bottom:0">Sequência atual: <b class="num">${fmt(seq)}</b> dia${seq === 1 ? "" : "s"} na meta (Loja e descanso não quebram). Percentual = dias na meta ÷ dias conferidos${b.multiAno ? " neste ano" : ""}; dia sem nada anotado fica de fora.</p>`,
     "", b.nav);
 }

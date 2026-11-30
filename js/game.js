@@ -298,6 +298,7 @@ export function processDays() {
       if (typeof S.hp === "number") { const a = S.hp; S.hp = Math.max(0, a + R.faltaHp); ev.hp = S.hp - a; } // falta = dano no HP do Manto
       report.push(ev);
     }
+    if (S.profile?.metaKcal) rec.dietaMeta = S.profile.metaKcal; // a meta daquele dia fica guardada (quadro da dieta)
     const dieta = dietVerdict(d, rec);
     if (dieta) report.push(grant(dieta.xp, dieta.gold, dieta.motivo, d));
     // fim da semana do jogo: bônus da semana inteira dentro da meta de calorias
