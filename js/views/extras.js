@@ -8,24 +8,34 @@ import { today, iso, esc, fmt, num, uid, fmtDate, fmtShort, addDays, distM, $ } 
 import { header, panel, modal, closeModal, toast, confirmBox, showEvents } from "../ui.js";
 import { checarMarcos, checarConquistas } from "../conquistas.js";
 import { mostrarTitulos } from "./recompensas-ui.js";
-import { tmb, weightOn, grant, extrasKcal, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
+import { tmb, weightOn, grant, extrasKcal, kcalFaixas, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
 import { finalizarCampo } from "../portoes.js";
 import { bauFx, portaoFx, falhaFx } from "../fx.js";
 import { RAR } from "../premios.js";
 import { mudarHp } from "../premios.js";
 
-// Recompensa das atividades extras do dia (somadas): a partir de 250 kcal, +10 XP e +1 HP; acima de 700 kcal, mais
-// +20 XP e +2 HP. O HP só vale para quem tem o Manto do Necromante. Recalcula ao salvar, editar ou excluir: se o total
-// cair abaixo da faixa, o que foi dado volta. O percurso da Dungeon de Campo não conta aqui (é da dungeon).
-export const ATIV = [{ kcal: 250, xp: 10, hp: 1 }, { kcal: 700, xp: 20, hp: 2, acima: true }];
+// Recompensa das atividades extras do dia (somadas): três faixas de +25 XP, em 250, 500 e mais de 700 kcal (com o Manto
+// do Necromante, +1, +1 e +2 HP). A atividade rastreada pelo GPS conta inteira; a registrada à mão, metade das calorias
+// (kcalFaixas). Recalcula ao salvar, editar ou excluir: se o total cair abaixo da faixa, o que foi dado volta. O percurso
+// da Dungeon de Campo não conta aqui (é da dungeon). Nada aqui passa dos 100 XP da missão.
+export const ATIV = [{ kcal: 250, xp: 25, hp: 1 }, { kcal: 500, xp: 25, hp: 1 }, { kcal: 700, xp: 25, hp: 2, acima: true }];
+const ATIV_V1 = [{ kcal: 250, xp: 10, hp: 1 }, { kcal: 700, xp: 20, hp: 2, acima: true }]; // regra até 30/11/2026
 const faixa = kcal => ATIV.filter(f => f.acima ? kcal > f.kcal : kcal >= f.kcal).length;
+const somaFaixas = (lista, n, k) => lista.slice(0, n).reduce((s, f) => s + f[k], 0);
+// XP que as atividades de um dia deram (dias antigos pela regra antiga)
+const xpAtividades = dd => somaFaixas(dd?.ativV === 2 ? ATIV : ATIV_V1, dd?.ativFaixa ?? (dd?.extraXp ? 1 : 0), "xp");
 export function premiarAtividades(date) {
-  const dd = day(date), kcal = extrasKcal(date, { campo: false }), nova = faixa(kcal);
+  const dd = day(date), nova = faixa(kcalFaixas(date)), ev = [];
   const antes = dd.ativFaixa ?? (dd.extraXp ? 1 : 0); // antes da regra das 250 kcal, a 1ª atividade do dia dava +10 XP
-  dd.ativFaixa = nova;
-  const ev = [];
+  if (dd.ativV !== 2 && antes > 0) { // dia da regra antiga editado agora: acerta a diferença de uma vez
+    const dx = somaFaixas(ATIV, nova, "xp") - somaFaixas(ATIV_V1, antes, "xp"), dh = somaFaixas(ATIV, nova, "hp") - somaFaixas(ATIV_V1, antes, "hp");
+    Object.assign(dd, { ativFaixa: nova, ativV: 2 });
+    if (dx || dh) ev.push({ ...grant(dx, 0, "Atividades do dia recalculadas pela regra nova", date), hp: mudarHp(dh) });
+    return ev;
+  }
+  Object.assign(dd, { ativFaixa: nova, ativV: 2 });
   for (let i = antes; i < nova; i++) { const f = ATIV[i];
-    ev.push({ ...grant(f.xp, 0, `Atividades do dia: ${i ? "mais de" : "pelo menos"} ${f.kcal} kcal`, date), hp: mudarHp(f.hp) }); }
+    ev.push({ ...grant(f.xp, 0, `Atividades do dia: ${f.acima ? "mais de" : "pelo menos"} ${f.kcal} kcal`, date), hp: mudarHp(f.hp) }); }
   for (let i = antes; i > nova; i--) { const f = ATIV[i - 1];
     ev.push({ ...grant(-f.xp, 0, `Atividades do dia abaixo de ${f.kcal} kcal`, date), hp: mudarHp(-f.hp) }); }
   return ev;
@@ -80,22 +90,22 @@ export const extrasOf = date => S.days[date]?.extras || [];
 // ---- diário das atividades (como o da Comida): total por dia, semana e mês -----------------------
 function resumoDia(d) {
   const ex = extrasOf(d), dd = S.days[d] || {};
-  const faixa = dd.ativFaixa ?? (dd.extraXp ? 1 : 0);
   return { ex, kcal: extrasKcal(d), min: ex.reduce((n, e) => n + (e.dados?.tempo || 0), 0), km: ex.reduce((n, e) => n + (e.dados?.dist || 0), 0),
-    passos: ex.reduce((n, e) => n + (e.gps?.passos || 0), 0), xp: ATIV.slice(0, faixa).reduce((n, f) => n + f.xp, 0) };
+    passos: ex.reduce((n, e) => n + (e.gps?.passos || 0), 0), xp: xpAtividades(dd) };
 }
 function somaPeriodo(de, ate) {
   const r = { kcal: 0, min: 0, km: 0, passos: 0, dias: 0, xp: 0 };
   for (let d = de; d <= ate; d = addDays(d, 1)) { const x = resumoDia(d); if (!x.ex.length) continue; r.dias++; r.kcal += x.kcal; r.min += x.min; r.km += x.km; r.passos += x.passos; r.xp += x.xp; }
   return r;
 }
-// Barra do dia até as faixas de 250 e 700 kcal
+// Barra do dia até as faixas de 250, 500 e 700 kcal (com as calorias que contam: à mão, metade)
 function faixasHoje(t) {
-  const k = extrasKcal(t, { campo: false }), max = Math.max(ATIV[1].kcal * 1.15, k), pct = v => Math.min(100, v / max * 100);
+  const k = kcalFaixas(t), real = extrasKcal(t, { campo: false }), max = Math.max(ATIV.at(-1).kcal * 1.15, k), pct = v => Math.min(100, v / max * 100);
   const prox = ATIV.find(f => f.acima ? k <= f.kcal : k < f.kcal);
   return `<div class="ativ-barra" role="img" aria-label="${fmt(k)} kcal hoje"><i style="width:${pct(k)}%"></i>
       ${ATIV.map(f => `<b class="${(f.acima ? k > f.kcal : k >= f.kcal) ? "ok" : ""}" style="left:${pct(f.kcal)}%"><span>${f.kcal}</span></b>`).join("")}</div>
-    <p class="small ${prox ? "muted" : "ok"}" style="margin:22px 0 6px">${prox ? `Faltam <b>${fmt(Math.max(1, f2(prox, k)))} kcal</b> para ${prox.acima ? "passar de" : "chegar a"} ${prox.kcal} kcal (+${prox.xp} XP).` : "As duas faixas do dia batidas."}</p>`;
+    <p class="small ${prox ? "muted" : "ok"}" style="margin:22px 0 6px">${prox ? `Faltam <b>${fmt(Math.max(1, f2(prox, k)))} kcal</b> para ${prox.acima ? "passar de" : "chegar a"} ${prox.kcal} kcal (+${prox.xp} XP).` : "As três faixas do dia batidas."}</p>
+    ${real > k ? `<p class="small muted" style="margin:0 0 6px">Contam ~${fmt(k)} das ~${fmt(real)} kcal de hoje: atividade registrada à mão conta metade. Rastreie pelo GPS para contar inteira.</p>` : ""}`;
 }
 const f2 = (f, k) => f.acima ? f.kcal + 1 - k : f.kcal - k;
 // Passos: contados pelo celular durante o rastreamento a pé (app Android 2.2)
@@ -141,7 +151,7 @@ views.extras = () => {
   return `${header()}<div class="stack">
     ${tracking}
     ${panel("Atividades extras", `<p class="small muted" style="margin-top:0">O que você fez além da missão diária. As calorias entram no gasto do dia (Início e Evolução).
-      Somando <b>${ATIV[0].kcal} kcal</b> no dia: +${ATIV[0].xp} XP (e +${ATIV[0].hp} HP com o Manto). Acima de <b>${ATIV[1].kcal} kcal</b>: mais +${ATIV[1].xp} XP e +${ATIV[1].hp} HP. Não substitui a missão.</p>
+      Três faixas no dia: <b>${ATIV[0].kcal}</b>, <b>${ATIV[1].kcal}</b> e mais de <b>${ATIV[2].kcal} kcal</b>, +${ATIV[0].xp} XP cada (e +${ATIV[0].hp}, +${ATIV[1].hp} e +${ATIV[2].hp} HP com o Manto). Atividade rastreada pelo GPS conta inteira; registrada à mão, metade. Não substitui a missão.</p>
       <button class="btn primary block" data-act="newExtra">+ Registrar atividade</button>
       ${tr ? "" : `<button class="btn block" style="margin-top:8px" data-act="startTrack">📍 Rastrear agora com GPS</button>`}`)}
     ${bonusPanel()}
@@ -169,7 +179,7 @@ export function bonusPanel() {
       <b>${metaCampo("corrida")} km correndo</b>, <b>${metaCampo("caminhada")} km de caminhada</b>, <b>${metaCampo("trilha")} km de trilha</b> ou <b>${metaCampo("bike")} km de bike</b>
       (metas do rank ${levelInfo().rank}; elas sobem a cada rank).
       Vencendo, o Sistema sorteia o prêmio: <b class="gold">${BONUS.gpsOuro} Ouro</b> ou <b class="ok">${campoXp(BONUS.gpsOuro)} XP</b> em semana sem falta, ou <b class="gold">${BONUS.gpsOuroSeq} Ouro</b> ou <b class="ok">${campoXp(BONUS.gpsOuroSeq)} XP</b> se a semana teve falta mas as últimas ${BONUS.seguidos} missões foram cumpridas. Às vezes vem uma surpresa. Uma vitória por dia.</p>
-    <p class="small muted">Uma tentativa por tipo no dia: só a primeira de cada tipo conta. O percurso da dungeon não é atividade extra (não soma para as faixas de ${ATIV[0].kcal} e ${ATIV[1].kcal} kcal), mas as calorias entram no gasto do dia.</p>
+    <p class="small muted">Uma tentativa por tipo no dia: só a primeira de cada tipo conta. O percurso da dungeon não é atividade extra (não soma para as faixas de ${ATIV[0].kcal}, ${ATIV[1].kcal} e ${ATIV[2].kcal} kcal), mas as calorias entram no gasto do dia.</p>
     <ul class="list small">${CAMPO_TIPOS.map(linha).join("")}</ul>
     <p class="small ${st.ok || st.feito ? "ok" : "warn"}">${st.ok || st.feito ? "✔ " : ""}${st.motivo}</p>
     ${entrar}

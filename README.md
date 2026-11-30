@@ -25,8 +25,10 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Gasto do dia** (Início, Comida e Evolução): repouso × 1,2 + a soma de tudo o que foi feito: missão, atividades extras,
   Dungeon de Campo, as outras dungeons (a parte de força, pelo tempo lá dentro, MET 8, até 2 h; as corridas pelo GPS já
   entram como atividade) e os impulsos vencidos. O Início mostra de onde veio cada parte.
-- **Atividades extras do dia** (somadas; o percurso da Dungeon de Campo não entra): a partir de 250 kcal, +10 XP e +1 HP; acima
-  de 700 kcal, mais +20 XP e +2 HP (o HP só com o Manto do Necromante). Editar ou excluir recalcula. A tela mostra a
+- **Atividades extras do dia** (somadas; o percurso da Dungeon de Campo não entra): três faixas de +25 XP, em 250, 500
+  e mais de 700 kcal (+1, +1 e +2 HP com o Manto do Necromante), no máximo 75 XP, abaixo dos 100 da missão. A atividade
+  rastreada pelo GPS conta inteira; a registrada à mão conta metade das calorias para as faixas (o gasto do dia usa o
+  valor inteiro). Editar ou excluir recalcula; um dia da regra antiga (+10/+20) editado é acertado pela regra nova. A tela mostra a
   barra do dia até as duas faixas e um diário (como o da Comida): totais da semana e do mês e cada dia com as suas
   atividades, kcal e XP.
 - **Passos** (app Android 2.2): na caminhada, trilha e corrida rastreadas pelo GPS, o app conta os passos com o contador
@@ -166,8 +168,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   Dungeons, nunca repetidos, em qualquer rank igual ou maior que o do item: Dungeon comum dá Comum (30%), de Emergência
   Comum ou Raro (40%), Vermelho Raro ou Épico (50%). Com item, metade das vezes vem só ele, sem baú. Os itens
   provisórios de antes viraram Ouro.
-- **HP e dia de folga:** o Manto guarda HP: +1 por missão, por Dungeon vencido e por dia de atividades com 250 kcal
-  (+2 acima de 700); uma falta tira 25. Guarda até 100. Com 100 HP, troque por um dia de folga: sem missão e sem
+- **HP e dia de folga:** o Manto guarda HP: +1 por missão, por Dungeon vencido e nas faixas de atividades do dia
+  (+1 em 250 kcal, +1 em 500, +2 acima de 700); uma falta tira 25. Guarda até 100. Com 100 HP, troque por um dia de folga: sem missão e sem
   penalidade, só no próprio dia e antes de cumprir a missão (nunca apaga uma falta).
 - **Dungeons nomeadas:** o **Dungeon do Inferno** (abre no rank A, dá o Grimório da Noite Eterna, o 6º livro) e o
   **Dungeon do Trono** (abre no S, dá o Anel do Domínio). Avisam ao abrir e dão 7 dias para escolher o dia. Desafio:

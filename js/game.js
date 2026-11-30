@@ -110,8 +110,11 @@ export function tmb(date = today()) { // Mifflin-St Jeor
 // Gasto do dia = repouso × 1,2 + a soma de tudo o que você fez (sem contar o repouso duas vezes): missão, atividades
 // extras, Dungeon de Campo, as outras dungeons e os impulsos vencidos.
 // As atividades da Dungeon de Campo ficam na lista do dia (campo: true), mas não são atividades extras: não contam
-// para as faixas de 250/700 kcal (campo: false tira elas da soma).
+// para as faixas de 250, 500 e 700 kcal (campo: false tira elas da soma).
 export const extrasKcal = (date, { campo = true } = {}) => (S.days[date]?.extras || []).filter(e => campo || !e.campo).reduce((n, e) => n + e.kcal, 0);
+// Calorias que contam para as faixas de XP das atividades extras: a rastreada pelo GPS conta inteira, a registrada à
+// mão conta metade (o gasto do dia usa sempre o valor inteiro). O percurso da Dungeon de Campo fica de fora.
+export const kcalFaixas = date => Math.round((S.days[date]?.extras || []).filter(e => !e.campo).reduce((n, e) => n + e.kcal * (e.gps ? 1 : 0.5), 0));
 const gastosKcal = date => Object.values(S.days[date]?.gastos || {}).reduce((n, v) => n + v, 0);
 export function spent(date = today()) {
   return Math.round(tmb(date) * 1.2 + (S.days[date]?.workout?.kcal || 0) + extrasKcal(date) + gastosKcal(date));

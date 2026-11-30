@@ -20,7 +20,7 @@ function hpPanel() {
   return panel("HP do Manto", `<div class="row between"><b class="hpv num" style="font-size:1.4rem">${S.hp} / ${HP.max}</b>
       <span class="small muted">${(S.folgas || []).length} folga${(S.folgas || []).length === 1 ? "" : "s"} usada${(S.folgas || []).length === 1 ? "" : "s"}</span></div>
     <div class="hpbar" style="margin:8px 0"><i style="width:${S.hp / HP.max * 100}%"></i></div>
-    <p class="small muted" style="margin:0">+1 HP por missão cumprida, por Dungeon vencida e por dia de atividades com 250 kcal (+2 acima de 700). Uma falta tira 25.
+    <p class="small muted" style="margin:0">+1 HP por missão cumprida e por Dungeon vencida; nas atividades do dia, +1 em 250 kcal, +1 em 500 e +2 acima de 700. Uma falta tira 25.
       Com ${HP.folga} HP, troque por um <b>dia de folga</b>: sem missão e sem penalidade, só no próprio dia e antes de cumprir a missão.</p>
     ${pf.ok ? `<button class="btn primary block" style="margin-top:10px" data-act="usarFolga">Usar o dia de folga hoje (−${HP.folga} HP)</button>`
       : hoje ? `<p class="ok small" style="margin-bottom:0">Hoje é o seu dia de folga.</p>` : ""}`);

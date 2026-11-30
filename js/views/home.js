@@ -4,7 +4,7 @@ import { views, actions, refresh } from "../core.js";
 import { S } from "../store.js";
 import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate } from "../util.js";
 import { header, panel } from "../ui.js";
-import { mealsOf, totals, spent, gastoPartes, extrasKcal, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente } from "../game.js";
+import { mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente } from "../game.js";
 import { workoutFor, currentTrack } from "../tracks.js";
 import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
@@ -132,9 +132,9 @@ function reminders() {
   const meta = S.profile.metaKcal, comido = Math.round(totals(mealsOf(t)).kcal);
   if (meta && comido <= meta) items.push(["Fechar o dia dentro da meta de calorias", `+${R.kcalXp} XP`, "comida", "Comida", `restam ${fmt(meta - comido)} kcal; o Sistema confere amanhã`]);
   // atividades extras: a próxima faixa do dia
-  const ak = extrasKcal(t, { campo: false }), prox = ATIV.find(f => f.acima ? ak <= f.kcal : ak < f.kcal);
+  const ak = kcalFaixas(t), prox = ATIV.find(f => f.acima ? ak <= f.kcal : ak < f.kcal); // à mão conta metade
   if (prox) items.push([`Atividades extras: ${prox.acima ? "passar de" : "chegar a"} ${prox.kcal} kcal no dia`, `+${prox.xp} XP`, "extras", "Atividades",
-    `hoje ~${fmt(ak)} kcal; faltam ~${fmt(Math.max(1, (prox.acima ? prox.kcal + 1 : prox.kcal) - ak))} kcal`]);
+    `hoje ~${fmt(ak)} kcal contando; faltam ~${fmt(Math.max(1, (prox.acima ? prox.kcal + 1 : prox.kcal) - ak))} kcal (à mão conta metade)`]);
   // dungeons abertas: o XP é fixo por tipo (mais o anel); o que varia é o baú ou o item
   const p = portaoAberto();
   if (p) { const T = TIPOS[p.tipo], pe = PENA[p.tipo];

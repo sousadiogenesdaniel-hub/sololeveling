@@ -145,7 +145,7 @@ export function migrarArsenal() {
 }
 
 // ---- HP (do Manto do Necromante) ----------------------------------------------------------
-// +1 por missão, por Dungeon vencida e por dia de atividades com 250 kcal (+2 acima de 700); uma falta tira 25.
+// +1 por missão, por Dungeon vencida e nas faixas de atividades do dia (+1 em 250, +1 em 500, +2 acima de 700 kcal); uma falta tira 25.
 // Com 100 HP dá para trocar por um dia de folga: só no próprio dia, antes de cumprir a missão, nunca para apagar
 // uma falta. Guarda no máximo 100 (uma folga por vez).
 export const HP = { max: 100, folga: 100, missao: 1, portao: 1 };
