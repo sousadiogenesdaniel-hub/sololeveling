@@ -1,7 +1,7 @@
 // Bloqueio de apps (só no app Android) e página de download do app Android (no navegador)
 import { views, actions, refresh } from "../core.js";
 import { S, save } from "../store.js";
-import { esc, fmtTime, fmtDate, iso } from "../util.js";
+import { esc, fmtTime, fmtDate, iso, today } from "../util.js";
 import { header, panel, toast, confirmBox, sysMessage } from "../ui.js";
 import { inPenalty, grant } from "../game.js";
 import { nativo, nativeStatus, syncNative, ultimoSync, atualizacao } from "../native.js";
@@ -117,7 +117,11 @@ function toquePanel(st) {
   const des = !t.ligado ? `<button class="btn block" data-act="toqueLigar">Ligar o toque de recolher</button>`
     : t.desligarEm ? `<p class="small warn">Desliga em ${fmtDate(iso(new Date(t.desligarEm)), { day: "2-digit", month: "2-digit" })} às ${fmtTime(t.desligarEm)}.</p><button class="btn block" data-act="toqueCancelarDesligar">Cancelar o pedido</button>`
     : `<button class="btn ghost block" data-act="toqueDesligar">Pedir para desligar</button>`;
-  return panel("Toque de recolher", `${estado}
+  // depois das 5h: botão fixo para liberar a manhã (além da pergunta ao abrir o app, que aparece uma vez por dia)
+  const manha = t.ligado && t.janela && !t.manhaLiberada && typeof nativo?.toqueLiberarManha === "function"
+    ? (t.manha ? `<button class="btn primary block" style="margin-bottom:10px" data-act="toqueLiberarManha">☀ Liberar a manhã</button>`
+      : `<p class="small muted">Depois das 5h, aparece aqui o botão para liberar a manhã.</p>`) : "";
+  return panel("Toque de recolher", `${estado}${manha}
     <p class="small" style="margin-bottom:4px">Todo dia, das <b>20h às 8h</b>. Vale para os mesmos apps da Zona de Penalidade, Chrome incluído${st.chrome === false ? " (não instalado)" : ""}.</p>
     <p class="small muted">Preço por 15 min na mesma noite: ${precos.join(", ")}… Ouro e o mesmo em XP (até 640). Sem saldo, não libera. Na tela do bloqueio dá para vencer o impulso em vez de pagar. Depois das 5h, abrir O Sistema oferece liberar a manhã.</p>
     ${!st.usageAccess || !st.overlay ? `<p class="small bad">Sem as permissões acima, o toque de recolher não funciona.</p>` : ""}
@@ -129,6 +133,13 @@ actions.toqueDesligar = async () => {
   nativo.toqueDesligar(); grant(0, 0, "Pediu para desligar o toque de recolher (vale em 24 h)"); save(); refresh();
 };
 actions.toqueCancelarDesligar = () => { nativo.toqueCancelarDesligar(); refresh(); toast("Pedido cancelado. O toque de recolher continua."); };
+actions.toqueLiberarManha = async () => {
+  if (!await confirmBox("Liberar a manhã", "Os apps ficam livres agora, sem custo. O toque de recolher volta às 20h.", "Liberar")) return;
+  const ok = nativo.toqueLiberarManha();
+  if (ok) { S.toqueManha = today(); save(); }
+  refresh();
+  toast(ok ? "Apps liberados. O toque de recolher volta às 20h." : "Não deu para liberar: só vale entre 5h e 8h.", 4000);
+};
 actions.toqueLigar = () => { nativo.toqueLigar(); refresh(); toast("Toque de recolher ligado."); };
 
 views.bloqueio = () => {
