@@ -204,7 +204,7 @@ public class BlockerService extends Service {
         return b;
     }
 
-    /** Toque de recolher: pagar (Ouro + XP, 15 min), vencer o impulso ou sair. */
+    /** Toque de recolher: escrever no diário, vencer o impulso, pagar (Ouro + XP, 15 min) ou sair. */
     /** Uma linha do "Meu porquê" (frase curta escrita pelo jogador), em itálico, logo abaixo do título. */
     private void frase(LinearLayout box, String tipo, int cor) {
         String f = Frases.para(this, tipo);
@@ -253,6 +253,11 @@ public class BlockerService extends Service {
         aviso.setGravity(Gravity.CENTER);
         aviso.setPadding(0, 0, 0, 24);
 
+        // 2.3: escrever no diário (com PIN, só no celular) no lugar de abrir o app
+        box.addView(botao("Escrever em vez de abrir", () -> {
+            hide();
+            startActivity(new Intent(this, MainActivity.class).putExtra("rota", "diario").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        }));
         box.addView(botao("Vencer o impulso (+XP)", () -> {
             hide();
             startActivity(new Intent(this, MainActivity.class).putExtra("rota", "impulso").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));

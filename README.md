@@ -14,7 +14,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 | **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Teste de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
 | **Evolução** | Gráficos de peso, abdômen, calorias consumidas × gastas, medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou abaixo, vermelho = acima, cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
-| **Mais** | Atividades extras, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
+| **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
 
 ## Regras do jogo
 
@@ -219,6 +219,11 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   depois de 5 s e precisa ser segurado. Configura em Mais → Meu porquê; vazio, o ritual não aparece. As mensagens de
   Noite e da Zona de Penalidade com até 90 caracteres também aparecem numa linha nas telas de bloqueio (app Android 2.0).
   Tudo fica só no aparelho.
+- **Diário** (Mais → Diário): escrita livre, por data, com o dia em volta (missão, impulsos vencidos, sono). Não dá XP:
+  é um lugar fora do jogo. Protegido por um PIN de 4 a 8 números e guardado criptografado (AES-GCM, chave tirada do PIN
+  por PBKDF2): o backup leva o diário embaralhado. Sem o PIN não há como recuperar; dá só para apagar e começar de
+  novo. Tranca sozinho depois de 3 minutos parado. O rascunho fica só na memória. O impulso oferece "Ou escreva no
+  diário" e, no app Android 2.3, a tela do toque de recolher tem "Escrever em vez de abrir".
 - **Trilha escolhida:** cada trilha tem a sua animação com som ao ser iniciada (Calistenia: a silhueta sobe na barra;
   Corrida: contagem, pegadas e largada). O jogador começa sem trilha; o Início avisa que o jogo começa quando escolher.
 - **Card de conquista** para compartilhar no WhatsApp (rank, recorde, título, sombra, item do Arsenal, Dungeon, relatório). No app

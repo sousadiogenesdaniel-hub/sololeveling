@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "2.2",
-  "sha256": "ac438599b6eb47f0b4d249c08e5605d08b147a453624ac0b1ee2538a4e30cf94",
-  "novidades": "Passos na caminhada, trilha e corrida: o app lê o contador de passos do próprio celular durante o rastreamento (pede a permissão Atividade física)."
+  "versionCode": 14,
+  "versionName": "2.3",
+  "sha256": "5550c96b81bc8ae8511d5d8b5efc74a7e0c521aeedc4dc6378bf0094fcde7ffd",
+  "novidades": "No toque de recolher, o botão \"Escrever em vez de abrir\" leva direto ao Diário (com PIN, só no celular)."
 }

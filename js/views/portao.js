@@ -176,7 +176,8 @@ views.impulso = () => {
       <button class="btn primary block" id="im-ok" data-act="vencerImpulso" disabled>Venci o impulso</button>
       ${a.trocou ? "" : `<button class="btn ghost sm block" style="margin-top:8px" data-act="trocarImpulso">Trocar o desafio (1 vez)</button>`}`
     : `<p style="margin-top:0">Bateu a vontade de algo que você quer largar? Aperte o botão: o Sistema te dá na hora um desafio curto. A vontade vira treino.</p>
-      <button class="btn primary block" data-act="gerarImpulso">⚡ Vencer um impulso agora</button>`)}
+      <button class="btn primary block" data-act="gerarImpulso">⚡ Vencer um impulso agora</button>
+      <a class="btn ghost block" style="margin-top:8px" href="#/diario">📓 Ou escreva no diário o que está sentindo</a>`)}
     ${panel("Impulsos vencidos", `<div class="grid2"><div class="tile"><div class="lbl">Total</div><div class="val num glow">${fmt(im.total || 0)}</div></div>
       <div class="tile"><div class="lbl">Hoje</div><div class="val num">${hoje}</div></div></div>
       <p class="small muted" style="margin-bottom:0">Os ${IMPULSO.xpPorDia} primeiros do dia valem +${xp} XP; todos contam no total e para os títulos.</p>`)}</div>`;

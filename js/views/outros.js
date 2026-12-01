@@ -23,6 +23,7 @@ views.mais = () => {
     ${item("relatorio", "📊", "Relatório semanal", "A sua semana comparada com a anterior")}
     ${item("extras", "🚶", "Atividades extras", "Caminhada, bike, esporte... somam no gasto do dia", S.tracking ? `<span class="chip warn">Ao vivo</span>` : "")}
     ${item("porque", "🔥", "Meu porquê", "As fotos e as mensagens do ritual do dia")}
+    ${item("diario", "📓", "Diário", "Escreva sobre o seu dia; só no celular, com PIN")}
     ${item("condicao", "🌙", "Condição", "Sono, foco, energia e celular na cama")}
     ${item("medidas", "📏", "Medidas", "Peso e abdômen diários, medidas semanais")}
     ${item("fotos", "📸", "Fotos", "Registro semanal e antes × depois")}
