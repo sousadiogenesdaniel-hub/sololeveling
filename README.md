@@ -218,7 +218,9 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   Penalidade, Semana perfeita, Dia de Teste ou Dungeon, Noite), sem repetir as últimas 3. O botão "Eu lembro" só ativa
   depois de 5 s e precisa ser segurado. Configura em Mais → Meu porquê; vazio, o ritual não aparece. As mensagens de
   Noite e da Zona de Penalidade com até 90 caracteres também aparecem numa linha nas telas de bloqueio (app Android 2.0).
-  Tudo fica só no aparelho.
+  **Mensagem ao abrir:** toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma das suas mensagens aparece
+  por uns 2 segundos, sem foto ("[ O SISTEMA ]"), pela mesma escolha do ritual; um toque pula. No dia em que o ritual
+  aparece, ele já traz a mensagem. Liga e desliga em Mais → Meu porquê. Tudo fica só no aparelho.
 - **Diário** (Mais → Diário): escrita livre, por data, com o dia em volta (missão, impulsos vencidos, sono). Não dá XP:
   é um lugar fora do jogo. Protegido por um PIN de 4 a 8 números e guardado criptografado (AES-GCM, chave tirada do PIN
   por PBKDF2): o backup leva o diário embaralhado. Sem o PIN não há como recuperar; dá só para apagar e começar de

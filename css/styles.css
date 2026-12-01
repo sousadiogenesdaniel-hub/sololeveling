@@ -720,3 +720,11 @@ li.ex-ok { animation: exOk .9s ease-out; }
 .di-entrada { margin-top: 8px; }
 .di-texto { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; line-height: 1.5; }
 #di-novo, #di-ed { width: 100%; min-height: 9em; resize: vertical; line-height: 1.5; }
+
+/* ---- mensagem do "Meu porquê" ao abrir o jogo ---- */
+.fx-porque .fx-porque-fundo { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(11, 20, 40, .94), rgba(0, 0, 0, .97)); }
+.fx-porque-caixa { position: relative; max-width: 520px; margin: 0 24px; padding: 22px 20px; border: 1px solid rgba(var(--glow-rgb), .55);
+  background: rgba(8, 14, 30, .85); box-shadow: 0 0 24px rgba(var(--glow-rgb), .25); text-align: center; animation: zoomIn .35s; }
+.fx-porque-sis { font-size: .8rem; letter-spacing: .25em; color: var(--glow); margin-bottom: 12px; }
+.fx-porque-txt { font-size: 1.2rem; line-height: 1.5; color: #e8f0ff; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fx-porque-pular { margin-top: 14px; font-size: .75rem; color: #8b95a8; letter-spacing: .1em; }

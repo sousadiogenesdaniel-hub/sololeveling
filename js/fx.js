@@ -1,6 +1,7 @@
 // Comemorações do Sistema: subir de nível (curta) e subir de rank (cinematográfica), com som e vibração.
 // Tudo em CSS + JS puro, sem arquivos de áudio (os sons são sintetizados).
 import { S } from "./store.js";
+import { esc } from "./util.js";
 
 export const RANK_COLORS = { E: "#9aa7b8", D: "#3dffb5", C: "#3fb8ff", B: "#a26bff", A: "#ffc94d", S: "#ff2e4d" };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -277,6 +278,14 @@ export function portaoFx(nome, cor, linha, aviso = "[ AVISO DO SISTEMA ] Uma Dun
     <div class="fx-portal" style="--c:${cor}"></div>
     <div class="fx-name" style="--c:${cor};top:calc(50% + 110px);letter-spacing:.1em;font-size:1.4rem">${nome.toUpperCase()}</div>
     <div class="fx-lvl" style="top:calc(50% + 190px)">${linha}</div>`, 5000);
+}
+
+// Mensagem do "Meu porquê" ao abrir o jogo: só o texto, sem foto. ~2 s (um pouco mais se for longa); um toque pula.
+export function porqueFx(texto) {
+  const ms = Math.min(6000, 2000 + Math.max(0, texto.length - 60) * 40);
+  return overlay("fx-porque", `<div class="fx-porque-fundo"></div><div class="fx-porque-caixa">
+    <div class="fx-porque-sis">[ O SISTEMA ]</div><div class="fx-porque-txt">${esc(texto)}</div>
+    <div class="fx-porque-pular">toque para pular</div></div>`, ms);
 }
 
 // Dungeon que se fechou pelo prazo (ou foi perdida): o portal gira, encolhe até um ponto e some num clarão

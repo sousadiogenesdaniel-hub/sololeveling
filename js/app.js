@@ -5,7 +5,7 @@ import { actions, views, setRender } from "./core.js";
 import { processDays, inPenalty, applyAutoKcal, migrarCurva, levelInfo, isRestDay } from "./game.js";
 import { aplicarFoco } from "./tracks.js";
 import { showEvents, toast, sysMessage, aviso } from "./ui.js";
-import { celebrate } from "./fx.js";
+import { celebrate, porqueFx } from "./fx.js";
 import "./views/home.js";
 import "./views/treino.js";
 import "./views/comida.js";
@@ -25,7 +25,7 @@ import "./views/doenca.js";
 import "./views/diario.js";
 import { missaoAberturaFx } from "./fx.js";
 import { workoutFor } from "./tracks.js";
-import { ritualDoDia } from "./ritual.js";
+import { ritualDoDia, aberturaLigada, mensagemAbertura } from "./ritual.js";
 import "./cartao.js";
 import { avisosDoSistema } from "./views/recompensas-ui.js";
 import { syncNative, keepScreenOn } from "./native.js";
@@ -112,12 +112,17 @@ function closeDays() {
 // Ao abrir ou voltar para o app: fecha os dias e mostra, em sequência, o relatório do dia e os avisos do Sistema
 // (Portão, relatório semanal, mudança de classe). Só redesenha se algo mudou (ou se pedido).
 let avisando = false;
-async function aoAbrir(sempre = false) {
+// Mensagem do Meu porquê ao abrir: na abertura do jogo e ao voltar depois de 1 minuto fora (não ao voltar do seletor de
+// arquivos nem numa troca rápida de app). No dia em que o ritual aparece, ele já traz a mensagem.
+let saiuEm = 0;
+const voltouAgora = () => { const v = !!saiuEm && Date.now() - saiuEm > 60000; saiuEm = 0; return v; };
+async function aoAbrir(sempre = false, abrindo = false) {
   if (!S.profile) { if (sempre) render(); return; }
   if (avisando) return;
   avisando = true;
   try {
     if (await ritualDoDia()) render(); // primeira abertura do dia: o ritual vem antes de tudo
+    else if (abrindo && aberturaLigada() && !document.querySelector(".overlay, .fx")) { const txt = mensagemAbertura(); if (txt) await porqueFx(txt); }
     const r = closeDays();
     if (r || sempre) render();
     if (r instanceof Promise) await r;
@@ -167,17 +172,17 @@ async function boot() {
       <p><b>Rank e nível agora são separados.</b> O rank vem só do Teste de Rank: passou, sobe na hora, em qualquer nível. O nível mede a sua constância.</p>
       <p class="small muted">O teste antecipado (a partir da metade da fase) passa a valer pela média de 2 tentativas em dias diferentes. No fim da fase, uma tentativa basta.</p>`);
   }
-  aoAbrir();
+  aoAbrir(false, true);
   if (S.tracking && !S.tracking.nativo) { startWatch(); keepScreenOn(true); } // no app Android 1.5+, quem rastreia é o Android
   // app Android: ao voltar dos Ajustes (permissões), fecha dias e atualiza a tela
   window.__nativeResume = () => {
     // voltou do seletor de arquivos: NÃO redesenhar, senão o campo que está recebendo o arquivo é trocado
     // e o arquivo escolhido se perde (backup, foto, comprovante PIX)
     if (escolhendoArquivo) { escolhendoArquivo = false; return; }
-    aoAbrir(true);
+    aoAbrir(true, voltouAgora());
   };
   // virou o dia com o app aberto (ou voltou para o app): fecha o dia e atualiza
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) aoAbrir(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { saiuEm ||= Date.now(); return; } aoAbrir(false, voltouAgora()); });
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     // Versão nova instalada: recarrega UMA vez para já abrir atualizado (sem precisar abrir o app duas vezes)
     const eraAtualizacao = !!navigator.serviceWorker.controller;

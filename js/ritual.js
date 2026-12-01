@@ -46,6 +46,16 @@ export function mensagemDoDia(t = today()) {
   return null;
 }
 
+// Mensagem de abertura: toda vez que o jogo abre (ou volta depois de 1 min fora), uma das suas mensagens, sem foto,
+// por uns 2 s e pulável. Desliga em Meu porquê. Pela mesma escolha do ritual (contexto do momento, sem repetir as 3 últimas).
+export const aberturaLigada = () => S.porqueAbertura !== false && ritual().msgs.length > 0;
+export function mensagemAbertura() {
+  const m = mensagemDoDia(); if (!m) return null;
+  const r = ritual(); r.ultimas = [m.msg.id, ...r.ultimas.filter(id => id !== m.msg.id)].slice(0, 3);
+  save();
+  return m.msg.txt;
+}
+
 // Fotos: Antes e Meta você sobe (tipo "ritual-antes" / "ritual-meta"); Agora é a de frente mais recente de Fotos
 export async function fotosRitual() {
   const todas = await photos.all();
