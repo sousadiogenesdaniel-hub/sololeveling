@@ -121,7 +121,7 @@ views.fotos = () => `${header()}<div class="stack">
 
 views.fotos.after = async () => {
   urls.forEach(URL.revokeObjectURL); urls = [];
-  photoCache = (await photos.all()).filter(p => p.tipo !== "prova" && !String(p.tipo || "").startsWith("ritual")).sort((a, b) => b.date.localeCompare(a.date) || a.angulo.localeCompare(b.angulo));
+  photoCache = (await photos.all()).filter(p => p.tipo !== "prova" && p.tipo !== "abertura-missao" && !String(p.tipo || "").startsWith("ritual")).sort((a, b) => b.date.localeCompare(a.date) || a.angulo.localeCompare(b.angulo));
   const area = $("#photo-area"); if (!area) return;
   const dates = [...new Set(photoCache.map(p => p.date))];
   // Antes × depois: escolha qualquer foto de cada lado (sempre visível)

@@ -210,8 +210,11 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   exercícios, o tempo e o que foi recebido. Só aparecem as vencidas. Filtro por tipo e por rank (Mais → Registro de
   Dungeons).
 - **Abertura da Missão:** ao entrar na aba Missão, o personagem da classe aparece com "MISSÃO DIÁRIA" e o treino do
-  dia; completa na primeira vez do dia, curta nas outras. A imagem vem de icons/classes/<classe>.png (Humano por
-  enquanto); sem ela, uma silhueta.
+  dia; completa na primeira vez do dia, curta nas outras. A imagem é a que você escolhe em Perfil e ajustes →
+  Abertura da Missão: fica só no aparelho (não vai para o repositório nem para o backup). Ao escolher, o fundo claro
+  (o xadrez "falso" de PNG baixado da internet, ou branco) sai sozinho, se a opção estiver marcada; a imagem é
+  recortada no contorno do personagem, preenche a altura da tela e é centralizada pelo personagem, não pelo meio do
+  arquivo. Sem imagem escolhida: icons/classes/<classe>.png, se existir; senão, uma silhueta.
 - **Ritual do dia (Meu porquê):** na primeira abertura de cada dia, antes de qualquer aviso, uma tela com três fotos
   de frente (Antes, que você escolhe; Agora, a foto de frente mais recente de Fotos; Meta, que você escolhe), a linha
   do que falta e da missão de hoje, e uma mensagem sua escolhida pelo contexto (Geral, Depois de uma falta, Zona de

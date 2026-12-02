@@ -89,5 +89,6 @@ export function replaceState(obj) { S = { ...blank(), ...obj }; return save(); }
 export const photos = {
   add: p => tx("photos", "readwrite", s => s.put({ id: uid(), criado: Date.now(), ...p })),
   all: () => tx("photos", "readonly", s => s.getAll()),
+  get: id => tx("photos", "readonly", s => s.get(id)),
   del: id => tx("photos", "readwrite", s => s.delete(id)),
 };

@@ -24,6 +24,7 @@ import "./views/dungeons.js";
 import "./views/doenca.js";
 import "./views/diario.js";
 import { missaoAberturaFx } from "./fx.js";
+import { carregarAbertura, imagemAbertura, centroAbertura } from "./abertura.js";
 import { workoutFor } from "./tracks.js";
 import { ritualDoDia, aberturaLigada, mensagemAbertura } from "./ritual.js";
 import "./cartao.js";
@@ -60,14 +61,15 @@ function render() {
   if (entrouNaMissao) abrirMissao();
 }
 
-// Ao entrar na aba Missão: a animação da classe (Humano por enquanto). Completa na primeira vez do dia; depois, curta.
+// Ao entrar na aba Missão: a animação da classe (Humano por enquanto), com a imagem escolhida no Perfil, se houver.
+// Completa na primeira vez do dia; depois, curta.
 // Nunca por cima de outra janela ou animação.
 function abrirMissao() {
   if (!S.track || document.querySelector(".overlay, .fx, .ritual")) return;
   const t = today(), w = S.days[t]?.workout, completa = S.missaoFxDia !== t;
   if (completa) { S.missaoFxDia = t; save(); }
   const txt = w?.done ? "Missão de hoje cumprida" : isRestDay(t) && !inPenalty() ? "Hoje é dia de descanso" : (workoutFor(t)?.titulo || "");
-  missaoAberturaFx({ classe: S.classe || "humano", texto: txt, completa });
+  missaoAberturaFx({ classe: S.classe || "humano", texto: txt, completa, img: imagemAbertura(), centro: centroAbertura() });
 }
 setRender(render);
 
@@ -162,6 +164,7 @@ document.addEventListener("click", e => {
 
 async function boot() {
   await load();
+  await carregarAbertura(); // a imagem da abertura da Missão (fica só no aparelho)
   const mig = S.profile ? migrarCurva() : null; // curva de 100 níveis: avisa uma vez, antes do relatório do dia
   if (mig) save();
   render();

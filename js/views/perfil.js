@@ -6,7 +6,8 @@ import { today, addDays, esc, fmt, num, fmtDate, WEEKDAYS, getPreciseFix, $ } fr
 import { header, panel, toast, sysMessage, confirmBox, modal, closeModal } from "../ui.js";
 import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
 import { janelaStatus } from "./titulos.js";
-import { trilhaFx } from "../fx.js";
+import { trilhaFx, missaoAberturaFx } from "../fx.js";
+import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
 import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress } from "../tracks.js";
 
 function profileForm(p = {}, first = false) {
@@ -127,6 +128,7 @@ views.perfil = () => {
       <button class="btn block" data-act="setHome">${p.home?.acc ? "Atualizar: estou em casa agora" : "Definir: estou em casa agora"}</button>`)}
     ${trilhaPanel(t)}
     ${p.kcalAuto && p.kcalAutoCalc ? kcalPanel(p.kcalAutoCalc, p.kcalAutoEm) : ""}
+    ${aberturaPanel()}
     ${panel("Dados do jogador", profileForm(p))}
     ${panel("Backup", `<p class="small muted" style="margin-top:0">Seus dados ficam só neste aparelho. Baixe um backup de vez em quando (as fotos não entram no arquivo).</p>
       <div class="row"><button class="btn grow" data-act="exportData">Baixar backup</button>
@@ -134,6 +136,35 @@ views.perfil = () => {
       <div class="row" style="margin-top:8px"><label class="btn ghost grow">Restaurar do arquivo<input type="file" accept="application/json,.json,text/plain,*/*" class="hidden" data-chg="importData"></label>
       <button class="btn ghost grow" data-act="pasteBackup">Colar backup</button></div>
       <button class="btn danger block sm" style="margin-top:10px" data-act="wipe">Apagar tudo e recomeçar</button>`)}</div>`;
+};
+
+// Abertura da aba Missão: a imagem fica só neste aparelho (abertura.js). O fundo claro sai sozinho, se o jogador quiser.
+function aberturaPanel() {
+  const img = imagemAbertura();
+  return panel("Abertura da Missão", `<p class="small muted" style="margin-top:0">A imagem que aparece ao entrar na aba Missão. Ela fica só neste aparelho: não vai para o backup nem para a internet.</p>
+    ${img ? `<div class="ab-prev"><img src="${img}" alt="Imagem atual da abertura"></div>` : `<p class="small">Agora: a silhueta padrão.</p>`}
+    <form data-act="aberturaImagem">
+      <div class="field"><label for="ab-arq">${img ? "Trocar a imagem" : "Escolher imagem"}</label><input id="ab-arq" type="file" name="foto" accept="image/*" required></div>
+      <label class="row" style="gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--text);margin:0 0 12px">
+        <input type="checkbox" name="fundo" checked style="width:auto;margin-top:4px"><span>Tirar o fundo claro <span class="small muted">(o xadrez de "PNG" baixado da internet, ou branco)</span></span></label>
+      <button class="btn primary block">Usar esta imagem</button></form>
+    <div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act="aberturaVer">Ver a abertura</button>
+      ${img ? `<button class="btn ghost grow" data-act="aberturaPadrao">Voltar à silhueta</button>` : ""}</div>`);
+}
+const verAbertura = () => missaoAberturaFx({ classe: S.classe || "humano", texto: "Prévia da abertura", completa: true, img: imagemAbertura(), centro: centroAbertura() });
+actions.aberturaVer = verAbertura;
+actions.aberturaImagem = async (d, form) => {
+  const file = form.foto.files[0]; if (!file) return;
+  const tirar = d.fundo === "on";
+  toast("Preparando a imagem…", 20000);
+  let tirou;
+  try { tirou = await salvarAbertura(file, tirar); } catch { return toast("Não consegui ler essa imagem."); }
+  toast(tirou ? "Imagem salva, sem o fundo." : tirar ? "Imagem salva. Não achei fundo claro para tirar." : "Imagem salva.");
+  refresh(); verAbertura();
+};
+actions.aberturaPadrao = async () => {
+  if (!await confirmBox("Voltar à silhueta", "A imagem sai da abertura e do aparelho.", "Tirar")) return;
+  await removerAbertura(); toast("Abertura com a silhueta padrão."); refresh();
 };
 
 actions.setHome = async () => {
