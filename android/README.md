@@ -4,7 +4,7 @@ Casca nativa do app web. Abre o app publicado (`https://sousadiogenesdaniel-hub.
 num WebView preso a esse endereço e adiciona o que o navegador não faz:
 
 - **Bloqueio de apps na Zona de Penalidade**: WhatsApp, WhatsApp Business, Gmail, Instagram, TikTok, YouTube,
-  Facebook, Netflix, Crunchyroll, Prime Video, Spotify e Chrome (1.9). A lista é **fixa** no código Android: não dá para
+  Facebook, X (2.4), Netflix, Crunchyroll, Prime Video, Spotify e Chrome (1.9). O toque de recolher cobre os mesmos. A lista é **fixa** no código Android: não dá para
   desmarcar apps pela página, e bancos, telefone e Ajustes nunca podem entrar nela.
 - **Bloqueio mesmo sem abrir o app:** todo dia às 07:05 (logo depois do modo dormir do jogador) o Android confere
   os dias anteriores: se algum dia cobrado passou sem missão, deduz a falta sozinho e bloqueia
@@ -28,6 +28,7 @@ num WebView preso a esse endereço e adiciona o que o navegador não faz:
   pagar Ouro e XP (15 min, preço dobrando por noite; mesma lista da penalidade; regras em `Toque`, cobertas por `ToqueTest`), vencer o impulso
   ou sair. As cobranças ficam guardadas e o app web as lança no jogo (`toqueCobrancas`/`toqueConfirmar`). Alarmes às
   20h e às 8h; o vigia dorme com a tela apagada.
+- **X** (2.4): o X (antigo Twitter) e o X Lite entram na lista fixa, na Zona de Penalidade e no toque de recolher.
 - **Escrever em vez de abrir** (2.3): a tela do toque de recolher abre o Diário do app web (rota `diario`), com PIN.
 - **Meu porquê** (2.0): o app web manda no sync (`frases`) as mensagens curtas (até 90 caracteres) que o jogador
   escreveu para a Zona de Penalidade e para a noite; a tela de bloqueio mostra uma delas, sorteada, abaixo do título

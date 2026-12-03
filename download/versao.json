@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "2.3",
-  "sha256": "5550c96b81bc8ae8511d5d8b5efc74a7e0c521aeedc4dc6378bf0094fcde7ffd",
-  "novidades": "No toque de recolher, o botão \"Escrever em vez de abrir\" leva direto ao Diário (com PIN, só no celular)."
+  "versionCode": 15,
+  "versionName": "2.4",
+  "sha256": "58c794f5091b29c6dd5df62ac8f2f5480872c15b3077aaf79729c69f4def0e48",
+  "novidades": "O X (antigo Twitter) e o X Lite agora são bloqueados na Zona de Penalidade e no toque de recolher."
 }

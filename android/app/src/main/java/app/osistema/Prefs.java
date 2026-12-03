@@ -33,6 +33,8 @@ final class Prefs {
         BLOQUEAVEIS.put("com.google.android.youtube", "YouTube");
         BLOQUEAVEIS.put("com.facebook.katana", "Facebook");
         BLOQUEAVEIS.put("com.facebook.lite", "Facebook Lite");
+        BLOQUEAVEIS.put("com.twitter.android", "X");
+        BLOQUEAVEIS.put("com.twitter.android.lite", "X Lite");
         BLOQUEAVEIS.put("com.netflix.mediaclient", "Netflix");
         BLOQUEAVEIS.put("com.crunchyroll.crunchyroid", "Crunchyroll");
         BLOQUEAVEIS.put("com.amazon.avod.thirdpartyclient", "Prime Video");
