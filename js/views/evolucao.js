@@ -7,8 +7,9 @@ import { totals, spent, mealsOf, weightGoal, weightTrend } from "../game.js";
 import { WEEKLY } from "./outros.js";
 import { attendanceBoard, dietBoard } from "./assiduidade.js";
 import { contadoresPanel } from "./contadores.js";
+import { METRICAS, ORDEM, situacao, valorEm, fmtMetrica } from "../proporcoes.js";
 
-let period = 90, charts = [];
+let period = 90, charts = [], propSel = null;
 const PERIODS = [[30, "30 d"], [90, "90 d"], [180, "6 m"], [0, "Tudo"]];
 
 function range() {
@@ -47,6 +48,47 @@ function forecast(atual) {
     <p class="small muted">Ritmo saudável: 0,5% a 1% do peso por semana. Se ganhar músculo, a balança desce mais devagar: acompanhe também o abdômen.</p>`);
 }
 
+// Proporções do V: quatro blocos (valor, faixa e alvo); tocar num deles mostra o gráfico dele, com o alvo e as faixas
+const propAtual = () => propSel || ORDEM.find(k => situacao(k).v != null) || ORDEM[0];
+function proporcoesPanel() {
+  const sel = propAtual(), s = situacao(sel), m = METRICAS[sel];
+  const bloco = k => { const x = situacao(k);
+    return `<button class="tile prop${k === sel ? " on" : ""}" data-act="propVer" data-k="${k}" aria-pressed="${k === sel}">
+      <span class="lbl">${METRICAS[k].curto}</span><span class="val num">${fmtMetrica(k, x.v)}</span>
+      ${x.faixa ? `<span class="chip pf-${x.faixa[3]}">${x.faixa[2]}</span>` : `<span class="small muted">sem dados</span>`}
+      <span class="small muted">alvo ${fmtMetrica(k, METRICAS[k].alvo())}</span></button>`; };
+  return panel("Proporções do V", `<div class="grid2">${ORDEM.map(bloco).join("")}</div>
+    <p class="glow" style="margin:14px 0 6px;font-weight:700">${m.nome}</p>
+    <div class="chartbox"><canvas id="c-prop" role="img"></canvas></div>
+    <p class="small" style="margin-bottom:4px">${s.v != null ? s.dica : s.falta}</p>
+    <p class="small muted" style="margin:0">${m.explica}</p>`);
+}
+actions.propVer = ({ k }) => { if (METRICAS[k]) { propSel = k; refresh(); } };
+
+// Faixas coloridas atrás das linhas, com o nome de cada uma
+const COR_FAIXA = { alvo: ["--ok", .2], ok: ["--ok", .08], meio: ["--glow", .07], warn: ["--warn", .1], bad: ["--bad", .1] };
+const faixasPlugin = {
+  id: "faixas",
+  beforeDatasetsDraw(chart, _, opts) {
+    const zonas = opts?.zonas; if (!zonas) return;
+    const { ctx, chartArea: a, scales: { y } } = chart, css = getComputedStyle(document.body);
+    ctx.save();
+    for (const [de, ate, nome, tipo] of zonas) {
+      const top = Math.max(a.top, y.getPixelForValue(Math.min(ate, y.max))), bot = Math.min(a.bottom, y.getPixelForValue(Math.max(de, y.min)));
+      if (bot - top <= 0) continue;
+      const [cor, alfa] = COR_FAIXA[tipo] || COR_FAIXA.meio, c = css.getPropertyValue(cor).trim();
+      ctx.globalAlpha = alfa; ctx.fillStyle = c; ctx.fillRect(a.left, top, a.right - a.left, bot - top);
+      if (bot - top >= 14) {
+        // o nome vai no alto da faixa; se a linha do alvo passa ali, vai para o pé
+        const ya = opts.alvo != null ? y.getPixelForValue(opts.alvo) : -99, embaixo = ya >= top && ya <= top + 16;
+        ctx.globalAlpha = .75; ctx.font = `600 10px ${css.getPropertyValue("--font")}`; ctx.textAlign = "right"; ctx.textBaseline = embaixo ? "bottom" : "top";
+        ctx.fillText(nome, a.right - 4, embaixo ? bot - 2 : top + 2);
+      }
+    }
+    ctx.restore();
+  },
+};
+
 views.evolucao = () => {
   const days = Object.keys(S.days).filter(d => S.days[d].peso).sort();
   const p = S.profile, ini = p.pesoInicial, atual = days.length ? S.days[days[days.length - 1]].peso : ini;
@@ -65,6 +107,7 @@ views.evolucao = () => {
     ${forecast(atual)}
     ${panel("Peso (kg)", box("c-peso"))}
     ${panel("Abdômen (cm)", box("c-abd"))}
+    ${proporcoesPanel()}
     ${panel("Calorias: consumidas × gastas", box("c-kcal") + `<p class="small muted">Gasto = metabolismo de repouso × 1,2 + treino do dia (estimativa).</p>`)}
     ${panel("Medidas semanais (cm)", box("c-week"))}
     ${panel("Treinos por semana", box("c-treinos"))}
@@ -73,10 +116,10 @@ views.evolucao = () => {
 
 actions.evoPeriod = ({ v }) => { period = +v; refresh(); };
 
-function movingAvg(vals, n = 7) {
+function movingAvg(vals, n = 7, casas = 2) {
   return vals.map((_, i) => {
     const w = vals.slice(Math.max(0, i - n + 1), i + 1).filter(v => v != null);
-    return w.length >= 3 ? +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(2) : null;
+    return w.length >= 3 ? +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(casas) : null;
   });
 }
 
@@ -107,13 +150,30 @@ views.evolucao.after = () => {
   mk("c-abd", { type: "line", data: { labels, datasets: [line("Abdômen", abd, C.glow),
     ...(S.profile.metaAbdomen ? [flat("Meta", S.profile.metaAbdomen, C.ok)] : [])] }, options: base }, "Gráfico da circunferência do abdômen");
 
+  // Proporções: a métrica escolhida, com alvo (tracejado) e faixas. Cintura ÷ altura e gordura têm valor todo dia
+  // com abdômen (e a média de 7 dias); ombro ÷ cintura e cintura ÷ tórax, só nos dias de medida semanal.
+  {
+    const k = propAtual(), m = METRICAS[k], alvo = m.alvo(), faixas = m.faixas();
+    const vals = ds.map(d => { const x = valorEm(k, d); return x == null ? null : +x.toFixed(3); });
+    const semanal = k === "ombroCintura" || k === "cinturaTorax", nums = vals.filter(x => x != null);
+    const fa = faixas.find(f => f[3] === "alvo");
+    const lo = Math.min(...nums, fa[0], alvo), hi = Math.max(...nums, fa[1], alvo), pad = (hi - lo) * .15 || .05;
+    const tick = x => x.toLocaleString("pt-BR", { maximumFractionDigits: m.casas }) + (m.unidade || "");
+    mk("c-prop", { type: "line", data: { labels, datasets: [
+      line(m.curto, vals, C.glow, semanal ? { pointRadius: 3 } : {}),
+      ...(!semanal && nums.length >= 3 ? [line("Média 7 dias", movingAvg(vals, 7, m.casas + 2), C.accent, { pointRadius: 0 })] : []),
+      flat("Alvo", alvo, C.ok)] },
+      options: { ...base, scales: { ...base.scales, y: { suggestedMin: lo - pad, suggestedMax: hi + pad, ticks: { callback: tick } } },
+        plugins: { ...base.plugins, faixas: { zonas: faixas, alvo } } }, plugins: [faixasPlugin] }, `Gráfico de ${m.nome} com alvo e faixas`);
+  }
+
   mk("c-kcal", { data: { labels, datasets: [
     { type: "bar", label: "Consumidas", data: ds.map(d => Math.round(totals(mealsOf(d)).kcal) || null), backgroundColor: C.glow + "99" },
     { type: "line", ...line("Gastas", ds.map(d => spent(d)), C.gold, { pointRadius: 0 }) },
     ...(S.profile.metaKcal ? [{ type: "line", ...flat("Meta", S.profile.metaKcal, C.ok) }] : [])] }, options: base }, "Calorias consumidas e gastas por dia");
 
   const wk = Object.keys(S.weekly).sort().filter(d => d >= ds[0]);
-  const palette = [C.glow, C.accent, C.gold, C.ok, "#ff8fb1", "#9be7ff", "#c4b5fd"];
+  const palette = [C.glow, "#f59e0b", C.accent, C.gold, C.ok, "#ff8fb1", "#9be7ff", "#c4b5fd"];
   mk("c-week", { type: "line", data: { labels: wk.map(fmtShort), datasets: WEEKLY.map(([k, n], i) =>
     line(n, wk.map(d => S.weekly[d][k] ?? null), palette[i], { pointRadius: 3 })) }, options: base }, "Medidas corporais semanais");
 

@@ -44,7 +44,8 @@ views.historico = () => {
 };
 
 // ---- Medidas ----------------------------------------------------------------------
-export const WEEKLY = [["pescoco", "Pescoço"], ["torax", "Tórax"], ["quadril", "Quadril"], ["bracoE", "Braço esq."],
+// Ombros (desde 12/2026): a volta na parte mais larga, para a proporção ombro ÷ cintura em Evolução
+export const WEEKLY = [["pescoco", "Pescoço"], ["ombros", "Ombros"], ["torax", "Tórax"], ["quadril", "Quadril"], ["bracoE", "Braço esq."],
   ["bracoD", "Braço dir."], ["coxaE", "Coxa esq."], ["coxaD", "Coxa dir."]];
 
 views.medidas = arg => {
@@ -72,7 +73,10 @@ views.medidas = arg => {
     ${panel("Medidas da semana", `<form data-act="saveWeekly"><div class="grid2">
       ${WEEKLY.map(([k, n]) => `<div class="field"><label for="w${k}">${n} (cm)</label><input id="w${k}" name="${k}" inputmode="decimal" value="${cur[k] ?? ""}" placeholder="${last[k] ?? ""}"></div>`).join("")}
       <div class="field"><label for="wd">Data</label><input id="wd" type="date" name="data" value="${today()}" max="${today()}"></div></div>
-      <button class="btn primary block">Salvar</button></form>`)}
+      <button class="btn primary block">Salvar</button></form>
+      <p class="small muted"><b>Como medir</b> (fita justa, sem apertar, sempre do mesmo jeito): <b>ombros</b>, a volta inteira na parte mais larga
+      dos deltoides, braços soltos; <b>tórax</b>, na linha dos mamilos, no fim de uma expiração normal; <b>pescoço</b>, logo abaixo do
+      pomo de adão. Meça o <b>abdômen</b> (Diárias) no mesmo dia: ele é a cintura das proporções em Evolução.</p>`)}
     ${panel("Última medição", keys.length ? `<p class="small muted" style="margin-top:0">${fmtDate(keys[keys.length - 1])}${prev ? " · variação desde a medição anterior" : ""}</p>
       <table class="t">${WEEKLY.map(([k, n]) => `<tr><td>${n}</td><td class="num">${last[k] ? fmt(last[k], 1) + " cm" : "—"}</td>
       <td class="num small muted">${prev && last[k] && prev[k] ? signed(last[k] - prev[k]) : ""}</td></tr>`).join("")}</table>` : `<p class="muted">Nenhuma medição semanal ainda.</p>`)}</div>`;

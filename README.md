@@ -13,7 +13,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 | **Início** | Resumo do dia: missão diária, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
 | **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Teste de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
-| **Evolução** | Gráficos de peso, abdômen, calorias consumidas × gastas, medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou abaixo, vermelho = acima, cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
+| **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas, medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou abaixo, vermelho = acima, cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
 | **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
 
 ## Regras do jogo
@@ -198,6 +198,15 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   rastreando pelo GPS em Atividades depois de entrar, dentro do tempo da dungeon. A distância vem da corrida mais
   longa dos últimos 60 dias pelo GPS (ou da prova "Correr sem parar", ou 2 km para começar), vezes o fator do tipo
   (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25.
+- **Proporções do V** (Evolução, js/proporcoes.js): quatro blocos com o valor atual, a faixa e o alvo de
+  **ombro ÷ cintura** (alvo 1,618; faixa alvo 1,55–1,70), **cintura ÷ altura** (alvo 0,45; faixa 0,40–0,47; 0,50 é o
+  limite de saúde), **cintura ÷ tórax** (alvo 0,72; faixa 0,68–0,76) e **% de gordura** (alvo 12%, faixa 10–13% para
+  homens; 20% e 18–22% para mulheres). Tocar num bloco mostra o gráfico dele, com a linha do alvo e as faixas
+  coloridas atrás, e uma dica do que falta em centímetros ou quilos. A cintura é o abdômen diário (linha do umbigo);
+  ombros (medida semanal nova), tórax, pescoço e quadril vêm das semanais; a altura, do perfil. Cintura ÷ altura e
+  gordura têm valor todo dia com abdômen (com média de 7 dias); as de ombros e tórax, só nos dias de medida semanal
+  (com o abdômen do mesmo dia, ou até 3 dias antes ou depois). A gordura é estimada pelo método da Marinha dos EUA
+  (erro de uns 3 pontos, mas a tendência é boa).
 - **Contadores** (no fim de Evolução): quanto você já fez de cada exercício, somando a missão (séries marcadas × o
   alvo), o Teste de Rank e a Avaliação (o resultado de cada prova; corrigir no mesmo dia substitui) e as dungeons (os
   itens feitos, vencida ou não, inclusive as rodadas do circuito e as nomeadas). Provas e itens de dungeon entram no

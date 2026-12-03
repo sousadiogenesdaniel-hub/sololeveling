@@ -737,3 +737,9 @@ li.ex-ok { animation: exOk .9s ease-out; }
 .fx-porque-sis { font-size: .8rem; letter-spacing: .25em; color: var(--glow); margin-bottom: 12px; }
 .fx-porque-txt { font-size: 1.2rem; line-height: 1.5; color: #e8f0ff; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fx-porque-pular { margin-top: 14px; font-size: .75rem; color: #8b95a8; letter-spacing: .1em; }
+
+/* ---- Proporções do V (Evolução) ---- */
+button.tile.prop { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+button.tile.prop.on { border-color: var(--glow); box-shadow: inset 0 0 0 1px var(--glow), 0 0 14px rgba(var(--glow-rgb), .25); }
+.chip.pf-alvo { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); } .chip.pf-ok { color: var(--ok); }
+.chip.pf-meio { color: var(--glow); } .chip.pf-warn { color: var(--warn); } .chip.pf-bad { color: var(--bad); }
