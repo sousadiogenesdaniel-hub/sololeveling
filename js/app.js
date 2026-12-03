@@ -156,11 +156,21 @@ function restoreDrafts() {
 }
 
 // Marca quando o usuário abre o seletor de arquivos (no app Android ele sai do app e volta)
-let escolhendoArquivo = false;
+let escolhendoArquivo = false, arquivoEm = 0;
 document.addEventListener("click", e => {
   const t = e.target;
-  if (t.matches?.("input[type=file]") || t.closest?.("label")?.querySelector("input[type=file]")) escolhendoArquivo = true;
+  if (t.matches?.("input[type=file]") || t.closest?.("label")?.querySelector("input[type=file]")) { escolhendoArquivo = true; arquivoEm = Date.now(); }
 }, true);
+
+// Versão nova do jogo: o navegador só procura sozinho quando a página abre do zero, e o app Android fica dias
+// aberto em segundo plano sem recarregar. Então, ao voltar para o app, procura (no máximo a cada 10 min).
+// Nunca na volta do seletor de arquivos (recarregar ali perderia o arquivo escolhido).
+let ultimaBusca = 0;
+function procurarAtualizacao() {
+  if (Date.now() - arquivoEm < 2 * 60000 || Date.now() - ultimaBusca < 10 * 60000) return;
+  ultimaBusca = Date.now();
+  navigator.serviceWorker?.getRegistration?.().then(r => r?.update()).catch(() => {});
+}
 
 async function boot() {
   await load();
@@ -182,16 +192,22 @@ async function boot() {
     // voltou do seletor de arquivos: NÃO redesenhar, senão o campo que está recebendo o arquivo é trocado
     // e o arquivo escolhido se perde (backup, foto, comprovante PIX)
     if (escolhendoArquivo) { escolhendoArquivo = false; return; }
+    procurarAtualizacao();
     aoAbrir(true, voltouAgora());
   };
   // virou o dia com o app aberto (ou voltou para o app): fecha o dia e atualiza
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { saiuEm ||= Date.now(); return; } aoAbrir(false, voltouAgora()); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { saiuEm ||= Date.now(); return; } procurarAtualizacao(); aoAbrir(false, voltouAgora()); });
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    // Versão nova instalada: recarrega UMA vez para já abrir atualizado (sem precisar abrir o app duas vezes)
+    // Versão nova instalada: recarrega UMA vez para já abrir atualizado (sem precisar abrir o app duas vezes).
+    // Se você está no meio de algo (janela aberta, digitando), espera o app ir para o fundo e recarrega lá.
     const eraAtualizacao = !!navigator.serviceWorker.controller;
     let recarregou = false;
+    const ocupado = () => !!document.querySelector(".overlay") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (eraAtualizacao && !recarregou) { recarregou = true; location.reload(); }
+      if (!eraAtualizacao || recarregou) return;
+      recarregou = true;
+      if (!ocupado()) return location.reload();
+      document.addEventListener("visibilitychange", () => { if (document.hidden) location.reload(); });
     });
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }

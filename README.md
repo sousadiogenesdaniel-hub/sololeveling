@@ -3,7 +3,9 @@
 App pessoal de evolução fitness em formato de RPG, inspirado na estética de "janela do Sistema":
 missões diárias, XP, níveis, ranks (E a S), Ouro e Zona de Penalidade.
 
-É um PWA: um site que se instala na tela inicial do celular e funciona offline.
+É um PWA: um site que se instala na tela inicial do celular e funciona offline. A versão nova chega ao abrir o
+jogo ou ao voltar para ele (de 10 em 10 minutos, no máximo), e a página recarrega uma vez sozinha; se você estiver
+com uma janela aberta ou digitando, ela espera o app ir para o fundo.
 Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedDB).
 
 ## O que tem
