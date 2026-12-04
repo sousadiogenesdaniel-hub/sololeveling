@@ -58,7 +58,8 @@ function proporcoesPanel() {
       ${x.faixa ? `<span class="chip pf-${x.faixa[3]}">${x.faixa[2]}</span>` : `<span class="small muted">sem dados</span>`}
       <span class="small muted">alvo ${fmtMetrica(k, METRICAS[k].alvo())}</span></button>`; };
   return panel("Proporções do V", `<div class="grid2">${ORDEM.map(bloco).join("")}</div>
-    <p class="glow" style="margin:14px 0 6px;font-weight:700">${m.nome}</p>
+    <p class="small muted" style="margin:8px 0 0">Toque num bloco para ver o gráfico dele.</p>
+    <p class="glow" style="margin:10px 0 6px;font-weight:700">${m.nome}</p>
     <div class="chartbox"><canvas id="c-prop" role="img"></canvas></div>
     <p class="small" style="margin-bottom:4px">${s.v != null ? s.dica : s.falta}</p>
     <p class="small muted" style="margin:0">${m.explica}</p>`);
