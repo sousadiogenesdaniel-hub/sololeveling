@@ -3,7 +3,8 @@
 import { S } from "./store.js";
 import { esc } from "./util.js";
 
-export const RANK_COLORS = { E: "#9aa7b8", D: "#3dffb5", C: "#3fb8ff", B: "#a26bff", A: "#ffc94d", S: "#ff2e4d" };
+// As mesmas do losango do topo (body.rk-* no CSS): E cinza, D verde, C azul, B roxo, A vermelho, S dourado
+export const RANK_COLORS = { E: "#9aa7b8", D: "#3dffb5", C: "#3fb8ff", B: "#9257ff", A: "#ff2e4d", S: "#f0c45c" };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const soundOn = () => S.profile?.som !== false;
 

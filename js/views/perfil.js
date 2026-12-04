@@ -8,7 +8,7 @@ import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, pendingDe
 import { janelaStatus } from "./titulos.js";
 import { trilhaFx, missaoAberturaFx } from "../fx.js";
 import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
-import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress } from "../tracks.js";
+import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress, nomeDungeonRank } from "../tracks.js";
 
 function profileForm(p = {}, first = false) {
   const f = (name, label, attrs = "", val = p[name]) => `<div class="field"><label for="pf-${name}">${label}</label>
@@ -119,8 +119,8 @@ views.perfil = () => {
       ${multi() ? `<div class="tile" style="margin-top:8px"><div class="lbl">Rank por trilha</div>
         <div class="small">${ativas().map(id => `${trackById(id).icone} ${trackById(id).nome}: <b class="glow">${rankDe(id)}</b>`).join(" · ")}</div></div>` : ""}
       ${nr ? `<div class="tile" style="margin-top:8px"><div class="lbl">Para o rank ${nr.rank}</div>
-        <div class="small">○ Passar no Teste do rank ${nr.rank}${multi() ? " (em qualquer trilha)" : ""}</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
-      <p class="small muted">O rank vem do Teste de Rank: passou, sobe na hora, em qualquer nível${multi() ? " (o seu rank é o melhor entre as trilhas)" : ""}. O nível mede a sua constância.
+        <div class="small">○ Vencer a Dungeon de Rank ${nr.rank} (${nomeDungeonRank(nr.rank)})${multi() ? " em qualquer trilha" : ""}</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
+      <p class="small muted">O rank vem da Dungeon de Rank: venceu, sobe na hora, em qualquer nível${multi() ? " (o seu rank é o melhor entre as trilhas)" : ""}. O nível mede a sua constância.
       <br>Metabolismo de repouso estimado: ${fmt(tmb())} kcal/dia (peso ${fmt(weightOn(), 1)} kg).</p>`)}
     ${panel("Casa (para o ponto)", `<p>${p.home?.acc ? `Casa cadastrada <span class="ok">✔</span> <span class="small muted num">(precisão ±${p.home.acc} m)</span>`
       : p.home ? `<span class="warn">Recadastre a casa: o cadastro antigo não tinha checagem de precisão do GPS.</span>` : `<span class="warn">Casa ainda não cadastrada.</span>`}</p>
@@ -224,7 +224,7 @@ actions.iniciarTrilha = async ({ id }) => {
   await trilhaFx({ id, nome: tr.nome, icone: tr.icone, fase: ph.nome, rank: ph.rank });
   sysMessage("Trilha iniciada", `<p class="mid glow">${tr.icone} ${tr.nome}</p>
     <p>Fase <b>${ph.nome}</b>, rumo ao rank ${ph.rank}. Sua outra trilha continua de onde está.</p>
-    ${p.nivelamento ? `<p class="small">Já tem condicionamento nela? Faça o <b>Nivelamento</b> na Missão: o teste do rank ${ph.rank} pela média de 2 tentativas. Passando, pula de fase (e pode nivelar de novo). Vale até o seu primeiro treino normal desta trilha.</p>` : ""}
+    ${p.nivelamento ? `<p class="small">Já tem condicionamento nela? Faça o <b>Nivelamento</b> na Missão: a Dungeon de Rank ${ph.rank} pela média de 2 entradas. Passando, pula de fase (e pode nivelar de novo). Vale até o seu primeiro treino normal desta trilha.</p>` : ""}
     <p class="small muted">${w?.in || w?.done ? "O treino de hoje já foi de outra trilha; a nova entra na escolha a partir de amanhã." : "Ela já é a trilha de hoje; dá para trocar na Missão."}</p>`, { onClose: () => go("treino") });
 };
 

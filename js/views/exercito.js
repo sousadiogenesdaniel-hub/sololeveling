@@ -30,7 +30,7 @@ function bloqueado() {
     <div class="grow"><p style="margin-top:0">Você ainda é <b>Humano</b>. Ao vencer o chefe do rank <b>D</b>, o Sistema libera a <b>mudança de classe</b>. Como <b>Necromante</b>, você forma este exército.</p>
     <p class="small">Seus feitos já estão guardando corpos: <b class="glow">${n}</b> esperando a extração.</p></div></div>
     ${precisaEscolherClasse() ? `<button class="btn primary block" data-act="abrirClasse">Escolher a classe</button>` : ""}
-    <p class="small muted" style="margin-bottom:0">Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Teste de Rank deixa um corpo. O chefe do rank D vira o seu primeiro Comandante. Com a classe vem também o Arsenal.</p>`)}
+    <p class="small muted" style="margin-bottom:0">Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank deixa um corpo. O chefe do rank D vira o seu primeiro Comandante. Com a classe vem também o Arsenal.</p>`)}
     ${panel("Classes do rank D", `${listaClasses()}<p class="small muted" style="margin-bottom:0">As classes em construção chegam em atualizações futuras, cada uma com a sua coleção.</p>`)}`;
 }
 
@@ -61,7 +61,7 @@ function comandantesPanel() {
   return panel("Comandantes", `${RANKS.map(r => {
     const s = sombras().find(x => x.cmd === r), k = COMANDANTES[r];
     if (!s) return `<div class="cmd" style="margin-bottom:10px">${arteSombra({ grau: k.grau || "comandante" }, { tam: 70, bloqueado: true })}
-      <div class="grow"><b class="muted">???</b><br><span class="small muted">Chefe do Teste do rank ${r}</span></div></div>`;
+      <div class="grow"><b class="muted">???</b><br><span class="small muted">Chefe da Dungeon de Rank ${r}</span></div></div>`;
     return `<div class="cmd" style="margin-bottom:10px">${arteSombra(s, { tam: 88 })}<div class="grow"><b style="color:${k.cor}">${esc(s.nome)}</b>
       <span class="raro-chip" style="color:${k.cor}">${GRAU[s.grau].nome}</span><br>
       <span class="small">Nível ${nivelSombra(s)} · poder ${fmt(poderSombra(s))}</span><br><span class="small muted">${k.poder}: ${k.efeito}</span>

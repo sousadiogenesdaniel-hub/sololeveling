@@ -8,7 +8,7 @@ import { novoCorpo } from "./feitos.js";
 import { RAR, ORDEM_RAR } from "./premios.js";
 
 // ---- contadores da vida inteira ------------------------------------------------------------
-// Somam tudo o que foi feito (missão, Teste de Rank, Avaliação e dungeons; ver feitosExercicios), por família de movimento.
+// Somam tudo o que foi feito (missão, Dungeon de Rank, Avaliação e dungeons; ver feitosExercicios), por família de movimento.
 export const CONTADORES = [
   { id: "flexoes", nome: "Flexões", re: /flex[aã]o|flexões/i, un: "reps" },
   { id: "agachamentos", nome: "Agachamentos", re: /agachamento/i, un: "reps" },
@@ -19,7 +19,7 @@ export const CONTADORES = [
   { id: "prancha", nome: "Prancha e isometria", re: /prancha|hollow|l-sit|suspensão|front lever/i, un: "s" },
 ];
 // ---- tudo o que foi feito, de todas as fontes ----------------------------------------------------
-// Missão (séries marcadas × alvo), Teste de Rank e Avaliação (o resultado de cada prova), dungeons (os itens marcados
+// Missão (séries marcadas × alvo), Dungeon de Rank e Avaliação (o resultado de cada prova), dungeons (os itens marcados
 // como feitos, vencida ou não) e Dungeons nomeadas. As provas e os itens de dungeon entram com o nome do exercício da
 // missão ("Flexões seguidas" e "Flexões" da dungeon → "Flexão de braço"). "cada perna/lado" conta os dois lados.
 const PROVA = Object.fromEntries(Object.entries(TEST_KEY).map(([n, k]) => [n.replace(/ seguid[oa]s$/, ""), k]));
@@ -156,7 +156,7 @@ export const TITULOS = [
   { id: "guarda-carmesim", nome: "Senhor da Guarda Carmesim", rar: "raro", classe: "necromante", desc: "Ter O Carmesim no exército.", cond: c => c.cmdD },
   { id: "comandante-sombras", nome: "Comandante de Sombras", rar: "raro", classe: "necromante", desc: "10 sombras no exército.", prog: c => [c.sombras, 10] },
   { id: "senhor-cavaleiros", nome: "Senhor dos Cavaleiros Negros", rar: "epico", classe: "necromante", desc: "5 Cavaleiros no exército.", prog: c => [c.cavaleiros, 5] },
-  { id: "matador-chefes", nome: "Matador de Chefes", rar: "epico", desc: "Vencer 3 Testes de Rank.", prog: c => [c.testes, 3] },
+  { id: "matador-chefes", nome: "Matador de Chefes", rar: "epico", desc: "Vencer 3 Dungeons de Rank.", prog: c => [c.testes, 3] },
   { id: "lamina-incansavel", nome: "Lâmina que Não Descansa", rar: "epico", desc: "60 missões seguidas sem falta.", prog: c => [c.streak, 60] },
   { id: "quebra-portoes", nome: "Quebrador de Dungeons", rar: "epico", desc: "Vencer 5 Dungeons.", prog: c => [c.portoes, 5] },
   { id: "incansavel", nome: "O Incansável", rar: "epico", desc: "100 km no total (corrida, caminhada, bike).", prog: c => [c.t.km, 100] },

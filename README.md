@@ -13,7 +13,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 | Tela | Conteúdo |
 |---|---|
 | **Início** | Resumo do dia: missão diária, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
-| **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Teste de Rank. |
+| **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Dungeon de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
 | **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas, medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou até 100 kcal acima, a margem de erro; amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima; cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
 | **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
@@ -86,39 +86,43 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   tem pausa (o tempo parado não conta).
 - **Nível e rank são separados.** O **nível** mede a constância: vem do XP, começa rápido (~1 nível por missão
   na 1ª semana) e desacelera (cada nível pede 16 XP a mais que o anterior); jogando perfeito, nível ~29 em 2 meses,
-  ~77 em 1 ano e 100 em ~20 meses, sem teto. O **rank** mede o que o corpo faz: vem só do Teste de Rank. Passou,
+  ~77 em 1 ano e 100 em ~20 meses, sem teto. O **rank** mede o que o corpo faz: vem só da Dungeon de Rank. Venceu,
   sobe na hora, em qualquer nível, e a trilha já passa para a fase seguinte. Com várias trilhas, cada uma tem o seu
   rank e o do jogador é o melhor deles.
 - **Meta de calorias automática** (opcional, no Perfil): toda semana recalcula gasto − déficit pelo peso de tendência;
   depois de ~5 semanas, também pelo que você comeu e emagreceu de fato. Muda no máximo 100 kcal por semana,
   respeita um piso e, perto da meta, reduz o déficit até virar manutenção.
 - **Comemorações:** subir de nível tem uma animação curta e subir de rank, uma mais longa, com som (desligável no Perfil).
-- **Trocar de trilha** não mexe em XP, nível, rank, Ouro nem sequência; os testes já passados continuam valendo.
+- **Trocar de trilha** não mexe em XP, nível, rank, Ouro nem sequência; as Dungeons de Rank já vencidas continuam valendo.
 - **Várias trilhas (opcional):** no Perfil, "Iniciar outra trilha" mantém a atual. Com 2+ trilhas, a missão do dia
   continua uma só e qualquer trilha ativa vale; a Missão sugere a que está há mais tempo sem treino (e evita emendar
   dois treinos pesados de pernas). XP, nível, Ouro, sequência e penalidade são do jogador; fase, etapa, fila,
-  máximos, Avaliação e rank são de cada trilha. Uma trilha nova abre o **Nivelamento**: o teste do rank já vale desde
-  a etapa 1 (média de 2 tentativas) até o primeiro treino normal dela. Com uma trilha só, nada disso aparece.
+  máximos, Avaliação e rank são de cada trilha. Uma trilha nova abre o **Nivelamento**: a Dungeon de Rank já abre desde
+  a etapa 1 (média de 2 entradas) até o primeiro treino normal dela. Com uma trilha só, nada disso aparece.
 - **Trilhas:** Calistenia e Corrida, cada uma com 5 fases (uma por rank). O S da calistenia exige 100 flexões,
   50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos; o da corrida, uma maratona. Barra fixa só
   entra a partir do rank D. O volume sobe a cada 6 treinos com todas as séries no alvo (série tocada 2× = abaixo
   do alvo, não sobe a carga), com semana leve a cada 4 etapas. Só a meta atual fica visível.
 - **Fila de treinos:** os 6 treinos da semana seguem em fila, não pelo dia da semana. O próximo é sempre o que
   vem depois do último concluído; faltou, o mesmo treino fica para o dia seguinte e é ele que tira da penalidade.
-- **Teste de Avaliação e treino calibrado:** o jogador registra o seu máximo em cada prova do Teste de Rank
-  (1 vez por semana; tentativas de Teste de Rank também atualizam). Os números aparecem como Status na trilha
+- **Teste de Avaliação e treino calibrado:** o jogador registra o seu máximo em cada prova da Dungeon de Rank
+  (1 vez por semana; entradas na Dungeon de Rank também atualizam). Os números aparecem como Status na trilha
   (máximo / meta) e ajustam os treinos: séries de ~70% a ~85% do máximo e série longa de ~90% a ~115%,
-  nunca abaixo da tabela. Testes: D 25 flexões, 12 mergulhos, 18 remadas, 75 agachamentos, 60 abdominais,
+  nunca abaixo da tabela. Metas: D 25 flexões, 12 mergulhos, 18 remadas, 75 agachamentos, 60 abdominais,
   15 elevações de joelhos, 90 s de prancha; C 40/18/5 barras/120/100/20/2 min; B 55/25/12/160/160.
   O modelo anterior está salvo no branch `modelo-anterior-ranks`.
-- **Dia de Avaliação / Dia de Teste de Rank:** na Missão, escolher um deles faz as provas valerem como a missão do
+- **Dia de Avaliação / Dia de Dungeon de Rank:** na Missão, escolher um deles faz as provas valerem como a missão do
   dia (com ponto e mínimo de 30 min). O treino da fila fica para amanhã e o dia não conta para subir a carga.
   Na Zona de Penalidade, o Dia de Avaliação vale como redenção (o treino pendente continua na fila e passa para
-  o dia seguinte); o Dia de Teste de Rank não aparece na penalidade.
-- **Teste antecipado:** a partir da metade das etapas da fase. Vale pela **média de 2 tentativas em dias
-  diferentes** (a 2ª de 2 a 7 dias depois da 1ª), para um dia inspirado não enganar o Sistema; o app mostra quanto a
-  2ª precisa em cada prova. No fim da fase, uma tentativa basta. Reprovou: nova tentativa em 7 dias, sem punição.
-  Passou: rank na hora, próxima fase, +500 XP e +300 Ouro.
+  o dia seguinte); o Dia de Dungeon de Rank não aparece na penalidade.
+- **Dungeon de Rank** (antes "Teste de Rank"): é ela que dá o rank. Cada uma tem nome próprio e a cor do rank
+  que dá: D **Pântano Carmesim** (verde), C **Gruta do Devorador** (azul), B **Torre da Asa Negra** (roxo),
+  A **Fortaleza das Mil Lâminas** (vermelho) e S **Cidadela do Eclipse** (dourado). Abre na **metade das etapas da
+  fase** como entrada antecipada, opcional, que vale pela **média de 2 entradas em dias diferentes** (a 2ª de 2 a 7
+  dias depois da 1ª), para um dia inspirado não enganar o Sistema; o app mostra quanto a 2ª precisa em cada prova.
+  No fim da fase, uma entrada basta. Não venceu: reabre em 7 dias, sem punição. Venceu: rank na hora, próxima fase,
+  +500 XP e +300 Ouro. Quando ela abre, reabre ou libera a 2ª entrada, o Sistema anuncia com a animação de portal
+  (na cor do rank, uma vez só) e uma janela com o chefe e o prêmio; o Início lembra enquanto ela estiver aberta.
 - **Dieta (conferida no dia seguinte, sem Zona de Penalidade):** até 100 kcal acima da meta, nada; acima disso,
   −10 XP e −10 Ouro a cada 100 kcal (máx. −150 XP e −100 Ouro por dia). Compra na Loja libera 2 kcal por Ouro gasto.
 
@@ -127,7 +131,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Baú do Sistema:** toda missão concluída abre um baú com animação. Chances base: Comum 70% (10–40 Ouro), Raro 22%
   (60–100 Ouro ou "XP em dobro na próxima missão"), Épico 7% (150–250 Ouro), Lendário 1% (350–500 Ouro). Treino com
   todas as séries no alvo dá +5% de sorte. Itens do Arsenal não caem do baú.
-- **Recordes e marcos:** superar o melhor histórico numa prova (Avaliação ou Teste de Rank) mostra "Novo recorde!".
+- **Recordes e marcos:** superar o melhor histórico numa prova (Avaliação ou Dungeon de Rank) mostra "Novo recorde!".
   Contadores da vida inteira (flexões, agachamentos, abdominais, barras, mergulhos, remadas, prancha, km) têm marcos
   (100, 500, 1.000…). **Relatório semanal** ao abrir o app no começo da semana do jogo, comparando com a anterior.
 - **Janela de Status:** atributos de 10 a 100 tirados dos dados reais: Força (máximos × metas do rank S), Agilidade
@@ -144,7 +148,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   no S (título Mítico "Rei dos Mil Soldados"). As que faltam aparecem como silhueta "???" com o grau.
   Cada feito deixa um corpo: recorde (Soldado, no máximo 1 por prova a cada 7 dias), marco (Soldado ou Elite), Dungeon
   comum (Elite, às vezes Cavaleiro), Vermelho (Cavaleiro + esquadrão de 3 Soldados), de Emergência (esquadrão de 2),
-  Inferno e Trono (esquadrão de 5) e chefe do Teste de Rank (Comandante). Só Soldados vêm em esquadrão. "Levante-se!"
+  Inferno e Trono (esquadrão de 5) e chefe da Dungeon de Rank (Comandante). Só Soldados vêm em esquadrão. "Levante-se!"
   extrai: Soldado 80%, Elite 50%, Cavaleiro 35% por tentativa (+ pontos do livro), 3 tentativas (falhou 3 vezes, o
   corpo vira cinzas; a sombra com nome continua disponível); Comandante nunca falha. Sem sombra livre daquele grau no
   seu rank, o corpo é absorvido: +20 XP para cada sombra. O **Marechal** só se levanta com os 6 livros e o Manto no
@@ -186,8 +190,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   perdeu), a próxima abertura do app mostra o portal se fechando, uma vez só. Normal (73%, opcional: +100 XP, baú Épico+, corpo e chance de item),
   Red (15%, mais difícil; depois de entrar, sair ou estourar o tempo custa 50 XP) e de Emergência (12%,
   obrigatório: ignorar ou falhar custa 150 XP e 50 Ouro, sem Zona de Penalidade). Nunca na Zona de Penalidade nem
-  colado num Teste de Rank. Não substitui a missão do dia.
-- **Teste de Rank como chefe:** o card mostra o chefe com barra de vida; cada prova é uma parte da vida dele.
+  colado numa Dungeon de Rank. Não substitui a missão do dia.
+- **Chefe da Dungeon de Rank:** o card mostra o chefe com barra de vida; cada prova é uma parte da vida dele.
 - **Impulso:** bateu a vontade de um vício, o Sistema dá na hora um desafio de 1 a 10 min; os 3 primeiros do dia dão
   +15 XP e todos contam para títulos.
 - **Toque de recolher** (app Android 1.8): todo dia das 20h às 8h, os apps da Zona de Penalidade (Chrome incluído) custam
@@ -210,10 +214,10 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   (com o abdômen do mesmo dia, ou até 3 dias antes ou depois). A gordura é estimada pelo método da Marinha dos EUA
   (erro de uns 3 pontos, mas a tendência é boa).
 - **Contadores** (no fim de Evolução): quanto você já fez de cada exercício, somando a missão (séries marcadas × o
-  alvo), o Teste de Rank e a Avaliação (o resultado de cada prova; corrigir no mesmo dia substitui) e as dungeons (os
+  alvo), a Dungeon de Rank e a Avaliação (o resultado de cada prova; corrigir no mesmo dia substitui) e as dungeons (os
   itens feitos, vencida ou não, inclusive as rodadas do circuito e as nomeadas). Provas e itens de dungeon entram no
   exercício da missão ("Flexões seguidas" → Flexão de braço). Primeiro as famílias dos marcos, com todos os
-  exercícios delas (⚔ = prova do Teste de Rank) e a barra até o próximo marco; depois os sem família. Cada linha diz
+  exercícios delas (⚔ = prova da Dungeon de Rank) e a barra até o próximo marco; depois os sem família. Cada linha diz
   de onde veio. "Cada perna/lado" conta os dois lados. Das provas feitas antes de 26/11/2026 só ficou guardado o
   último resultado de cada uma, e ele entra uma vez.
 - **Registro de Dungeons:** cada dungeon vencida vira um card numerado por tipo (Dungeon #001, Red Dungeon #001,
@@ -274,7 +278,7 @@ paralela ou banco por exercícios no chão ou com a mochila carregada, que traba
 flexão diamante; elevação de joelhos/pernas → deitado; L-sit e front lever → prancha oca; remada australiana e barra →
 remada curvada com a mochila; banco → versão no chão ou afundo). As séries ficam iguais e o alvo sobe onde o substituto
 é mais fácil; cada um mostra "no lugar de". Cadeira e mesa ficam de fora (podem quebrar). A missão vale normal (XP,
-sequência e etapa); o Teste de Rank e a Avaliação continuam pedindo os aparelhos.
+sequência e etapa); a Dungeon de Rank e a Avaliação continuam pedindo os aparelhos.
 
 ## Como publicar e instalar no celular
 

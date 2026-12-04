@@ -14,7 +14,7 @@ export const R = {
   faltaXp: -150, faltaOuro: -50,       // não treinou
   faltaHp: -25,                        // e tira HP de quem tem o Manto do Necromante
   corrosaoXp: -30,                     // por dia com dívida não comprovada
-  testeXp: 500, testeOuro: 300,        // passou no Teste de Rank
+  testeXp: 500, testeOuro: 300,        // venceu a Dungeon de Rank
   // dieta (avaliada no fechamento do dia, não entra na Zona de Penalidade)
   dietaTolerancia: 100,                // kcal acima da meta sem punição (erro de registro)
   dietaPor100: 10,                     // −XP e −Ouro a cada 100 kcal acima da meta
@@ -27,12 +27,12 @@ export const R = {
 // - NÍVEL = constância. Vem do XP. Começa rápido (~1 nível por missão na 1ª semana) e desacelera: cada nível
 //   pede 16 XP a mais que o anterior. Jogando perfeito (~1.030 XP/semana): nível ~8 na 1ª semana, ~29 em 2 meses,
 //   ~77 em 1 ano e 100 em ~20 meses. Não tem teto.
-// - RANK = o que o seu corpo faz. Vem só do Teste de Rank: passou, sobe na hora, em qualquer nível.
+// - RANK = o que o seu corpo faz. Vem só da Dungeon de Rank: venceu, sobe na hora, em qualquer nível.
 //   Cada trilha tem o seu rank (fases concluídas); o rank do jogador é o melhor deles.
 export const xpToReach = L => 100 * (L - 1) + 8 * (L - 1) * (L - 2);
 const xpToReachV1 = L => 150 * (L - 1) + 17 * (L - 1) * (L - 2); // curva antiga (68 níveis até o S), para a migração
 export const RANK_ORDER = ["E", "D", "C", "B", "A", "S"];
-// Testes de Rank necessários para cada rank (fases concluídas numa trilha): um teste por rank
+// Dungeons de Rank necessários para cada rank (fases concluídas numa trilha): um teste por rank
 export const RANK_TESTS = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
 
 // Rank de uma trilha: fases concluídas nela (testes já passados continuam valendo mesmo se a trilha for encerrada)
@@ -50,7 +50,7 @@ export function levelInfo(xp = S.game.xp) {
   return { level: L, into: xp - base, need: next - base, pct: (xp - base) / (next - base) * 100, rank: RANK_ORDER[testsPassed()] };
 }
 
-// O que falta para o próximo rank: só o Teste de Rank
+// O que falta para o próximo rank: só a Dungeon de Rank
 export function nextRank(li = levelInfo()) {
   const r = RANK_ORDER[RANK_ORDER.indexOf(li.rank) + 1];
   return r ? { rank: r, teste: true } : null;
@@ -243,7 +243,7 @@ export function completeWorkout(date = today()) {
   const marks = Object.values(w.sets || {}).flat();
   const doneSets = marks.filter(Boolean).length, lowSets = marks.filter(m => m === "low").length;
   w.series = { total: totalSets, feitas: doneSets, baixas: lowSets }; // para a animação de missão concluída
-  const especial = !!w.plano?.modo;        // Dia de Avaliação / Teste de Rank: vale a missão, não a carga
+  const especial = !!w.plano?.modo;        // Dia de Avaliação / Dungeon de Rank: vale a missão, não a carga
   w.full = !especial && doneSets >= totalSets;  // todas as séries feitas (mesmo abaixo do alvo)
   w.hit = w.full && lowSets === 0;              // todas no alvo: conta para subir a carga
   events.push(grant(R.treinoXp, R.treinoOuro, especial ? `Missão diária concluída: ${w.plano.titulo}` : "Missão diária concluída", date));
@@ -263,8 +263,8 @@ export function completeWorkout(date = today()) {
       p.sessions++;
       if (p.sessions >= SESSIONS_PER_STAGE) {
         p.sessions = 0; p.week++;
-        events.push({ motivo: p.week > ph.stages ? "Etapa final concluída: Teste de Rank liberado!" : `Avançou para a etapa ${p.week}: cargas aumentadas`, xp: 0, gold: 0 });
-        if (p.week === earlyFrom(ph)) events.push({ motivo: `Metade da fase concluída: Teste antecipado do rank ${ph.rank} liberado (opcional)`, xp: 0, gold: 0 });
+        events.push({ motivo: p.week > ph.stages ? `Etapa final concluída: Dungeon de Rank ${ph.rank} aberta!` : `Avançou para a etapa ${p.week}: cargas aumentadas`, xp: 0, gold: 0 });
+        if (p.week === earlyFrom(ph)) events.push({ motivo: `Metade da fase concluída: entrada antecipada na Dungeon de Rank ${ph.rank} liberada (opcional)`, xp: 0, gold: 0 });
       }
     }
   }
@@ -277,7 +277,7 @@ export function passTest(antecipado = false) {
   const p = progress(), ph = currentPhase(), before = levelInfo();
   // a trilha avança de fase na hora (treinos da fase seguinte), em qualquer nível
   p.phase++; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada;
-  const ev = grant(R.testeXp, R.testeOuro, `Teste do rank ${ph.rank} superado${antecipado ? " antecipadamente" : ""} (${currentTrack().nome}, fase ${ph.nome})`);
+  const ev = grant(R.testeXp, R.testeOuro, `Dungeon de Rank ${ph.rank} vencida${antecipado ? " na entrada antecipada" : ""} (${currentTrack().nome}, fase ${ph.nome})`);
   save();
   return { ...ev, ...changes(before, levelInfo()) }; // o rank sobe na hora se for o seu melhor
 }

@@ -5,7 +5,7 @@ import { S } from "../store.js";
 import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate } from "../util.js";
 import { header, panel } from "../ui.js";
 import { mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente } from "../game.js";
-import { workoutFor, currentTrack } from "../tracks.js";
+import { workoutFor, currentTrack, dungeonRankAberta } from "../tracks.js";
 import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
 import { ATIV } from "./extras.js";
@@ -76,7 +76,7 @@ function questCard() {
     <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin} min · ~${w.kcal} kcal</p>`, "good");
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
     <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.</p>`);
-  const plan = w?.in ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Teste de Rank", modo: true } : workoutFor(t);
+  const plan = w?.in ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Dungeon de Rank", modo: true } : workoutFor(t);
   const estado = w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
   const aviso = isObligated(t)
     ? `Se o dia virar sem o treino: ${R.faltaXp} XP, ${R.faltaOuro} Ouro e Zona de Penalidade.`
@@ -145,6 +145,11 @@ function reminders() {
     if (!g || !(g.status === "aberto" || g.status === "ativo" || (g.status === "marcado" && g.dia === t))) continue;
     items.push([g.status === "aberto" ? `${N.nome}: escolher o dia` : `${N.nome} hoje`, "prêmio surpresa", "portao", g.status === "aberto" ? "Escolher" : "Ir",
       g.status === "aberto" ? `escolha o dia até ${fmtDate(g.prazo, { day: "2-digit", month: "2-digit" })}` : "você não deve a missão hoje"]); }
+  // Dungeon de Rank aberta (da trilha em foco): o prêmio é o de sempre, à vista
+  const dr = dungeonRankAberta();
+  if (dr) items.push([`Dungeon de Rank ${dr.rank} aberta: ${dr.nome}`, `+${R.testeXp} XP`, "treino", "Entrar",
+    dr.tipo === "segunda" ? `2ª entrada até ${fmtDate(dr.st.ate, { day: "2-digit", month: "2-digit" })}; vale a média das duas`
+      : dr.tipo === "final" ? "fim da fase: uma entrada basta" : "entrada antecipada, opcional: vale a média de 2 entradas"]);
   const lastPhoto = S.lastPhoto;
   if (!lastPhoto || daysBetween(lastPhoto, t) >= 7) items.push(["Fotos da semana pendentes", "", "fotos"]);
   if (!S.profile.home?.acc) items.push(["Cadastrar a localização da sua casa (para o ponto)", "", "perfil"]);

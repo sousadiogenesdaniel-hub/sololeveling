@@ -5,13 +5,16 @@ import { today, esc, fmt, iso } from "../util.js";
 import { aviso, modal, closeModal, toast } from "../ui.js";
 import { celebrate, bauFx, recordeFx, tituloFx, portaoFx, itemFx, evolucaoFx, missaoFx, ganhoFx, dungeonFechouFx } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
-import { levelInfo, grant } from "../game.js";
+import { levelInfo, grant, R } from "../game.js";
 import { RAR, itemBase, migrarArsenal, possui, HP } from "../premios.js";
 import { CLASSES, escolherClasse, precisaEscolherClasse, corpos, sombras, migrarRegistro, arteSombra, GRAU } from "../sombras.js";
 import { checarConquistas, relatorioPendente } from "../conquistas.js";
 import { recordesNaoVistos } from "../feitos.js";
 import { bauPendente, marcarBauAberto, iniciarRecompensas } from "../recompensas.js";
 import { atualizarPortoes, TIPOS, atualizarNomeados, NOMEADOS, NOM, migrarRegistroDungeons } from "../portoes.js";
+import { dungeonRankAberta } from "../tracks.js";
+import { RANK_COLORS } from "../fx.js";
+import { COMANDANTES } from "../sombras.js";
 import { botaoCompartilhar } from "../cartao.js";
 import { nativo, temToque, toqueStatus, toqueCobrancas, syncNative, conferirAtualizacao, atualizacao } from "../native.js";
 
@@ -75,6 +78,7 @@ export async function telaMissaoConcluida(events, pos, w = null) {
     <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${corposNovos} corpo${corposNovos > 1 ? "s" : ""} novo${corposNovos > 1 ? "s" : ""} esperando no Exército` : ""}</p>`,
     { botao: "Abrir o Baú do Sistema" });
   await abrirBauAnimado();
+  await anunciarDungeonRank(); // a missão de hoje pode ter aberto a Dungeon de Rank (metade ou fim da fase)
   if (pos.campo?.bau) await bauFx(pos.campo.bau.raridade, RAR[pos.campo.bau.raridade].nome, RAR[pos.campo.bau.raridade].cor, pos.campo.bau.premios);
   await mostrarCrescimento(pos.niveis, pos.evolucoes);
   await mostrarTitulos(pos.titulos);
@@ -101,7 +105,7 @@ export async function abrirBauAnimado(date = today()) {
   await ganhoFx({ ouro: b.premios.reduce((n, p) => n + (+(/^\+(\d+) Ouro/.exec(p)?.[1]) || 0), 0) });
 }
 
-// Recordes ainda não comemorados (depois de salvar Avaliação ou Teste de Rank)
+// Recordes ainda não comemorados (depois de salvar Avaliação ou Dungeon de Rank)
 export async function mostrarRecordes() {
   const lista = recordesNaoVistos(); save();
   for (const r of lista.slice(0, 4)) await recordeFx(esc(r.nome), fmt(r.de), fmt(r.para));
@@ -217,7 +221,33 @@ export async function avisosDoSistema() {
   }
   if (abriu) await portaoFx(TIPOS[abriu.tipo].nome + " · rank " + abriu.rank, TIPOS[abriu.tipo].cor,
     abriu.tipo === "emergencia" ? `Obrigatória · fecha ${fmtD(abriu.fecha)} à meia-noite` : `Fecha ${fmtD(abriu.fecha)} à meia-noite · toque para continuar`);
+  const dr = await anunciarDungeonRank();
   await mostrarClasseSePreciso();
-  return mostrou;
+  return mostrou || dr;
+}
+
+// Dungeon de Rank: anuncia com a animação de portal (na cor do rank que ela dá) quando abre, quando a 2ª entrada
+// abre e quando reabre depois de 7 dias. Uma vez cada (S.avisoRank guarda a última anunciada).
+export async function anunciarDungeonRank() {
+  const a = dungeonRankAberta();
+  if (!a || S.avisoRank === a.chave || document.querySelector(".fx")) return false;
+  S.avisoRank = a.chave; save();
+  const cor = RANK_COLORS[a.rank], k = COMANDANTES[a.rank], st = a.st;
+  const tipo = { antecipada: "entrada antecipada", nivelamento: "nivelamento", final: "fim da fase", segunda: "2ª entrada" }[a.tipo];
+  await portaoFx(a.nome, cor, `Dungeon de Rank ${a.rank} · ${tipo} · toque para continuar`,
+    a.tipo === "segunda" ? `[ AVISO DO SISTEMA ] A 2ª entrada na Dungeon de Rank ${a.rank} está liberada.`
+      : a.reabriu ? `[ AVISO DO SISTEMA ] A Dungeon de Rank ${a.rank} reabriu.` : `[ AVISO DO SISTEMA ] Uma Dungeon de Rank se abriu.`);
+  const como = {
+    antecipada: `<p>Você completou metade da fase <b>${esc(a.ph.nome)}</b>. Pode entrar agora, se quiser: vale pela <b>média de 2 entradas</b> em dias diferentes (a 2ª de 2 a 7 dias depois da 1ª). Se não vencer, nada perde.</p>`,
+    nivelamento: `<p>Trilha nova: se você já tem condicionamento, entre agora e pule a fase <b>${esc(a.ph.nome)}</b>. Vale pela <b>média de 2 entradas</b>, até o seu primeiro treino normal desta trilha.</p>`,
+    final: `<p>Você concluiu todas as etapas da fase <b>${esc(a.ph.nome)}</b>. Agora é com o chefe: <b>uma entrada basta</b>.</p>`,
+    segunda: st.ate ? `<p>A 2ª entrada vai até <b>${fmtD(st.ate)}</b>. Vence se a média das duas bater a meta em cada prova.</p>` : "",
+  }[a.tipo];
+  await aviso(`Dungeon de Rank ${a.rank}`, `<p class="mid" style="color:${cor};margin-top:0"><b>${esc(a.nome)}</b></p>
+    ${a.reabriu ? `<p class="small muted">Passaram os 7 dias desde a última entrada.</p>` : ""}${como}
+    <p>Chefe: <b style="color:${k.cor}">${esc(k.nome)}</b>. Cada prova é uma parte da vida dele: bata a meta em todas para derrotá-lo.</p>
+    <p class="small glow">Vencendo: rank ${a.rank} na hora, +${R.testeXp} XP, +${R.testeOuro} Ouro e o corpo do chefe para o Exército.</p>
+    <a class="btn primary block" href="#/treino" data-close>Ver a Dungeon de Rank</a>`, { botao: "Depois" });
+  return true;
 }
 const fmtD = d => d.split("-").reverse().slice(0, 2).join("/");

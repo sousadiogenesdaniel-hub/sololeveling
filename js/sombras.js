@@ -30,7 +30,7 @@ export const GRAU = {
   comandante: { nome: "Comandante", base: 500, chance: 1, cor: "#ff2e4d" },
   marechal: { nome: "Marechal", base: 2000, chance: 1, cor: "#ffc94d" },
 };
-// Um comandante por rank: é o chefe do Teste de Rank. Os ainda não vencidos aparecem como "???".
+// Um comandante por rank: é o chefe da Dungeon de Rank. Os ainda não vencidos aparecem como "???".
 export const COMANDANTES = {
   D: { nome: "O Carmesim", cor: "#ff2e4d", poder: "Guarda Carmesim", efeito: "o baú da missão de hoje é no mínimo Raro", missao: true },
   C: { nome: "O Devorador", cor: "#7dff6b", poder: "Fome Sem Fim", efeito: "o XP da missão de hoje vem em dobro", missao: true },
@@ -79,7 +79,7 @@ export const poderTotal = () => sombras().reduce((n, s) => n + poderSombra(s), 0
 export const nomeSombra = s => s.cmd ? s.nome : s.grau === "cavaleiro" ? `Cavaleiro ${s.nome}` : `${GRAU[s.grau].nome} ${s.nome}`;
 export const temComandante = cmd => sombras().some(s => s.cmd === cmd) || corpos().some(c => c.cmd === cmd);
 
-// O chefe do Teste de Rank vencido vira corpo de Comandante (o do S é o Marechal).
+// O chefe da Dungeon de Rank vencido vira corpo de Comandante (o do S é o Marechal).
 // Se o comandante daquele rank já é seu (ex.: venceu o D em outra trilha), vira um Cavaleiro.
 export function derrotarChefe(rank) {
   const corpo = temComandante(rank)

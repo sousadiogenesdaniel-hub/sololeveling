@@ -182,8 +182,8 @@ async function boot() {
     await celebrate([mig]);
     await aviso("O Sistema evoluiu", `<p>Agora são <b>100 níveis</b>, e eles sobem mais rápido no começo.
       Seu XP continua o mesmo (${S.game.xp.toLocaleString("pt-BR")} XP); o nível foi recalculado: <b>${mig.levelFrom} → <span class="glow">${mig.levelTo}</span></b>.</p>
-      <p><b>Rank e nível agora são separados.</b> O rank vem só do Teste de Rank: passou, sobe na hora, em qualquer nível. O nível mede a sua constância.</p>
-      <p class="small muted">O teste antecipado (a partir da metade da fase) passa a valer pela média de 2 tentativas em dias diferentes. No fim da fase, uma tentativa basta.</p>`);
+      <p><b>Rank e nível agora são separados.</b> O rank vem só da Dungeon de Rank: venceu, sobe na hora, em qualquer nível. O nível mede a sua constância.</p>
+      <p class="small muted">A entrada antecipada na Dungeon de Rank (a partir da metade da fase) passa a valer pela média de 2 entradas em dias diferentes. No fim da fase, uma entrada basta.</p>`);
   }
   aoAbrir(false, true);
   if (S.tracking && !S.tracking.nativo) { startWatch(); keepScreenOn(true); } // no app Android 1.5+, quem rastreia é o Android

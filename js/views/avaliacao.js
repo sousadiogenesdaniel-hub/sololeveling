@@ -1,4 +1,4 @@
-// Teste de Avaliação: o jogador mede o próprio máximo em cada prova do Teste de Rank da fase.
+// Teste de Avaliação: o jogador mede o próprio máximo em cada prova da Dungeon de Rank da fase.
 // Esses números viram o "Status" (progresso até a meta do rank) e calibram os treinos.
 import { views, actions, go, refresh } from "../core.js";
 import { S, save } from "../store.js";
@@ -71,7 +71,7 @@ views.avaliacao = () => {
       <p class="small muted">Esses números viram o seu Status e <b>ajustam os treinos</b>: as séries pedem de ~70% a ~85% do seu máximo, e a série longa vai de ~90% até além dele. Pode deixar em branco o que não medir hoje.</p>
       <p class="small muted">Dica: na Missão, escolha <b>"Hoje é dia de Avaliação"</b> para a avaliação contar como a missão do dia. O ideal é reavaliar a cada 2 a 4 semanas${prEm() ? ` (a última foi há ${daysBetween(prEm(), today())} dia${daysBetween(prEm(), today()) === 1 ? "" : "s"})` : ""}.</p>
       ${pode ? form : `<p class="warn">Próxima avaliação em <b>${fmtDate(proximaAvaliacao())}</b>.</p>
-        <p class="small muted" style="margin-bottom:0">Uma avaliação por semana. As tentativas de Teste de Rank também atualizam seus máximos.</p>`}`)}
+        <p class="small muted" style="margin-bottom:0">Uma avaliação por semana. As entradas na Dungeon de Rank também atualizam seus máximos.</p>`}`)}
     ${panel(`Status · rumo ao rank ${ph.rank}`, statusList(ph) + `<p class="small muted" style="margin-bottom:0">${t.nome} · fase ${esc(ph.nome)}</p>`)}</div>`;
 };
 

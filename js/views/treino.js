@@ -1,4 +1,4 @@
-// Missão: trilha, treino do dia, ponto por GPS, treino indoor em dia de chuva, Teste de Rank
+// Missão: trilha, treino do dia, ponto por GPS, treino indoor em dia de chuva, Dungeon de Rank
 import { views, actions, refresh } from "../core.js";
 import { S, day, save, photos } from "../store.js";
 import { today, addDays, daysBetween, esc, fmt, fmtTime, fmtDate, getPosition, getPreciseFix, distM, shrinkImage, uid, $, num } from "../util.js";
@@ -6,13 +6,13 @@ import { header, panel, toast, sysMessage, showEvents, modal, closeModal, confir
 import { panel as panelBase } from "../ui.js";
 import { completeWorkout, passTest, isRestDay, workoutKcal, grant, R, rankDe } from "../game.js";
 import { TRACKS, trackById, currentTrack, currentPhase, progress, workoutFor, precisaAparelho, testUnlocked, testStatus, TEST_COOLDOWN, JANELA_2A, trackFinished, unitLabel, SESSIONS_PER_STAGE, testKey, setPR,
-  ativas, multi, setFoco, trilhaSugerida, pesaPernas } from "../tracks.js";
+  ativas, multi, setFoco, trilhaSugerida, pesaPernas, nomeDungeonRank } from "../tracks.js";
 import { statusList, avaliacaoLiberada, avaliacaoForm, provasHoje, avaliouHoje } from "./avaliacao.js";
 import { posMissao } from "../recompensas.js";
 import { COMANDANTES, arteSombra, derrotarChefe } from "../sombras.js";
 import { telaMissaoConcluida, mostrarRecordes, mostrarClasseSePreciso } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
-import { trilhaFx, serieFx } from "../fx.js";
+import { trilhaFx, serieFx, RANK_COLORS } from "../fx.js";
 import { botaoDoente } from "./doenca.js";
 
 const INDOOR_MIN = 25;        // minutos mínimos do treino indoor
@@ -116,11 +116,11 @@ function trailCard() {
   const pct = ((stage - 1) * SESSIONS_PER_STAGE + (p.week > ph.stages ? 0 : p.sessions)) / (ph.stages * SESSIONS_PER_STAGE) * 100;
   return panel(`Trilha: ${t.nome}`, `
     <div class="row between small"><span>Etapa <b class="glow">${stage}</b> de ${ph.stages}</span>
-      <span class="muted">${p.week > ph.stages ? "Teste de Rank liberado" : `${p.sessions}/${SESSIONS_PER_STAGE} treinos completos para subir a carga`}</span></div>
-    ${p.nivelamento && p.week <= ph.stages ? `<p class="small ok" style="margin:4px 0 0">Nivelamento aberto: o teste do rank ${ph.rank} já vale (média de 2 tentativas), até o seu primeiro treino normal desta trilha.</p>`
-      : p.week < Math.ceil(ph.stages / 2) + 1 ? `<p class="small muted" style="margin:4px 0 0">Teste antecipado a partir da etapa ${Math.ceil(ph.stages / 2) + 1}.</p>` : ""}
+      <span class="muted">${p.week > ph.stages ? `Dungeon de Rank ${ph.rank} aberta` : `${p.sessions}/${SESSIONS_PER_STAGE} treinos completos para subir a carga`}</span></div>
+    ${p.nivelamento && p.week <= ph.stages ? `<p class="small ok" style="margin:4px 0 0">Nivelamento aberto: a Dungeon de Rank ${ph.rank} já vale (média de 2 entradas), até o seu primeiro treino normal desta trilha.</p>`
+      : p.week < Math.ceil(ph.stages / 2) + 1 ? `<p class="small muted" style="margin:4px 0 0">Entrada antecipada na Dungeon de Rank a partir da etapa ${Math.ceil(ph.stages / 2) + 1}.</p>` : ""}
     <div class="bar" style="margin:6px 0 12px"><i style="width:${p.week > ph.stages ? 100 : pct}%"></i></div>
-    <h3>Teste do rank ${ph.rank} · ~${ph.prazo.replace("~", "")} de jogo perfeito</h3>
+    <h3>Dungeon de Rank ${ph.rank}: <span style="color:${RANK_COLORS[ph.rank]}">${nomeDungeonRank(ph.rank)}</span> · ~${ph.prazo.replace("~", "")} de jogo perfeito</h3>
     <p class="small" style="margin:4px 0">${ph.meta}</p>
     <h3 style="margin-top:10px">Seu status <span class="muted">(seu máximo / meta)</span></h3>
     ${statusList(ph)}
@@ -140,7 +140,7 @@ const dano = (ph, vals) => ph.tests.reduce((n, [, meta], i) => n + Math.min(1, (
 function chefeHtml(ph, st) {
   const k = COMANDANTES[ph.rank], hp = st.tentativa === 2 ? Math.max(0, 1 - dano(ph, st.t1.vals)) : 1;
   return `<div class="cmd" style="margin-bottom:10px">${arteSombra({ grau: k.grau || "comandante", cmd: ph.rank }, { tam: 72 })}
-    <div class="grow"><div class="small muted">Chefe da Dungeon do rank ${ph.rank}</div><b style="color:${k.cor}">${k.nome}</b>
+    <div class="grow"><div class="small muted">Chefe da Dungeon de Rank ${ph.rank}</div><b style="color:${k.cor}">${k.nome}</b>
     <div class="hp" style="margin-top:6px"><i style="width:${Math.round(hp * 100)}%"></i></div>
     <div class="small muted">${st.tentativa === 2 ? `A 1ª tentativa causou ${Math.round((1 - hp) * 100)}% de dano. Cada prova é uma parte da vida dele.` : "Cada prova é uma parte da vida dele. Bata todas as metas para derrotá-lo."}</div>
     ${ph.rank === "D" && !S.classe ? `<div class="small glow" style="margin-top:4px">Vencer este chefe libera a escolha de classe.</div>` : ""}</div></div>`;
@@ -148,26 +148,28 @@ function chefeHtml(ph, st) {
 
 function testCard() {
   const ph = currentPhase(), st = testStatus(), t = currentTrack();
-  const panel = (titulo, corpo, cls) => panelBase(titulo, chefeHtml(ph, st) + corpo, cls);
-  const titulo = st.nivel ? "Nivelamento" : st.early ? "Teste antecipado" : "Teste de Rank";
-  const sobre = `<p class="small glow">Passou: rank ${ph.rank}${multi() ? ` na ${t.nome}` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP e +${R.testeOuro} Ouro.</p>`;
+  // a cor é a do rank que a dungeon dá (classe dr-<rank> no CSS); o nome é próprio de cada rank
+  const topo = `<p class="dr-nome">${nomeDungeonRank(ph.rank)}</p>`;
+  const panel = (titulo, corpo, cls) => panelBase(titulo, topo + chefeHtml(ph, st) + corpo, `${cls || ""} dr dr-${ph.rank}`);
+  const titulo = `Dungeon de Rank ${ph.rank}${st.nivel ? " · nivelamento" : st.early ? " · entrada antecipada" : ""}`;
+  const sobre = `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome}` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP e +${R.testeOuro} Ouro.</p>`;
   const form = (precisa) => `<form data-act="submitTest" data-rascunho="teste">${ph.tests.map(([n, v, un], i) => `<div class="field">
       <label for="t${i}">${n} (meta: ${unitLabel(v, un)}${precisa ? ` · hoje: ${precisa[i].min ? "≥ " + fmtV(precisa[i].min, un) : "qualquer valor"}` : ""})</label>
       <input id="t${i}" name="t${i}" inputmode="decimal" required></div>`).join("")}
-      <button class="btn primary block">${st.tentativa === 1 ? "Registrar 1ª tentativa" : st.tentativa === 2 ? "Registrar 2ª tentativa" : "Enviar resultado"}</button></form>`;
+      <button class="btn primary block">${st.tentativa === 1 ? "Registrar 1ª entrada" : st.tentativa === 2 ? "Registrar 2ª entrada" : "Enviar resultado"}</button></form>`;
   if (st.tentativa === 2) {
     const precisa = precisaNa2a(ph, st.t1);
     if (st.nextTry) {
-      return panel(titulo, `<p>1ª tentativa feita em ${fmtDate(st.t1.d)}. A 2ª abre em <b>${fmtDate(st.de)}</b> e vai até <b>${fmtDate(st.ate)}</b>: descanse entre as duas.</p>
+      return panel(titulo, `<p>1ª entrada feita em ${fmtDate(st.t1.d)}. A 2ª abre em <b>${fmtDate(st.de)}</b> e vai até <b>${fmtDate(st.ate)}</b>: descanse entre as duas.</p>
         <p class="small muted">Passa se a média das duas bater a meta em cada prova. Na 2ª, você vai precisar de:</p>${listaPrecisa(ph)(precisa)}${sobre}`);
     }
-    return panel(titulo, `<p><b>2ª tentativa</b> do teste do rank <b>${ph.rank}</b> (a 1ª foi em ${fmtDate(st.t1.d)}). Vale até ${fmtDate(st.ate)}.</p>
-      <p class="small muted">Passa se a média das duas tentativas bater a meta em cada prova. Faça descansado, no início do treino.</p>
+    return panel(titulo, `<p><b>2ª entrada</b> na Dungeon de Rank <b>${ph.rank}</b> (a 1ª foi em ${fmtDate(st.t1.d)}). Vale até ${fmtDate(st.ate)}.</p>
+      <p class="small muted">Passa se a média das duas entradas bater a meta em cada prova. Faça descansado, no início do treino.</p>
       ${sobre}${form(precisa)}`, "good");
   }
   if (st.nextTry) {
-    return panel(titulo, `<p>Próxima tentativa do teste do rank <b>${ph.rank}</b> em <b>${fmtDate(st.nextTry)}</b>.</p>
-      <p class="small muted">Uma tentativa a cada ${TEST_COOLDOWN} dias. Enquanto isso, siga a fase normalmente.</p>`);
+    return panel(titulo, `<p>A Dungeon de Rank <b>${ph.rank}</b> reabre em <b>${fmtDate(st.nextTry)}</b>.</p>
+      <p class="small muted">Uma entrada a cada ${TEST_COOLDOWN} dias. Enquanto isso, siga a fase normalmente; o Sistema avisa quando ela reabrir.</p>`);
   }
   if (st.early) {
     const intro = st.nivel
@@ -175,27 +177,27 @@ function testCard() {
          <p class="small muted">O nivelamento vale até o seu primeiro treino normal desta trilha.</p>`
       : `<p>Você já completou metade da fase <b>${ph.nome}</b>. Se já consegue as metas do rank <b>${ph.rank}</b>, prove agora e pule direto para a próxima fase.</p>`;
     return panel(titulo, `${intro}
-      <p class="small">Vale pela <b>média de 2 tentativas em dias diferentes</b>: a 2ª entre ${JANELA_2A.de} e ${JANELA_2A.ate} dias depois da 1ª. Assim um dia inspirado não engana o Sistema.</p>
-      ${st.expirou ? `<p class="small warn">A 1ª tentativa de ${fmtDate(st.expirou)} venceu sem a 2ª. Comece de novo.</p>` : ""}
-      ${sobre}<p class="small muted">Se não passar, nada perde: continua a fase normalmente e pode tentar de novo em ${TEST_COOLDOWN} dias.</p>
-      <details><summary class="btn block" style="list-style:none">Fazer a 1ª tentativa agora</summary><div style="margin-top:12px">${form()}</div></details>`);
+      <p class="small">Vale pela <b>média de 2 entradas em dias diferentes</b>: a 2ª entre ${JANELA_2A.de} e ${JANELA_2A.ate} dias depois da 1ª. Assim um dia inspirado não engana o Sistema.</p>
+      ${st.expirou ? `<p class="small warn">A 1ª entrada de ${fmtDate(st.expirou)} venceu sem a 2ª. Comece de novo.</p>` : ""}
+      ${sobre}<p class="small muted">Se não vencer, nada perde: continua a fase normalmente e a dungeon reabre em ${TEST_COOLDOWN} dias.</p>
+      <details><summary class="btn block" style="list-style:none">Fazer a 1ª entrada agora</summary><div style="margin-top:12px">${form()}</div></details>`);
   }
   return panel(titulo, `<p>Você concluiu todas as etapas da fase <b>${ph.nome}</b>. Prove que está pronto para o rank <b>${ph.rank}</b>:
-    informe seu melhor resultado em cada prova (faça descansado, de preferência no início do treino). No fim da fase, uma tentativa basta.</p>
+    informe seu melhor resultado em cada prova (faça descansado, de preferência no início do treino). No fim da fase, uma entrada basta.</p>
     ${sobre}${form()}`, "good");
 }
 
 actions.submitTest = data => {
   const ph = currentPhase(), st = testStatus(), p = progress();
-  if (!st || st.nextTry) return toast("O teste não está disponível agora.");
+  if (!st || st.nextTry) return toast("A Dungeon de Rank não está aberta agora.");
   const vals = ph.tests.map((_, i) => num(data["t" + i]) ?? 0);
   ph.tests.forEach(([n], i) => setPR(testKey(n), vals[i], today(), "teste")); // cada tentativa, mesmo reprovada, atualiza seus máximos
-  day().testeFeito = true; // vale para concluir o "Dia de Teste de Rank"
+  day().testeFeito = true; // vale para concluir o "Dia de Dungeon de Rank"
   if (S.rascunhos) delete S.rascunhos.teste;
   if (st.tentativa === 1) {
     p.antecipada = { d: today(), fase: p.phase, vals };
     save(); refresh();
-    return aviso("1ª tentativa registrada", `<p>Agora descanse. A 2ª tentativa abre em <b>${fmtDate(addDays(today(), JANELA_2A.de))}</b> e vai até <b>${fmtDate(addDays(today(), JANELA_2A.ate))}</b>.</p>
+    return aviso("1ª entrada registrada", `<p>Agora descanse. A 2ª entrada abre em <b>${fmtDate(addDays(today(), JANELA_2A.de))}</b> e vai até <b>${fmtDate(addDays(today(), JANELA_2A.ate))}</b>.</p>
       <p class="small muted">Passa se a média das duas bater a meta em cada prova. Na 2ª, você vai precisar de:</p>${listaPrecisa(ph)(precisaNa2a(ph, p.antecipada))}
       <p class="small muted">O chefe levou ${Math.round(dano(ph, vals) * 100)}% de dano.</p>`).then(mostrarRecordes);
   }
@@ -205,9 +207,9 @@ actions.submitTest = data => {
   const falhas = ph.tests.map(([n, meta, un], i) => ({ n, meta, un, v: finais[i] })).filter(x => x.v < x.meta);
   if (falhas.length) {
     p.lastTestTry = today(); save(); refresh();
-    return aviso("Teste não superado", `<p>${COMANDANTES[ph.rank].nome} resistiu com ${Math.round((1 - dano(ph, finais)) * 100)}% da vida. ${media ? "Na média das duas tentativas, ainda" : "Ainda"} falta em:</p>
+    return aviso("O chefe resistiu", `<p>${COMANDANTES[ph.rank].nome} resistiu com ${Math.round((1 - dano(ph, finais)) * 100)}% da vida. ${media ? "Na média das duas entradas, ainda" : "Ainda"} falta em:</p>
       <ul class="list small">${falhas.map(f => `<li><span class="grow">${esc(f.n)}</span><b class="num">${fmtV(f.v, f.un)} de ${unitLabel(f.meta, f.un)}</b></li>`).join("")}</ul>
-      <p class="small muted">${st.early ? "Sem problema: continue a fase normalmente." : "Continue treinando na etapa final."} Próxima tentativa em ${fmtDate(addDays(today(), TEST_COOLDOWN))}.</p>`).then(mostrarRecordes);
+      <p class="small muted">${st.early ? "Sem problema: continue a fase normalmente." : "Continue treinando na etapa final."} A dungeon reabre em ${fmtDate(addDays(today(), TEST_COOLDOWN))}.</p>`).then(mostrarRecordes);
   }
   const trilha = currentTrack().nome;
   const ev = passTest(st.early);
@@ -218,7 +220,7 @@ actions.submitTest = data => {
       : "O corpo dele aguarda a extração no Exército."}` : "Chefe derrotado de novo: um corpo de Cavaleiro aguarda no Exército."}</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
   showEvents("Meta conquistada", [ev], chefe + (acabou
     ? `<p class="glow">Você concluiu a trilha inteira. O Sistema reconhece um Monarca.</p>`
-    : `<p>Rank <b class="glow">${ph.rank}</b>${multi() ? ` na ${currentTrack().nome}` : ""}${media ? " (pela média das duas tentativas)" : ""}. Nova meta revelada: <b class="glow">${prox.nome}</b>, rumo ao rank ${prox.rank}. Os treinos já são os da fase nova.</p>
+    : `<p>Rank <b class="glow">${ph.rank}</b>${multi() ? ` na ${currentTrack().nome}` : ""}${media ? " (pela média das duas entradas)" : ""}. Nova meta revelada: <b class="glow">${prox.nome}</b>, rumo ao rank ${prox.rank}. Os treinos já são os da fase nova.</p>
       ${progress().nivelamento ? `<p class="small muted">O nivelamento continua aberto: se quiser, já pode tentar o rank ${prox.rank} também.</p>` : ""}`))
     .then(mostrarRecordes).then(mostrarClasseSePreciso);
   refresh();
@@ -230,7 +232,7 @@ function botaoSemAparelhos(plan, cur = null) {
   if (!plan || plan.modo || !podeSemAparelhos(cur)) return "";
   if (plan.semAparelhos) {
     const n = plan.itens.filter(it => it.orig).length;
-    return `<p class="small ok" style="margin-bottom:4px">🎒 Sem aparelhos: ${n} exercício${n === 1 ? "" : "s"} trocado${n === 1 ? "" : "s"} por chão e mochila. A missão vale normal; o Teste de Rank e a Avaliação continuam com os aparelhos.</p>
+    return `<p class="small ok" style="margin-bottom:4px">🎒 Sem aparelhos: ${n} exercício${n === 1 ? "" : "s"} trocado${n === 1 ? "" : "s"} por chão e mochila. A missão vale normal; a Dungeon de Rank e a Avaliação continuam com os aparelhos.</p>
       <button class="btn ghost sm block" data-act="semAparelhos" data-on="0">Voltar aos aparelhos</button>`;
   }
   const n = plan.itens.filter(precisaAparelho).length;
@@ -274,16 +276,16 @@ actions.toggleSet = ({ e, i }, el) => {
   serieFx(el, estado, extra);
 };
 
-// Dias especiais: a avaliação ou o Teste de Rank viram a missão do dia (com ponto). A fila de treinos
+// Dias especiais: a avaliação ou a Dungeon de Rank viram a missão do dia (com ponto). A fila de treinos
 // não anda (o treino do dia fica para amanhã) e a carga não sobe; XP, Ouro e sequência valem normalmente.
 // Na Zona de Penalidade, o Dia de Avaliação pode servir de redenção (o treino pendente continua na fila e vai
-// para o dia seguinte); o Dia de Teste de Rank não aparece na penalidade.
+// para o dia seguinte); o Dia de Dungeon de Rank não aparece na penalidade.
 export const MODOS = {
   avaliacao: { titulo: "Dia de Avaliação", icone: "📊", link: "#/avaliacao", botao: "Registrar meus máximos",
     desc: "Faça uma série máxima de cada prova da fase, com 3 a 5 min de descanso entre elas, e registre os números.",
     pronto: () => avaliacaoLiberada(), feito: () => avaliouHoje() },
-  teste: { titulo: "Dia de Teste de Rank", icone: "⚔️", link: null, botao: null,
-    desc: "Faça cada prova do Teste de Rank descansado e registre os resultados no card do Teste de Rank, nesta mesma tela.",
+  teste: { titulo: "Dia de Dungeon de Rank", icone: "⚔️", link: null, botao: null,
+    desc: "Faça cada prova da Dungeon de Rank descansado e registre os resultados no card da Dungeon de Rank, nesta mesma tela.",
     pronto: () => { const st = testStatus(); return !S.game.needsWorkout && !!st && !st.nextTry; }, feito: () => !!S.days[today()]?.testeFeito },
 };
 
@@ -435,7 +437,7 @@ actions.punchIn = async () => {
 actions.punchOut = async () => {
   const w = day().workout, falta = Math.ceil(minMin() - elapsedMin(w));
   if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b> para o tempo mínimo de ${minMin()} min de treino.</p>`);
-  if (w.plano.modo && !MODOS[w.plano.modo].feito()) return sysMessage("Faltam os resultados", `<p>Registre os resultados ${w.plano.modo === "avaliacao" ? "da avaliação" : "do Teste de Rank"} antes de bater o ponto de saída.</p>`);
+  if (w.plano.modo && !MODOS[w.plano.modo].feito()) return sysMessage("Faltam os resultados", `<p>Registre os resultados ${w.plano.modo === "avaliacao" ? "da avaliação" : "da Dungeon de Rank"} antes de bater o ponto de saída.</p>`);
   const pos = await locate(); if (!pos) return;
   const motivo = refuse(pos, true, w);
   if (motivo) return sysMessage("Ponto recusado", motivo);
@@ -646,7 +648,7 @@ views.treino = () => {
     return `${header()}<div class="stack">${focoCard()}${panel("Trilha concluída", `<p class="mid glow">Você chegou ao topo da trilha ${currentTrack().nome}.</p>
       <p>${multi() ? "Escolha outra trilha acima para o treino de hoje." : "Escolha uma nova trilha no Perfil para continuar evoluindo."}</p>`, "good")}${trilhasCard()}</div>`;
   }
-  // Teste do fim da fase fica no topo; o antecipado (e o aviso de espera) fica abaixo da missão de hoje
+  // Dungeon de Rank do fim da fase fica no topo; a antecipada (e o aviso de espera) fica abaixo da missão de hoje
   const st = testStatus(), topo = st && !st.early && !st.nextTry;
   return `${header()}<div class="stack">${focoCard()}${viagemCard()}${topo ? testCard() : ""}${todayCard()}${st && !topo ? testCard() : ""}${spotsCard()}${trailCard()}${trilhasCard()}</div>`;
 };

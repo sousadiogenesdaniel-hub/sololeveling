@@ -1,7 +1,7 @@
 // Contadores (em Evolução): quantas repetições, segundos ou km você já fez de cada exercício. Soma a missão (séries
-// marcadas × alvo), o Teste de Rank e a Avaliação (o resultado de cada prova) e as dungeons (os itens feitos).
+// marcadas × alvo), a Dungeon de Rank e a Avaliação (o resultado de cada prova) e as dungeons (os itens feitos).
 // Primeiro as famílias dos marcos (com a barra até o próximo marco), com todos os exercícios da família: os das
-// provas do Teste de Rank vêm antes. Depois os exercícios sem família.
+// provas da Dungeon de Rank vêm antes. Depois os exercícios sem família.
 import { esc, fmt, fmtDate } from "../util.js";
 import { panel } from "../ui.js";
 import { EX_KEY } from "../tracks.js";
@@ -23,8 +23,8 @@ function porExercicio() {
 const tempoTxt = s => s >= 3600 ? `${fmt(s / 3600, 1)} h` : s >= 120 ? `${fmt(s / 60)} min` : `${fmt(s)} s`;
 const valor = x => x.un === "s" ? tempoTxt(x.total) : x.un === "km" ? `${fmt(x.total, 1)} km` : x.un === "m" ? `${fmt(x.total)} m` : fmt(x.total);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-// de onde veio: séries da missão, tentativas do Teste de Rank, avaliações, resultados antigos e dungeons
-const origem = x => [x.series && plural(x.series, "série", "séries"), x.teste.size && plural(x.teste.size, "Teste de Rank", "Testes de Rank"),
+// de onde veio: séries da missão, tentativas da Dungeon de Rank, avaliações, resultados antigos e dungeons
+const origem = x => [x.series && plural(x.series, "série", "séries"), x.teste.size && plural(x.teste.size, "Dungeon de Rank", "Dungeons de Rank"),
   x.avaliacao.size && plural(x.avaliacao.size, "avaliação", "avaliações"), x.anterior.size && plural(x.anterior.size, "prova anterior", "provas anteriores"),
   x.dungeon.size && plural(x.dungeon.size, "dungeon", "dungeons")].filter(Boolean).join(" · ");
 const linha = x => `<li><span class="grow" style="text-align:left">${esc(x.nome)}${EX_KEY[x.nome] ? ` <span class="small" style="color:var(--glow)">⚔</span>` : ""}<br>
@@ -45,7 +45,7 @@ export function contadoresPanel() {
       <ul class="list small">${xs.map(linha).join("")}</ul></div>`;
   }).join("");
   const outros = lista.filter(x => !naFamilia.has(x.nome));
-  return panel("Contadores", `<p class="small muted" style="margin-top:0">Tudo o que você já fez: as séries da missão, as provas do Teste de Rank e da Avaliação e os exercícios das dungeons. Primeiro as famílias dos marcos, com todos os exercícios delas (⚔ = prova do Teste de Rank); a barra é o próximo marco da família (cada marco deixa um corpo para o Exército).</p>
+  return panel("Contadores", `<p class="small muted" style="margin-top:0">Tudo o que você já fez: as séries da missão, as provas da Dungeon de Rank e da Avaliação e os exercícios das dungeons. Primeiro as famílias dos marcos, com todos os exercícios delas (⚔ = prova da Dungeon de Rank); a barra é o próximo marco da família (cada marco deixa um corpo para o Exército).</p>
     ${grupos}${outros.length ? `<h3 style="margin:14px 0 4px">Outros exercícios</h3><ul class="list small">${outros.map(linha).join("")}</ul>` : ""}`,
     "", `<span class="chip">${lista.length}</span>`);
 }

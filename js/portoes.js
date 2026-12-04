@@ -141,7 +141,7 @@ export function atualizarPortoes() {
   if (p.status === "oculto" && t >= p.dia) {
     const testeColado = S.days[t]?.testeFeito || S.days[addDays(t, -1)]?.testeFeito;
     const outra = portaoAberto(); // a da semana anterior ainda aberta (passou do descanso): uma de cada vez
-    if (inPenalty() || testeColado || (outra && outra !== p)) { // adia: nunca na Zona de Penalidade nem colado num Teste de Rank
+    if (inPenalty() || testeColado || (outra && outra !== p)) { // adia: nunca na Zona de Penalidade nem colado num Dungeon de Rank
       let prox = addDays(t, 1);
       while (prox <= fimDaSemana(p.ws) && isRestDay(prox)) prox = addDays(prox, 1);
       if (prox <= fimDaSemana(p.ws)) p.dia = prox; else p.status = "perdido";
@@ -268,7 +268,7 @@ const entre = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
 const ri = r => RANK_ORDER.indexOf(r);
 export const nomeados = () => (S.nomeados ||= {});
 
-// Desafio: cada prova da fase atual (a do próximo Teste de Rank) a 110–120% do seu último máximo, em até 2 séries
+// Desafio: cada prova da fase atual (a do próxima Dungeon de Rank) a 110–120% do seu último máximo, em até 2 séries
 // somadas, sem chegar à meta do teste; mais burpees e afundos; mais 21 km de corrida e 40 km de bike pelo GPS do app.
 export function desafioNomeado() {
   const ph = currentPhase(), itens = [];

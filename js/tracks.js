@@ -2,7 +2,7 @@
 // Cada fase tem N etapas; uma etapa avança a cada 6 treinos com todas as séries no alvo.
 // Progressão: o VOLUME (séries × reps) cresce de forma contínua do início ao fim da fase; quando entra
 // uma série nova, as reps se redistribuem (sem salto de volume). A cada 4 etapas há uma semana leve (−30%).
-// No fim da fase, o Teste de Rank libera o rank seguinte e revela a próxima meta.
+// No fim da fase, a Dungeon de Rank libera o rank seguinte e revela a próxima meta.
 import { S } from "./store.js";
 import { today, addDays, daysBetween } from "./util.js";
 import { registrarRecorde } from "./feitos.js";
@@ -28,14 +28,14 @@ const cal = {
         ["Empurrar A — Peito e tríceps", [
           ["Flexão de braço", 3, 10, 4, 18, "reps", "Corpo reto, peito quase no chão."],
           ["Flexão com as mãos no banco", 3, 10, 3, 16, "reps", "Mais leve: soma volume sem perder a forma."],
-          ["Série longa de mergulhos", 1, 6, 1, 13, "reps", "Sem parar, nas paralelas: treina para o teste."],
+          ["Série longa de mergulhos", 1, 6, 1, 13, "reps", "Sem parar, nas paralelas: treina para a Dungeon de Rank."],
           ["Flexão pike", 2, 5, 3, 8, "reps", "Quadril alto, cabeça desce entre as mãos (ombros)."],
           ["Prancha", 3, 30, 3, 60, "s", "Abdômen e glúteos contraídos."],
         ]],
         ["Puxar A — Costas e bíceps", [
           ["Remada australiana nas paralelas", 3, 8, 4, 14, "reps", "Deite sob a barra, puxe o peito até ela."],
           ["Remada australiana pegada supinada", 3, 5, 3, 9, "reps", "Palmas viradas para você: mais bíceps."],
-          ["Série longa de remadas australianas", 1, 10, 1, 20, "reps", "Sem parar: treina para o teste."],
+          ["Série longa de remadas australianas", 1, 10, 1, 20, "reps", "Sem parar: treina para a Dungeon de Rank."],
           ["Superman", 3, 10, 3, 18, "reps", "Deitado de bruços, eleve braços e pernas."],
           ["Abdominal supra", 3, 20, 3, 35, "reps", "Tire só os ombros do chão, sem puxar o pescoço."],
         ]],
@@ -51,14 +51,14 @@ const cal = {
           ["Mergulho nas paralelas", 3, 4, 4, 9, "reps", "Desça até o ombro ficar na altura do cotovelo."],
           ["Flexão diamante", 3, 4, 3, 8, "reps", "Mãos juntas sob o peito (tríceps)."],
           ["Flexão aberta", 3, 6, 3, 12, "reps", "Mãos mais largas que os ombros (peito)."],
-          ["Série longa de flexões", 1, 15, 1, 28, "reps", "Uma série sem parar, ritmo constante: treina para o teste."],
+          ["Série longa de flexões", 1, 15, 1, 28, "reps", "Uma série sem parar, ritmo constante: treina para a Dungeon de Rank."],
           ["Prancha lateral (cada lado)", 2, 20, 3, 35, "s", "Quadril alto, corpo em linha."],
         ]],
         ["Puxar B — Largura das costas", [
           ["Remada australiana nas paralelas", 4, 8, 4, 13, "reps", "Cotovelos junto ao corpo, aperte as costas."],
           ["Remada com pausa de 2 s no topo", 3, 4, 3, 8, "reps", "Segure com o peito perto da barra."],
           ["Superman em Y", 3, 10, 3, 15, "reps", "Braços em Y, polegares para cima."],
-          ["Série longa de abdominais supra", 1, 25, 1, 65, "reps", "Sem parar: resistência para o teste."],
+          ["Série longa de abdominais supra", 1, 25, 1, 65, "reps", "Sem parar: resistência para a Dungeon de Rank."],
           ["Hollow hold (canoa)", 3, 15, 3, 30, "s", "Lombar colada no chão."],
         ]],
         ["Pernas e core B", [
@@ -103,11 +103,11 @@ const cal = {
           ["Abdominal bicicleta", 3, 30, 3, 40, "reps", "Oblíquos."],
         ]],
         ["Empurrar B — Paralelas", [
-          ["Série longa de mergulhos", 1, 12, 1, 19, "reps", "Sem parar: treina para o teste."],
+          ["Série longa de mergulhos", 1, 12, 1, 19, "reps", "Sem parar: treina para a Dungeon de Rank."],
           ["Flexão diamante", 3, 8, 4, 12, "reps", "Tríceps."],
           ["Flexão aberta", 3, 12, 3, 18, "reps", "Peito."],
           ["Flexão pike com os pés no banco", 3, 4, 3, 8, "reps", "Ombros."],
-          ["Prancha", 2, 95, 2, 125, "s", "Resistência para o teste."],
+          ["Prancha", 2, 95, 2, 125, "s", "Resistência para a Dungeon de Rank."],
         ]],
         ["Puxar B — Barra fixa", [
           ["Barra supinada (chin-up)", 2, 1, 4, 4, "reps", "Palmas para você: costuma sair antes da barra pronada."],
@@ -248,7 +248,7 @@ const cal = {
       ],
       days: [
         ["Empurrar A — Peito e tríceps", [
-          ["Série longa de flexões", 1, 80, 1, 105, "reps", "Sem parar: o teste final é 100."],
+          ["Série longa de flexões", 1, 80, 1, 105, "reps", "Sem parar: a Dungeon de Rank S pede 100."],
           ["Flexão de braço", 5, 35, 6, 40, "reps", "Volume."],
           ["Flexão arqueiro (cada lado)", 4, 10, 4, 14, "reps", "Força unilateral."],
           ["Mergulho nas paralelas", 5, 22, 5, 30, "reps", "Amplitude completa."],
@@ -262,7 +262,7 @@ const cal = {
           ["Superman em Y", 3, 25, 3, 25, "reps", "Lombar."],
         ]],
         ["Pernas e core A", [
-          ["Série longa de agachamentos", 1, 210, 1, 310, "reps", "Sem parar: o teste final é 300."],
+          ["Série longa de agachamentos", 1, 210, 1, 310, "reps", "Sem parar: a Dungeon de Rank S pede 300."],
           ["Agachamento pistola (cada perna)", 4, 6, 4, 15, "reps", "Sem apoio."],
           ["Afundo com salto (cada perna)", 4, 12, 4, 18, "reps", "Explosão."],
           ["Panturrilha unilateral (cada perna)", 4, 30, 4, 40, "reps", "Pausa no alto."],
@@ -274,10 +274,10 @@ const cal = {
           ["Flexão com um braço (cada lado)", 3, 1, 4, 6, "reps", "Pés afastados, quadril alinhado."],
           ["Flexão explosiva com palma", 4, 10, 4, 15, "reps", "Potência."],
           ["Flexão diamante com os pés no banco", 4, 18, 4, 25, "reps", "Tríceps."],
-          ["Prancha", 1, 245, 1, 305, "s", "O teste final é 5 min."],
+          ["Prancha", 1, 245, 1, 305, "s", "A Dungeon de Rank S pede 5 min."],
         ]],
         ["Puxar B — Barra fixa", [
-          ["Série longa de barras", 1, 22, 1, 31, "reps", "Sem parar: o teste final é 30."],
+          ["Série longa de barras", 1, 22, 1, 31, "reps", "Sem parar: a Dungeon de Rank S pede 30."],
           ["Barra com pausa de 2 s no topo", 4, 8, 4, 12, "reps", "Força no topo."],
           ["Skin the cat na barra", 3, 3, 3, 6, "reps", "Giro completo e controlado."],
           ["Remada australiana arqueiro (cada lado)", 3, 10, 4, 15, "reps", "Costas unilaterais."],
@@ -287,7 +287,7 @@ const cal = {
           ["Agachamento", 4, 50, 4, 75, "reps", "Resistência."],
           ["Agachamento búlgaro com salto (cada perna)", 3, 8, 4, 12, "reps", "Potência."],
           ["Deslizamento de posterior (cada perna)", 3, 12, 4, 15, "reps", "Posterior."],
-          ["Série longa de abdominais supra", 1, 210, 1, 310, "reps", "Sem parar: o teste final é 300."],
+          ["Série longa de abdominais supra", 1, 210, 1, 310, "reps", "Sem parar: a Dungeon de Rank S pede 300."],
           ["Elevação de pernas retas nas paralelas", 3, 20, 3, 25, "reps", "Controle."],
           ["Prancha lateral com elevação de quadril (cada lado)", 3, 25, 3, 30, "reps", "Oblíquos."],
         ]],
@@ -451,13 +451,19 @@ export function aplicarFoco(date = today()) {
   return !!id && id !== antes;
 }
 
-// ---- Teste de Rank -------------------------------------------------------------------------
-// A etapa final da fase foi concluída: libera o Teste de Rank (uma tentativa basta).
-// Teste antecipado: liberado a partir da metade das etapas da fase (ex.: etapa 5 de 8) e vale pela MÉDIA de 2
-// tentativas em dias diferentes (a 2ª de 2 a 7 dias depois da 1ª): separa um dia inspirado do seu nível real.
-// Nivelamento: numa trilha nova (iniciada além da primeira), o teste antecipado já vale desde a etapa 1, até o
+// ---- Dungeon de Rank (antes "Teste de Rank") -------------------------------------------------
+// Cada rank tem a sua dungeon, com nome próprio, a cor do rank que ela dá e um chefe (COMANDANTES, em sombras.js).
+// Internamente segue "test"/"teste" (testStatus, submitTest, testeFeito, S.progress.lastTestTry...): só o nome mudou.
+// A etapa final da fase foi concluída: abre a Dungeon de Rank (uma entrada basta).
+// Entrada antecipada: a partir da metade das etapas da fase (ex.: etapa 5 de 8), vale pela MÉDIA de 2 entradas
+// em dias diferentes (a 2ª de 2 a 7 dias depois da 1ª): separa um dia inspirado do seu nível real.
+// Nivelamento: numa trilha nova (iniciada além da primeira), a entrada antecipada já vale desde a etapa 1, até o
 // primeiro treino normal dela. Passou, pula de fase e pode nivelar de novo.
-// Reprovou: nova tentativa em 7 dias (o teste é autodeclarado; evita "chutar até passar").
+// Não venceu: nova entrada em 7 dias (o resultado é autodeclarado; evita "chutar até passar").
+export const DUNGEON_RANK = {
+  D: "Pântano Carmesim", C: "Gruta do Devorador", B: "Torre da Asa Negra", A: "Fortaleza das Mil Lâminas", S: "Cidadela do Eclipse",
+};
+export const nomeDungeonRank = rank => DUNGEON_RANK[rank] || `Dungeon de Rank ${rank}`;
 export const TEST_COOLDOWN = 7;
 export const JANELA_2A = { de: 2, ate: 7 };
 export const earlyFrom = ph => Math.ceil(ph.stages / 2) + 1;
@@ -476,6 +482,16 @@ export function testStatus() {
   return { early, nivel, tentativa: early ? 1 : null, expirou, nextTry: next && next > today() ? next : null };
 }
 export const testUnlocked = () => !!testStatus();
+// A Dungeon de Rank está aberta agora (dá para entrar hoje)? Devolve o que anunciar, ou null.
+// A chave muda quando ela abre (antecipada, nivelamento ou no fim da fase), quando a 2ª entrada abre e quando
+// reabre depois de 7 dias: o Sistema anuncia cada uma, uma vez.
+export function dungeonRankAberta() {
+  const st = testStatus(), ph = currentPhase(), p = progress();
+  if (!st || st.nextTry || !ph || !S.track) return null;
+  const tipo = st.tentativa === 2 ? "segunda" : st.nivel ? "nivelamento" : st.early ? "antecipada" : "final";
+  const chave = [S.track.id, p.phase, tipo, p.lastTestTry || "", st.t1?.d || ""].join("|");
+  return { st, ph, rank: ph.rank, nome: nomeDungeonRank(ph.rank), tipo, reabriu: !!p.lastTestTry && tipo !== "segunda", chave };
+}
 
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -510,7 +526,7 @@ export function prescribe([s0, r0, s1, r1], k, leve) {
 }
 
 // ---- máximos do jogador (Teste de Avaliação) e treino calibrado --------------------------
-// Cada prova dos Testes de Rank tem uma chave; o jogador registra o seu máximo em cada uma.
+// Cada prova dos Dungeons de Rank tem uma chave; o jogador registra o seu máximo em cada uma.
 export const TEST_KEY = {
   "Flexões seguidas": "flexoes", "Mergulhos nas paralelas seguidos": "mergulhos", "Remadas australianas seguidas": "remadas",
   "Barras fixas seguidas": "barra", "Agachamentos seguidos": "agachamentos", "Abdominais supra seguidos": "abdominais",
@@ -567,7 +583,7 @@ function calibrate(it, k, leve) {
 // Troca o que precisa de barra, paralela ou banco por um exercício no chão ou com a mochila carregada, que trabalha os
 // mesmos músculos. As séries ficam iguais; o alvo multiplica onde o substituto é mais fácil (deitado em vez de
 // pendurado, prancha oca no lugar do L-sit). Cadeira e mesa ficam de fora: com o peso do corpo em cima, podem quebrar.
-// O Teste de Rank e a Avaliação continuam pedindo o exercício de verdade.
+// A Dungeon de Rank e a Avaliação continuam pedindo o exercício de verdade.
 const MOCHILA = "Encha a mochila (água, roupa, coturno). Tronco inclinado à frente, costas retas, puxe até a barriga e desça devagar.";
 const S_DIAMANTE = ["Flexão diamante", 1, "Mãos juntas embaixo do peito, cotovelos rentes ao corpo: o foco vai para o tríceps."];
 const S_JOELHOS = ["Elevação de joelhos deitado", 1.5, "De barriga para cima, mãos ao lado do corpo: traga os joelhos ao peito tirando o quadril do chão e desça devagar."];
