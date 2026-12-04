@@ -749,3 +749,14 @@ button.tile.prop.on { border-color: var(--glow); box-shadow: inset 0 0 0 1px var
 .panel.dr { border-color: var(--dr); box-shadow: 0 0 22px color-mix(in srgb, var(--dr) 28%, transparent), inset 0 0 30px color-mix(in srgb, var(--dr) 8%, transparent); }
 .panel.dr .ptitle h2, .panel.dr > .ptitle h2::before, .panel.dr > .ptitle h2::after { color: var(--dr); }
 .dr-nome { margin: 0 0 10px; font-size: 1.35rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dr); text-shadow: 0 0 16px color-mix(in srgb, var(--dr) 60%, transparent); }
+
+/* Medidas semanais: duas leituras e a média */
+.leituras { display: grid; gap: 6px; margin-bottom: 10px; }
+.lt-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 4.2rem 4.4rem; gap: 6px; align-items: center; }
+.lt-row label { margin: 0; font-size: .72rem; letter-spacing: .06em; }
+.lt-row input { padding: 8px; text-align: center; }
+.lt-row output { text-align: right; font-weight: 700; color: var(--glow); white-space: nowrap; }
+.lt-row output.warn { color: var(--warn); }
+.lt-row output.warn::after { content: " ⚠"; }
+.lt-cab { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+.lt-cab span:not(:first-child) { text-align: center; } .lt-cab span:last-child { text-align: right; }

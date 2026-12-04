@@ -1,11 +1,11 @@
 // Sequências de telas das recompensas (cada passo espera o anterior fechar).
 import { go, refresh } from "../core.js";
 import { S, save } from "../store.js";
-import { today, esc, fmt, iso } from "../util.js";
+import { today, esc, fmt, iso, weekday, WEEKDAYS } from "../util.js";
 import { aviso, modal, closeModal, toast } from "../ui.js";
 import { celebrate, bauFx, recordeFx, tituloFx, portaoFx, itemFx, evolucaoFx, missaoFx, ganhoFx, dungeonFechouFx } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
-import { levelInfo, grant, R } from "../game.js";
+import { levelInfo, grant, R, diaDeMedirHoje, semanalDaXp } from "../game.js";
 import { RAR, itemBase, migrarArsenal, possui, HP } from "../premios.js";
 import { CLASSES, escolherClasse, precisaEscolherClasse, corpos, sombras, migrarRegistro, arteSombra, GRAU } from "../sombras.js";
 import { checarConquistas, relatorioPendente } from "../conquistas.js";
@@ -223,7 +223,21 @@ export async function avisosDoSistema() {
     abriu.tipo === "emergencia" ? `Obrigatória · fecha ${fmtD(abriu.fecha)} à meia-noite` : `Fecha ${fmtD(abriu.fecha)} à meia-noite · toque para continuar`);
   const dr = await anunciarDungeonRank();
   await mostrarClasseSePreciso();
-  return mostrou || dr;
+  const med = await avisoMedidas();
+  return mostrou || dr || med;
+}
+
+// Dia fixo das medidas semanais: um aviso na primeira abertura do dia (o Início também lembra até medir)
+async function avisoMedidas() {
+  const t = today();
+  if (!S.profile || S.avisoMedidas === t || !diaDeMedirHoje(t) || document.querySelector(".fx")) return false;
+  S.avisoMedidas = t; save();
+  await aviso("Dia das medidas semanais", `<p>Hoje é ${WEEKDAYS[weekday(t)].toLowerCase()}, o seu dia de medir.</p>
+    <p class="small">De manhã, antes de treinar, junto com o abdômen. Meça cada medida <b>duas vezes</b>, tirando e recolocando a
+    fita: o Sistema guarda a média e avisa se as duas ficarem longe uma da outra.</p>
+    ${semanalDaXp(t) ? `<p class="small glow">+${R.semanalXp} XP</p>` : ""}
+    <a class="btn primary block" href="#/medidas/semanal" data-close>Medir agora</a>`, { botao: "Depois" });
+  return true;
 }
 
 // Dungeon de Rank: anuncia com a animação de portal (na cor do rank que ela dá) quando abre, quando a 2ª entrada

@@ -4,7 +4,7 @@ import { views, actions, refresh } from "../core.js";
 import { S } from "../store.js";
 import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate } from "../util.js";
 import { header, panel } from "../ui.js";
-import { mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente } from "../game.js";
+import { mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, diaMedidas, ultimaSemanal, semanalDaXp, diaDeMedirHoje } from "../game.js";
 import { workoutFor, currentTrack, dungeonRankAberta } from "../tracks.js";
 import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
@@ -126,8 +126,11 @@ function reminders() {
   if (emViagemDia(t) ? !d.abdomen : !d.peso || !d.abdomen) items.push([emViagemDia(t) ? "Registrar o abdômen de hoje" : "Registrar peso e abdômen de hoje", `+${R.medidasXp} XP`, "medidas", "Registrar", emViagemDia(t) ? "modo viagem: só a fita, sem balança" : ""]);
   if (condicaoPendente(addDays(t, -1))) items.push(["Registrar a Condição de ontem", `+${R.condicaoXp} XP`, "condicao/ontem", "Registrar", "vale só até hoje"]);
   if (condicaoPendente(t)) items.push(["Registrar a Condição de hoje", `+${R.condicaoXp} XP`, "condicao/hoje", "Registrar", "sono, celular na cama, energia e foco; vale até amanhã"]);
-  const lastW = Object.keys(S.weekly).sort().pop();
-  if (!lastW || daysBetween(lastW, t) >= 7) items.push(["Medidas semanais pendentes", `+${R.semanalXp} XP`, "medidas/semanal"]);
+  // medidas semanais: no dia fixo (escolhido em Medidas → Semanais) e, se ele passou em branco, até medir
+  const lastW = ultimaSemanal(), diaW = diaMedidas(), xpW = semanalDaXp(t) ? `+${R.semanalXp} XP` : "";
+  if (diaDeMedirHoje(t)) items.push(["Hoje é o seu dia das medidas semanais", xpW, "medidas/semanal", "Medir", "2 leituras de cada; de manhã, antes de treinar, junto com o abdômen"]);
+  else if (!lastW || daysBetween(lastW, t) >= 7) items.push(["Medidas semanais pendentes", xpW, "medidas/semanal", "Medir",
+    diaW != null && lastW ? `o seu dia é ${WEEKDAYS[diaW].toLowerCase()} e passou em branco: meça assim que puder` : ""]);
   // dieta: o Sistema confere no dia seguinte; passou da meta, o XP do dia já não vem
   const meta = S.profile.metaKcal, comido = Math.round(totals(mealsOf(t)).kcal);
   if (meta && comido <= meta) items.push(["Fechar o dia dentro da meta de calorias", `+${R.kcalXp} XP`, "comida", "Comida", `restam ${fmt(meta - comido)} kcal; o Sistema confere amanhã`]);

@@ -1,10 +1,10 @@
 // Mais, Medidas (diárias e semanais), Fotos e Loja
 import { views, actions, refresh } from "../core.js";
 import { S, day, save, photos } from "../store.js";
-import { today, esc, fmt, num, fmtDate, fmtShort, signed, shrinkImage, uid, daysBetween, $ } from "../util.js";
+import { today, esc, fmt, num, fmtDate, fmtShort, signed, shrinkImage, uid, daysBetween, $, WEEKDAYS } from "../util.js";
 import { header, panel, modal, closeModal, toast, showEvents, confirmBox, sysMessage } from "../ui.js";
 import { nativo } from "../native.js";
-import { weightOn, emViagemDia } from "../game.js";
+import { weightOn, emViagemDia, diaMedidas } from "../game.js";
 import { grant, R, inPenalty, daysToShop, pendingDebts, monthDebt, BONUS, campoXp, metaCampo, levelInfo, CAMPO, bonusWeek, cleanWeek, dietWeek, weekStart, weekEnd } from "../game.js";
 
 // ---- Mais -----------------------------------------------------------------------
@@ -68,18 +68,72 @@ views.medidas = arg => {
         : `<p class="muted">Nenhum registro ainda.</p>`)}</div>`;
   }
   const keys = Object.keys(S.weekly).sort(), last = S.weekly[keys[keys.length - 1]] || {}, prev = S.weekly[keys[keys.length - 2]];
-  const cur = S.weekly[today()] || {};
+  const cur = S.weekly[today()] || {}, dia = diaMedidas();
+  const leit = k => cur.leituras?.[k] || (cur[k] != null ? [cur[k]] : []);
   return `${header()}${tabs}<div class="stack">
-    ${panel("Medidas da semana", `<form data-act="saveWeekly"><div class="grid2">
-      ${WEEKLY.map(([k, n]) => `<div class="field"><label for="w${k}">${n} (cm)</label><input id="w${k}" name="${k}" inputmode="decimal" value="${cur[k] ?? ""}" placeholder="${last[k] ?? ""}"></div>`).join("")}
-      <div class="field"><label for="wd">Data</label><input id="wd" type="date" name="data" value="${today()}" max="${today()}"></div></div>
+    ${panel("Medidas da semana", `<div class="row" style="margin-bottom:12px"><label for="w-dia" class="grow">Seu dia das medidas</label>
+      <select id="w-dia" data-chg="diaMedidas" style="width:auto">${WEEKDAYS.map((n, i) => `<option value="${i}" ${dia === i ? "selected" : ""}>${n}</option>`).join("")}
+        <option value="" ${dia == null ? "selected" : ""}>Sem dia fixo</option></select></div>
+      <p class="small muted" style="margin-top:-4px">Nesse dia, o Sistema avisa ao abrir o app e o Início lembra até você medir.
+        ${S.profile?.diaMedidas === undefined ? "Por enquanto é o seu dia de descanso, uma boa escolha: sem o inchaço do treino." : ""}</p>
+      <form data-act="saveWeekly" data-rascunho="semanal">
+      <p class="small" style="margin-top:0">Meça cada uma <b>duas vezes</b>, tirando e recolocando a fita. O Sistema guarda a média.</p>
+      <div class="leituras"><div class="lt-row lt-cab small muted"><span>cm</span><span>1ª</span><span>2ª</span><span>Média</span></div>
+      ${WEEKLY.map(([k, n]) => { const l = leit(k); return `<div class="lt-row"><label for="w${k}1">${n}</label>
+        <input id="w${k}1" name="${k}1" inputmode="decimal" aria-label="${n}, 1ª leitura" value="${l[0] ?? ""}" placeholder="${last[k] ?? ""}">
+        <input id="w${k}2" name="${k}2" inputmode="decimal" aria-label="${n}, 2ª leitura" value="${l[1] ?? ""}">
+        <output class="num" data-media="${k}"></output></div>`; }).join("")}</div>
+      <p class="small warn" data-longe hidden></p>
+      <div class="field"><label for="wd">Data</label><input id="wd" type="date" name="data" value="${today()}" max="${today()}"></div>
       <button class="btn primary block">Salvar</button></form>
       <p class="small muted"><b>Como medir</b> (fita justa, sem apertar, sempre do mesmo jeito): <b>ombros</b>, a volta inteira na parte mais larga
       dos deltoides, braços soltos; <b>tórax</b>, na linha dos mamilos, no fim de uma expiração normal; <b>pescoço</b>, logo abaixo do
-      pomo de adão. Meça o <b>abdômen</b> (Diárias) no mesmo dia: ele é a cintura das proporções em Evolução.</p>`)}
+      pomo de adão. De manhã e antes de treinar (o treino incha os músculos por algumas horas). Meça o <b>abdômen</b> (Diárias) no
+      mesmo dia: ele é a cintura das proporções em Evolução.</p>`)}
     ${panel("Última medição", keys.length ? `<p class="small muted" style="margin-top:0">${fmtDate(keys[keys.length - 1])}${prev ? " · variação desde a medição anterior" : ""}</p>
-      <table class="t">${WEEKLY.map(([k, n]) => `<tr><td>${n}</td><td class="num">${last[k] ? fmt(last[k], 1) + " cm" : "—"}</td>
+      <table class="t">${WEEKLY.map(([k, n]) => `<tr><td>${n}</td><td class="num">${last[k] ? fmt(last[k], 1) + " cm" : "—"}${last.leituras?.[k]
+        ? `<br><span class="small muted">${last.leituras[k].map(v => fmt(v, 1)).join(" · ")}</span>` : ""}</td>
       <td class="num small muted">${prev && last[k] && prev[k] ? signed(last[k] - prev[k]) : ""}</td></tr>`).join("")}</table>` : `<p class="muted">Nenhuma medição semanal ainda.</p>`)}</div>`;
+};
+
+// Duas leituras por medida: a média vai para a medida (é ela que os gráficos usam) e as leituras ficam em
+// rec.leituras. Mais longe que isto (1% da medida, no mínimo 0,5 cm), o mais provável é a fita ter mudado de lugar.
+const tolLeitura = v => Math.max(.5, v * .01);
+function lerLeituras(d) {
+  const rec = {}, leituras = {}, longe = [];
+  for (const [k, n] of WEEKLY) {
+    const vs = [num(d[k + "1"]), num(d[k + "2"])].filter(v => v !== null);
+    if (!vs.length) continue;
+    if (vs.some(v => !(v > 5 && v < 300))) return { erro: `${n}: valor fora do esperado.` };
+    rec[k] = vs.length === 2 ? Math.round((vs[0] + vs[1]) * 5) / 10 : vs[0];
+    if (vs.length === 2) {
+      leituras[k] = vs;
+      if (Math.abs(vs[0] - vs[1]) > tolLeitura(rec[k]) + 1e-9) longe.push({ k, n, dif: Math.abs(vs[0] - vs[1]) });
+    }
+  }
+  return { rec, leituras, longe };
+}
+
+// Média na hora, enquanto digita
+views.medidas.after = () => {
+  const f = document.querySelector('form[data-act="saveWeekly"]'); if (!f) return;
+  const upd = () => {
+    const d = Object.fromEntries(new FormData(f)), { rec = {}, longe = [] } = lerLeituras(d);
+    for (const o of f.querySelectorAll("output[data-media]")) {
+      const k = o.dataset.media, v = rec[k], ruim = longe.some(x => x.k === k);
+      o.textContent = v != null && d[k + "1"] && d[k + "2"] ? fmt(v, 1) : "";
+      o.classList.toggle("warn", ruim);
+    }
+    const p = f.querySelector("[data-longe]");
+    p.hidden = !longe.length;
+    p.textContent = longe.length ? `As duas leituras ficaram longe em: ${longe.map(x => `${x.n} (${fmt(x.dif, 1)} cm)`).join(", ")}. Meça de novo.` : "";
+  };
+  f.addEventListener("input", upd); upd();
+};
+
+actions.diaMedidas = (ds, el) => {
+  S.profile.diaMedidas = el.value === "" ? null : +el.value; save(); refresh();
+  toast(el.value === "" ? "Sem dia fixo: o Início lembra quando passar uma semana." : `Dia das medidas: ${WEEKDAYS[+el.value].toLowerCase()}.`);
 };
 
 actions.saveDaily = d => {
@@ -96,13 +150,18 @@ actions.saveDaily = d => {
   ev.length ? showEvents("Registro salvo", ev) : toast("Medidas salvas.");
 };
 
-actions.saveWeekly = d => {
-  const rec = {};
-  for (const [k] of WEEKLY) { const v = num(d[k]); if (v !== null) { if (!(v > 5 && v < 300)) return toast("Valor fora do esperado."); rec[k] = v; } }
+actions.saveWeekly = async d => {
+  const { rec, leituras, longe, erro } = lerLeituras(d);
+  if (erro) return toast(erro);
   if (!Object.keys(rec).length) return toast("Preencha ao menos uma medida.");
+  if (longe.length && !await confirmBox("Leituras longe uma da outra",
+    `${longe.map(x => `${x.n}: ${fmt(x.dif, 1)} cm de diferença`).join("; ")}. O mais provável é a fita ter mudado de lugar ou de pressão. Meça de novo, ou salve assim mesmo (vale a média).`,
+    "Salvar assim mesmo")) return;
+  if (Object.keys(leituras).length) rec.leituras = leituras;
   const date = d.data || today(), novo = !S.weekly[date];
   const semana = Object.keys(S.weekly).some(k => Math.abs(new Date(k) - new Date(date)) < 6 * 86400000);
   S.weekly[date] = rec;
+  if (S.rascunhos) delete S.rascunhos.semanal;
   const ev = novo && !semana ? [grant(R.semanalXp, 0, "Medidas semanais registradas")] : [];
   save(); refresh();
   ev.length ? showEvents("Registro salvo", ev) : toast("Medidas semanais salvas.");

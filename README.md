@@ -16,7 +16,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 | **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Dungeon de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
 | **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas, medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou até 100 kcal acima, a margem de erro; amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima; cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
-| **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
+| **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais, com duas leituras e dia fixo), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
 
 ## Regras do jogo
 
@@ -213,6 +213,14 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   gordura têm valor todo dia com abdômen (com média de 7 dias); as de ombros e tórax, só nos dias de medida semanal
   (com o abdômen do mesmo dia, ou até 3 dias antes ou depois). A gordura é estimada pelo método da Marinha dos EUA
   (erro de uns 3 pontos, mas a tendência é boa).
+- **Medidas semanais com duas leituras:** cada medida tem dois campos; o app grava a média (é ela que vai para os
+  gráficos) e guarda as duas leituras. Se elas ficarem longe uma da outra (mais de 1% da medida, no mínimo 0,5 cm),
+  a média aparece em amarelo com ⚠ e, ao salvar, o Sistema sugere medir de novo (dá para salvar assim mesmo). Uma
+  leitura só também vale. O que você digita fica como rascunho até salvar.
+- **Dia fixo das medidas:** escolhido em Medidas → Semanais (antes de escolher, vale o dia de descanso, sem o inchaço
+  do treino; também dá para deixar sem dia fixo). Nesse dia, a primeira abertura do app mostra um aviso com o botão
+  "Medir agora", e o Início lembra até você medir. Se o dia passar em branco, o Início lembra quando completar uma
+  semana desde a última medida. O XP (+30) continua vindo uma vez a cada 6 dias.
 - **Contadores** (no fim de Evolução): quanto você já fez de cada exercício, somando a missão (séries marcadas × o
   alvo), a Dungeon de Rank e a Avaliação (o resultado de cada prova; corrigir no mesmo dia substitui) e as dungeons (os
   itens feitos, vencida ou não, inclusive as rodadas do circuito e as nomeadas). Provas e itens de dungeon entram no

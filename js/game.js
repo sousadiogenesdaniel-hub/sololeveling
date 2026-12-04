@@ -149,6 +149,19 @@ export function premiarCondicao(d) {
   return grant(R.condicaoXp, 0, `Condição de ${d === t ? "hoje" : "ontem"} registrada`, t);
 }
 
+// ---- medidas semanais: dia fixo da semana -------------------------------------------------------
+// O dia escolhido em Medidas → Semanais (null = sem dia fixo). Antes de escolher, vale o dia de descanso:
+// sem o inchaço do treino nos músculos.
+export const diaMedidas = () => S.profile?.diaMedidas === undefined ? (S.profile?.restDay ?? 0) : S.profile.diaMedidas;
+export const ultimaSemanal = () => Object.keys(S.weekly || {}).sort().pop() || null;
+// O XP das medidas semanais vem uma vez a cada 6 dias (ver saveWeekly)
+export const semanalDaXp = (t = today()) => { const u = ultimaSemanal(); return !u || daysBetween(u, t) >= 6; };
+// Hoje é o dia fixo e ainda não houve medida nesta rodada (nada nos últimos 3 dias)
+export function diaDeMedirHoje(t = today()) {
+  const dia = diaMedidas(); if (dia == null || weekday(t) !== dia) return false;
+  const u = ultimaSemanal(); return !u || daysBetween(u, t) > 3;
+}
+
 // ---- obrigação de treino ---------------------------------------------------------------
 // Dia de folga (comprado com 100 HP do Manto): conta como descanso, sem missão e sem penalidade
 export const isFolga = date => (S.folgas || []).includes(date) || (S.diasNomeados || []).includes(date); // folga ou dia de Portão nomeado
