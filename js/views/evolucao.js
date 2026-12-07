@@ -90,6 +90,36 @@ const faixasPlugin = {
   },
 };
 
+// Inclinação (por semana) de uma medida diária no intervalo, por regressão linear. Precisa de 6 registros
+// espalhados por 10 dias ou mais (como o ritmo do peso).
+function porSemana(campo, de, ate) {
+  const pts = Object.keys(S.days).filter(d => d >= de && d <= ate && S.days[d][campo]).sort().map(d => [daysBetween(de, d), S.days[d][campo]]);
+  if (pts.length < 6 || pts[pts.length - 1][0] - pts[0][0] < 10) return null;
+  const n = pts.length, mx = pts.reduce((a, q) => a + q[0], 0) / n, my = pts.reduce((a, q) => a + q[1], 0) / n;
+  return pts.reduce((a, q) => a + (q[0] - mx) * (q[1] - my), 0) / pts.reduce((a, q) => a + (q[0] - mx) ** 2, 0) * 7;
+}
+
+// Médias do período do gráfico (sem hoje, que ainda não acabou, e sem dias sem nada anotado). O déficit médio
+// vira kg de gordura por semana (7.700 kcal ≈ 1 kg) para comparar com a balança e a fita no mesmo período.
+function kcalMedias() {
+  const t = today(), legenda = `<p class="small muted">Gasto estimado = metabolismo de repouso × 1,2 + treino + atividades extras + dungeons.</p>`;
+  const dias = range().filter(d => d < t).map(d => [d, totals(mealsOf(d)).kcal]).filter(([, k]) => k > 500);
+  if (dias.length < 3) return `${legenda}<p class="small muted">Com 3 dias anotados ou mais, aparecem aqui as médias do período.</p>`;
+  const n = dias.length, de = dias[0][0], ate = dias[n - 1][0];
+  const come = dias.reduce((a, [, k]) => a + k, 0) / n, gasta = dias.reduce((a, [d]) => a + spent(d), 0) / n;
+  const def = gasta - come, kgSem = def * 7 / 7700, meta = S.profile.metaKcal;
+  const balanca = porSemana("peso", de, ate), fita = porSemana("abdomen", de, ate);
+  const tile = (lbl, v, cls = "") => `<div class="tile"><div class="lbl">${lbl}</div><div class="val num ${cls}">${fmt(v)}</div></div>`;
+  const real = [balanca != null && `a balança, <b class="num">${signed(balanca, 2)} kg/sem</b>`, fita != null && `a fita no abdômen, <b class="num">${signed(fita, 1)} cm/sem</b>`].filter(Boolean);
+  return `${legenda}<div class="grid3" style="margin-top:10px">${tile("Consumo médio", come)}${tile("Gasto médio", gasta)}${tile(def >= 0 ? "Déficit médio" : "Superávit", Math.abs(def), def >= 0 ? "ok" : "bad")}</div>
+    <p class="small" style="margin-bottom:6px">${def > 0 ? `Nesse déficit, a conta dá <b class="num">~${fmt(kgSem, 2)} kg de gordura por semana</b>`
+      : `Na média você comeu acima do gasto estimado: a conta dá <b class="num">ganho de ~${fmt(-kgSem, 2)} kg por semana</b>`}${real.length ? `; no mesmo período, ${real.join(" e ")}` : ""}.
+      ${meta ? `Com a meta de ${fmt(meta)} kcal todos os dias, seriam ~${fmt((gasta - meta) * 7 / 7700, 2)} kg/sem.` : ""}</p>
+    <p class="small muted" style="margin-top:0">Médias de ${n} dias anotados (${fmtShort(de)} a ${fmtShort(ate)}), sem hoje (7.700 kcal ≈ 1 kg de gordura).
+      Balança caindo bem mais rápido que a conta nas primeiras semanas é água. Balança e fita paradas por semanas com déficit na conta:
+      o gasto real é menor que o estimado ou tem comida sem anotar.</p>`;
+}
+
 views.evolucao = () => {
   const days = Object.keys(S.days).filter(d => S.days[d].peso).sort();
   const p = S.profile, ini = p.pesoInicial, atual = days.length ? S.days[days[days.length - 1]].peso : ini;
@@ -109,7 +139,7 @@ views.evolucao = () => {
     ${panel("Peso (kg)", box("c-peso"))}
     ${panel("Abdômen (cm)", box("c-abd"))}
     ${proporcoesPanel()}
-    ${panel("Calorias: consumidas × gastas", box("c-kcal") + `<p class="small muted">Gasto = metabolismo de repouso × 1,2 + treino do dia (estimativa).</p>`)}
+    ${panel("Calorias: consumidas × gastas", box("c-kcal") + kcalMedias())}
     ${panel("Medidas semanais (cm)", box("c-week"))}
     ${panel("Treinos por semana", box("c-treinos"))}
     ${contadoresPanel()}</div>`;
