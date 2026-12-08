@@ -25,8 +25,13 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   energia e foco), até o dia seguinte: +5 XP, seja qual for a resposta. **Medidas semanais:** +30 XP. **Dia dentro
   da meta de calorias:** +20 XP.
 - **Gasto do dia** (Início, Comida e Evolução): repouso × 1,2 + a soma de tudo o que foi feito: missão, atividades extras,
-  Dungeon de Campo, as outras dungeons (a parte de força, pelo tempo lá dentro, MET 8, até 2 h; as corridas pelo GPS já
-  entram como atividade) e os impulsos vencidos. O Início mostra de onde veio cada parte.
+  Dungeon de Campo, as outras dungeons (a parte de força pelos itens marcados como feitos, do mesmo jeito que o treino
+  abaixo, mais até 30 min do resto do tempo lá dentro como esforço leve; as corridas pelo GPS já entram como atividade)
+  e os impulsos vencidos. O Início mostra de onde veio cada parte.
+- **Atividades com distância** (caminhada, corrida, trilha): equações do ACSM pela velocidade média. Na corrida, média
+  abaixo de 8 km/h conta como corrida com caminhada: o tempo se divide entre correr a 8 km/h e caminhar a 5 km/h (o que
+  dá a mesma média), e cada parte paga o seu custo; abaixo de 5 km/h, é tudo caminhada. O registro mostra a parte
+  estimada correndo. As corridas antigas foram recalculadas assim.
 - **Gasto do treino** (missão e segundo treino, desde a 2.5.1): pelo que o treino pede e você marcou, não pelo tempo
   entre a entrada e a saída. Cada exercício tem o seu MET (Compendium of Physical Activities) e o seu tempo: o alvo em
   minutos (caminhada 3 a 4,5; trote 6; corrida leve 7; ritmo 8,3 a 10,5; tiros 10 com a recuperação à parte), a

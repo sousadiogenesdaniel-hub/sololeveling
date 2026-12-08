@@ -149,7 +149,7 @@ const MET_LEVE = 2, MET_MODO = { calistenia: 4, corrida: 6 }, MET_INDOOR = 5, ME
 const RITMO = { leve: [8, 7, 6.5, 6, 5.75], forte: [6, 5.5, 5, 4.6, 4.3] }; // min/km por fase (D, C, B, A, S)
 const metCorrida = minKm => (0.2 * 1000 / minKm + 3.5) / 3.5; // ACSM: VO2 = 0,2 × m/min + 3,5 (ml/kg/min)
 const MET_MIN = [ // exercícios em minutos: vale o primeiro que casar
-  [/^Aquecimento|^Caminhada rápida/i, 4.3], [/^Desaquecimento/i, 3], [/caminhada$/i, 4.5], [/Trote/i, 6],
+  [/Prancha|Suspensão|Hollow|L-sit|lever/i, MET_ISO], [/^Aquecimento|^Caminhada rápida/i, 4.3], [/^Desaquecimento/i, 3], [/caminhada$/i, 4.5], [/Trote/i, 6],
   [/leve contínua/i, 7], [/moderado-forte/i, 9], [/moderado/i, 8.3], [/maratona/i, 9.8], [/prova/i, 10.5], [/estacionária/i, 8],
 ];
 // [minutos, MET] de UMA série do exercício
@@ -180,14 +180,48 @@ export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
   const ativo = partes.reduce((n, [m]) => n + m, 0), f = ativo > dur ? dur / ativo : 1;
   return Math.round(partes.reduce((n, [m, met]) => n + k(met, m * f), 0) + k(MET_LEVE, Math.max(0, dur - ativo)));
 }
+// Parte de força de uma dungeon: os itens marcados como feitos, como na missão (reps × 3 s com MET 8, segundos com
+// MET 4; a rodada do circuito soma o que pede), mais até 30 min do resto do tempo lá dentro como esforço leve (MET 2).
+export function kcalForca(date, itens = [], feitos = [], minutos = 0) {
+  const hora = tmb(date) / 24, k = (met, min) => (met - 1) * hora * min / 60, partes = [];
+  itens.forEach((it, i) => {
+    if (!feitos[i]) return;
+    if (it.un === "rodada") for (const seg of it.nome.replace(/^Rodada \d+: /, "").split(" · ")) {
+      const m = seg.match(/^(\d+) (s )?/); if (!m) continue;
+      partes.push(m[2] ? [+m[1] / 60, MET_ISO] : [+m[1] * 3 / 60, MET_FORCA]);
+    } else if (it.un === "reps" || it.un === "s") partes.push(...partesItem({ ...it, series: 1 }));
+  });
+  const dur = Math.min(Math.max(0, minutos), 120), ativo = partes.reduce((n, [m]) => n + m, 0), f = ativo > dur ? dur / ativo : 1;
+  return Math.round(partes.reduce((n, [m, met]) => n + k(met, m * f), 0) + k(MET_LEVE, Math.min(30, Math.max(0, dur - ativo))));
+}
+// Caminhada, corrida e trilha com distância: equações do ACSM pela velocidade média (m/min). Na corrida, média abaixo
+// de 8 km/h é corrida com caminhada no meio: o tempo se divide entre correr a 8 km/h e caminhar a 5 km/h (o que dá a
+// mesma média), e cada parte paga o seu custo (correr custa o dobro de caminhar a mesma distância).
+const V_CORRE = 134, V_ANDA = 83;
+export function metPercurso(tipo, v, grade = 0) {
+  const corre = u => 0.2 * u + 0.9 * u * grade, anda = u => 0.1 * u + 1.8 * u * grade;
+  let vo2, correndo;
+  if (v > V_CORRE) { vo2 = corre(v); correndo = 1; }
+  else if (tipo !== "corrida" || v <= V_ANDA) { vo2 = anda(v); correndo = 0; }
+  else { correndo = (v - V_ANDA) / (V_CORRE - V_ANDA); vo2 = correndo * corre(V_CORRE) + (1 - correndo) * anda(V_ANDA); }
+  return { met: (vo2 + 3.5) / 3.5 * (tipo === "trilha" ? 1.15 : 1), correndo };
+}
 // Estimativa de uma sessão típica (meta automática, antes do primeiro treino): MET médio de 4,5
 export const workoutKcal = (date, durMin) => Math.round(3.5 * (tmb(date) / 24) * (Math.min(durMin, 120) / 60));
 // Até a 2.5.1 o gasto era o MET da trilha × o tempo todo entre a entrada e a saída: recalcula os treinos antigos
+// e a corrida das atividades extras usava a equação da corrida mesmo com caminhada no meio: recalcula as antigas
 export function migrarKcal() {
-  if (S.kcalV >= 2) return false;
-  for (const [d, dd] of Object.entries(S.days || {}))
-    for (const w of [dd.workout, dd.treino2]) if (w?.done && w.durMin != null) w.kcal = kcalSessao(d, w, { semMarcasTudo: true });
-  S.kcalV = 2;
+  if (S.kcalV >= 3) return false;
+  for (const [d, dd] of Object.entries(S.days || {})) {
+    if (!(S.kcalV >= 2)) for (const w of [dd.workout, dd.treino2]) if (w?.done && w.durMin != null) w.kcal = kcalSessao(d, w, { semMarcasTudo: true });
+    for (const e of dd.extras || []) {
+      const { dist, tempo, elev } = e.dados || {};
+      if (e.tipo !== "corrida" || !(dist > 0) || !(tempo > 0)) continue;
+      const { met } = metPercurso("corrida", dist * 1000 / tempo, Math.min(0.3, (elev || 0) / (dist * 1000)));
+      e.kcal = Math.max(0, Math.round((met - 1) * tmb(d) / 24 * tempo / 60)); e.met = Math.round(met * 10) / 10;
+    }
+  }
+  S.kcalV = 3;
   return true;
 }
 

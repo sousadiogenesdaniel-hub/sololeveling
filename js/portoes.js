@@ -4,7 +4,7 @@
 import { S } from "./store.js";
 import { today, addDays, uid } from "./util.js";
 import { possui } from "./premios.js";
-import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalEsforco, somarGasto } from "./game.js";
+import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalForca, somarGasto } from "./game.js";
 import { pr, currentPhase, testKey } from "./tracks.js";
 import { novoCorpo } from "./feitos.js";
 import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, eventoHp, HP, RAR, itemBase } from "./premios.js";
@@ -99,12 +99,12 @@ function desafioCompleto(tipo) {
 const gpsDesde = (tipo, desde) => [today(), addDays(today(), -1)].flatMap(d => S.days[d]?.extras || [])
   .filter(e => e.gps?.tipo === tipo && !e.campo && (e.salvo || 0) >= desde);
 export const kmGpsDesde = (tipo, desde) => gpsDesde(tipo, desde).reduce((n, e) => n + (e.gps.km || 0), 0);
-// Calorias da parte de força de uma dungeon: o tempo lá dentro menos o tempo das corridas pelo GPS (essas já entram
-// no gasto como atividade). Vencida ou não, o esforço foi feito.
-function gastoDungeon(inicio, minutosTotal, gps = []) {
+// Calorias da parte de força de uma dungeon: os itens marcados como feitos (kcalForca), no tempo lá dentro menos o das
+// corridas pelo GPS (essas já entram no gasto como atividade). Vencida ou não, o esforço foi feito.
+function gastoDungeon(inicio, minutosTotal, gps = [], itens = [], feitos = []) {
   if (!inicio) return;
   const tGps = gps.flatMap(x => gpsDesde(x.tipo, inicio)).reduce((n, e) => n + (e.dados?.tempo || 0), 0);
-  somarGasto(today(), "dungeon", kcalEsforco(today(), minutosTotal - tGps));
+  somarGasto(today(), "dungeon", kcalForca(today(), itens, feitos, minutosTotal - tGps));
 }
 export const gpsCumprido = p => !p.desafio?.gps?.length || p.desafio.gps.every(x => kmGpsDesde(x.tipo, p.inicio || 0) >= x.km);
 
@@ -173,7 +173,7 @@ export function concluirPortao(tudoFeito) {
   const p = portaoAberto(); if (!p || p.status !== "ativo") return null;
   const tempo = minutos(p), gpsOk = gpsCumprido(p), venceu = tudoFeito && gpsOk && tempo <= p.desafio.limite, T = TIPOS[p.tipo];
   p.fim = Date.now(); p.minutos = Math.round(tempo * 10) / 10;
-  gastoDungeon(p.inicio, Math.min(tempo, p.desafio.limite + 10), p.desafio.gps || []);
+  gastoDungeon(p.inicio, Math.min(tempo, p.desafio.limite + 10), p.desafio.gps || [], p.desafio.itens, p.feitos || []);
   if (!venceu) {
     p.status = "falhou";
     const pe = PENA[p.tipo];
@@ -334,7 +334,7 @@ export function concluirNomeado(k) {
   if (!g || g.status !== "ativo") return null;
   const forca = g.desafio.itens.every((_, i) => g.feitos?.[i]);
   const gps = g.desafio.gps.every(x => kmGps(g.dia, x.tipo) >= x.km);
-  if (g.inicio) gastoDungeon(g.inicio, (Date.now() - g.inicio) / 60000, g.desafio.gps); // a parte de força (até 2 h)
+  if (g.inicio) gastoDungeon(g.inicio, (Date.now() - g.inicio) / 60000, g.desafio.gps, g.desafio.itens, g.feitos || []); // a parte de força
   if (!forca || !gps) { const dia = g.dia; falhaNomeado(k, !gps ? "Faltaram quilômetros no GPS" : "Faltaram provas"); return { venceu: false, dia }; }
   g.status = "vencido"; g.vencidoEm = today();
   darItem(N.item, `${N.nome} (rank ${g.fase})`);

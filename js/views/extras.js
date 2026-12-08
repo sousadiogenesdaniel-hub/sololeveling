@@ -8,7 +8,7 @@ import { today, iso, esc, fmt, num, uid, fmtDate, fmtShort, addDays, distM, $ } 
 import { header, panel, modal, closeModal, toast, confirmBox, showEvents } from "../ui.js";
 import { checarMarcos, checarConquistas } from "../conquistas.js";
 import { mostrarTitulos } from "./recompensas-ui.js";
-import { tmb, weightOn, grant, extrasKcal, kcalFaixas, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
+import { tmb, weightOn, metPercurso, grant, extrasKcal, kcalFaixas, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
 import { finalizarCampo } from "../portoes.js";
 import { bauFx, portaoFx, falhaFx } from "../fx.js";
 import { RAR } from "../premios.js";
@@ -67,11 +67,11 @@ export function estimate(tipo, d, intensidade, date) {
   let met, detalhe;
   if (["caminhada", "corrida", "trilha"].includes(tipo) && d.dist) {
     // equações do ACSM: consideram velocidade e inclinação
-    const v = d.dist * 1000 / min, grade = Math.min(0.3, (d.elev || 0) / (d.dist * 1000));
-    const correndo = tipo === "corrida" || v > 134; // acima de ~8 km/h é corrida
-    const vo2 = correndo ? 0.2 * v + 0.9 * v * grade + 3.5 : 0.1 * v + 1.8 * v * grade + 3.5;
-    met = vo2 / 3.5 * (tipo === "trilha" ? 1.15 : 1); // terreno irregular
-    detalhe = `${fmt(v * 0.06, 1)} km/h${d.elev ? ` · ${fmt(grade * 100, 1)}% de subida média` : ""}`;
+    // equações do ACSM; corrida abaixo de 8 km/h de média conta como corrida com caminhada (ver metPercurso)
+    const v = d.dist * 1000 / min, grade = Math.min(0.3, (d.elev || 0) / (d.dist * 1000)), mp = metPercurso(tipo, v, grade);
+    met = mp.met;
+    const mista = tipo !== "corrida" || mp.correndo >= 1 ? "" : mp.correndo > 0 ? ` · corrida com caminhada (~${Math.round(mp.correndo * 100)}% do tempo correndo)` : " · ritmo de caminhada";
+    detalhe = `${fmt(v * 0.06, 1)} km/h${mista}${d.elev ? ` · ${fmt(grade * 100, 1)}% de subida média` : ""}`;
   } else if (tipo === "bike" && d.dist) {
     const kmh = d.dist / h;
     met = bikeMet(kmh);
