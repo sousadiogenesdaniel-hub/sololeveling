@@ -4,7 +4,7 @@ import { S, day, save, photos } from "../store.js";
 import { today, addDays, daysBetween, esc, fmt, fmtTime, fmtDate, getPosition, getPreciseFix, distM, shrinkImage, uid, $, num } from "../util.js";
 import { header, panel, toast, sysMessage, showEvents, modal, closeModal, confirmBox, aviso } from "../ui.js";
 import { panel as panelBase } from "../ui.js";
-import { completeWorkout, completeTreino2, slotHoje, sessaoAtiva, passTest, isRestDay, workoutKcal, grant, R, RANK_ORDER } from "../game.js";
+import { completeWorkout, completeTreino2, slotHoje, sessaoAtiva, passTest, isRestDay, kcalSessao, grant, R, RANK_ORDER } from "../game.js";
 import { TRACKS, trackById, currentTrack, currentPhase, progress, workoutFor, precisaAparelho, testUnlocked, testStatus, TEST_COOLDOWN, JANELA_2A, trackFinished, unitLabel, SESSIONS_PER_STAGE, testKey, setPR,
   ativas, multi, setFoco, trilhaSugerida, pesaPernas, nomeDungeonRank, CONF_DIAS, medicaoStatus, provasMedicao, medicaoHoje, rankMedido } from "../tracks.js";
 import { principalId, rotuloRank, nomeTrilha, confirmarDegrau, falhouDegrau, aplicarMedicao, pularMedicao, podePromover, minimoSemanal, obrigaPrincipal } from "../principal.js";
@@ -432,7 +432,7 @@ function feitoCard(w, seg = false) {
       <div class="tile"><div class="lbl">${w.plano.modo ? "Tipo" : "Séries"}</div><div class="val">${w.plano.modo ? MODOS[w.plano.modo].icone : w.hit ? "No alvo" : w.full ? "Abaixo" : "Parcial"}</div></div></div>
     <p class="small muted">${w.indoor ? "Treino indoor validado pelo clima." : `Ponto: entrada ${fmtTime(w.in.t)} (${fmt(w.in.dist / 1000, 1)} km de casa) · saída ${fmtTime(w.out.t)} (${fmt(w.out.dist / 1000, 1)} km)`}
     ${seg ? "<br>Não é a missão: as calorias entraram nas atividades extras do dia." : ""}
-    ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.full ? "<br>Algumas séries ficaram abaixo do alvo: a carga se mantém e esse treino não conta para a etapa." : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga."}</p>`, "good");
+    ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.full ? "<br>Algumas séries ficaram abaixo do alvo: a carga se mantém e esse treino não conta para a etapa." : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga, e o gasto conta só as marcadas."}</p>`, "good");
 }
 
 // Treino em andamento (missão ou segundo treino)
@@ -454,7 +454,7 @@ function andamentoCard(cur, seg = false) {
   return panel(segundoTit(seg, plan.titulo), `
     <div class="timer num glow" id="timer">00:00</div>
     <p class="center small muted">${cur.indoor ? "Dungeon Indoor" : `Entrada às ${fmtTime(cur.in.t)} · ${cur.in.spot ? esc(cur.in.spot) : fmt(cur.in.dist / 1000, 1) + " km de casa"}`} · mínimo ${need} min</p>
-    <p class="small muted center">Toque 1× na série = no alvo · 2× = abaixo do alvo (a carga não sobe) · 3× = desmarca</p>
+    <p class="small muted center">Toque 1× na série = no alvo · 2× = abaixo do alvo (a carga não sobe) · 3× = desmarca. O gasto do treino conta só as séries marcadas.</p>
     ${exerciseList(cur, plan, true)}
     ${botaoSemAparelhos(plan, cur)}
     ${cur.indoor
@@ -669,7 +669,8 @@ actions.delSpot = async ({ id }) => {
 
 async function finish(w) {
   w.durMin = Math.round(((w.out?.t ?? Date.now()) - w.in.t) / 60000);
-  w.kcal = workoutKcal(today(), w.durMin, w.indoor);
+  w.fase = S.progress?.[w.trackId]?.phase ?? 0; // o ritmo da corrida no gasto depende da fase
+  w.kcal = kcalSessao(today(), w);
   if (w === S.days[today()].treino2) { // segundo treino: soma nas atividades extras e anda a trilha
     const events = [...completeTreino2(), ...premiarAtividades(today())];
     delete day().foco2;

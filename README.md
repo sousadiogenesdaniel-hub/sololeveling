@@ -27,6 +27,14 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Gasto do dia** (Início, Comida e Evolução): repouso × 1,2 + a soma de tudo o que foi feito: missão, atividades extras,
   Dungeon de Campo, as outras dungeons (a parte de força, pelo tempo lá dentro, MET 8, até 2 h; as corridas pelo GPS já
   entram como atividade) e os impulsos vencidos. O Início mostra de onde veio cada parte.
+- **Gasto do treino** (missão e segundo treino, desde a 2.5.1): pelo que o treino pede e você marcou, não pelo tempo
+  entre a entrada e a saída. Cada exercício tem o seu MET (Compendium of Physical Activities) e o seu tempo: o alvo em
+  minutos (caminhada 3 a 4,5; trote 6; corrida leve 7; ritmo 8,3 a 10,5; tiros 10 com a recuperação à parte), a
+  distância no ritmo da fase (equação do ACSM) ou as repetições × 3 s (5 s nas lentas; "cada perna" conta 2×; força
+  MET 8, isometria MET 4). Série abaixo do alvo vale 70%; desmarcada, nada. O resto do tempo no local conta como
+  esforço leve (MET 2), e os exercícios encolhem se passarem do tempo da sessão. Avaliação, Dungeon de Rank e
+  Medição usam um MET médio para a sessão (calistenia 4, corrida 6). As kcal são (MET − 1) × repouso por hora ×
+  horas. Os treinos antigos foram recalculados assim (os sem séries marcadas, como se o plano inteiro tivesse sido feito).
 - **Atividades extras do dia** (somadas; o percurso da Dungeon de Campo não entra): três faixas de +25 XP, em 250, 500
   e mais de 700 kcal (+1, +1 e +2 HP com o Manto do Necromante), no máximo 75 XP, abaixo dos 100 da missão. A atividade
   rastreada pelo GPS conta inteira; a registrada à mão conta metade das calorias para as faixas (o gasto do dia usa o

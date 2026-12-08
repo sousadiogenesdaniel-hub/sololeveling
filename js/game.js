@@ -137,9 +137,58 @@ export function somarGasto(date, tipo, kcal) {
   const g = (day(date).gastos ||= {});
   g[tipo] = (g[tipo] || 0) + kcal;
 }
-export function workoutKcal(date, durMin, indoor) {
-  const met = indoor ? 5 : (currentTrack()?.met || 6);
-  return Math.round((met - 1) * (tmb(date) / 24) * (Math.min(durMin, 120) / 60));
+// ---- Gasto do treino ---------------------------------------------------------------------------
+// Pelo que o treino pede e você marcou, não pelo tempo entre a entrada e a saída. Cada exercício tem um MET e um
+// tempo: o alvo em minutos, a distância no ritmo da fase (corrida) ou as repetições × 3 s (5 s nas lentas, com pausa
+// ou negativas; "cada perna/lado" conta 2×). Série abaixo do alvo vale 70%; desmarcada, nada. O resto do tempo no
+// local (descanso entre séries, ir e voltar) conta como esforço leve (MET 2). Se os exercícios marcados passarem do
+// tempo da sessão, eles encolhem para caber nela. Sessões sem séries (Avaliação, Dungeon de Rank, Medição) usam um
+// MET médio para a sessão toda. MET corrigido pelo repouso: (MET − 1) × repouso por hora × horas (o 1 é o repouso,
+// que já está no gasto do dia). METs do Compendium of Physical Activities; na distância, pela equação do ACSM.
+const MET_LEVE = 2, MET_MODO = { calistenia: 4, corrida: 6 }, MET_INDOOR = 5, MET_FORCA = 8, MET_ISO = 4;
+const RITMO = { leve: [8, 7, 6.5, 6, 5.75], forte: [6, 5.5, 5, 4.6, 4.3] }; // min/km por fase (D, C, B, A, S)
+const metCorrida = minKm => (0.2 * 1000 / minKm + 3.5) / 3.5; // ACSM: VO2 = 0,2 × m/min + 3,5 (ml/kg/min)
+const MET_MIN = [ // exercícios em minutos: vale o primeiro que casar
+  [/^Aquecimento|^Caminhada rápida/i, 4.3], [/^Desaquecimento/i, 3], [/caminhada$/i, 4.5], [/Trote/i, 6],
+  [/leve contínua/i, 7], [/moderado-forte/i, 9], [/moderado/i, 8.3], [/maratona/i, 9.8], [/prova/i, 10.5], [/estacionária/i, 8],
+];
+// [minutos, MET] de UMA série do exercício
+export function partesItem(it, fase = 0) {
+  const n = it.nome, lv = RITMO.leve[fase] ?? 8, ft = RITMO.forte[fase] ?? 6;
+  let m = n.match(/^Tiro de (\d+) min \+ (\d+) min (caminhando|trotando)/i);
+  if (m) return [[+m[1], 10], [+m[2], /caminhando/i.test(m[3]) ? 3.5 : 6]];
+  m = n.match(/^(\d+) (m|km) forte \+ (\d+) (m|min) trotando/i);
+  if (m) { const km = +m[1] * (m[2] === "km" ? 1 : 0.001); return [[km * ft, metCorrida(ft)], [m[4] === "min" ? +m[3] : +m[3] / 1000 * lv, 6]]; }
+  if (it.un === "min") return [[it.alvo, (MET_MIN.find(([re]) => re.test(n)) || [0, 6])[1]]];
+  if (it.un === "km" || it.un === "m") { const r = /longa e lenta/i.test(n) ? lv + 0.5 : lv; return [[it.alvo * (it.un === "m" ? 0.001 : 1) * r, metCorrida(r)]]; }
+  const lados = /cada (perna|lado)/i.test(n) ? 2 : 1;
+  if (it.un === "s") return [[it.alvo * lados / 60, MET_ISO]];
+  const seg = /pausa|negativa|lento|só a descida/i.test(n) ? 5 : /polichinelo|escalador/i.test(n) ? 1 : 3;
+  return [[it.alvo * lados * seg / 60, MET_FORCA]];
+}
+export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
+  const dur = Math.min(Math.max(0, w.durMin || 0), 120), hora = tmb(date) / 24, k = (met, min) => (met - 1) * hora * min / 60;
+  const itens = w.plano?.itens || [], tid = w.trackId || S.track?.id;
+  if (!itens.length) return Math.round(k(w.indoor ? MET_INDOOR : MET_MODO[tid] || 4.5, dur));
+  const fase = w.fase ?? S.progress?.[tid]?.phase ?? 0, partes = [];
+  const tudo = semMarcasTudo && !Object.values(w.sets || {}).flat().some(Boolean); // antigos sem marcas: o plano inteiro
+  itens.forEach((it, e) => {
+    const marcas = tudo ? Array(it.series).fill(true) : w.sets?.[e] || [];
+    let feito = 0; for (let i = 0; i < it.series; i++) feito += marcas[i] === true ? 1 : marcas[i] === "low" ? 0.7 : 0;
+    if (feito) for (const [min, met] of partesItem(it, fase)) partes.push([min * feito, met]);
+  });
+  const ativo = partes.reduce((n, [m]) => n + m, 0), f = ativo > dur ? dur / ativo : 1;
+  return Math.round(partes.reduce((n, [m, met]) => n + k(met, m * f), 0) + k(MET_LEVE, Math.max(0, dur - ativo)));
+}
+// Estimativa de uma sessão típica (meta automática, antes do primeiro treino): MET médio de 4,5
+export const workoutKcal = (date, durMin) => Math.round(3.5 * (tmb(date) / 24) * (Math.min(durMin, 120) / 60));
+// Até a 2.5.1 o gasto era o MET da trilha × o tempo todo entre a entrada e a saída: recalcula os treinos antigos
+export function migrarKcal() {
+  if (S.kcalV >= 2) return false;
+  for (const [d, dd] of Object.entries(S.days || {}))
+    for (const w of [dd.workout, dd.treino2]) if (w?.done && w.durMin != null) w.kcal = kcalSessao(d, w, { semMarcasTudo: true });
+  S.kcalV = 2;
+  return true;
 }
 
 // ---- Condição ------------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 import { $, $$, today } from "./util.js";
 import { S, load, save } from "./store.js";
 import { actions, views, setRender } from "./core.js";
-import { processDays, inPenalty, applyAutoKcal, migrarCurva, levelInfo, isRestDay } from "./game.js";
+import { processDays, inPenalty, applyAutoKcal, migrarCurva, migrarKcal, levelInfo, isRestDay } from "./game.js";
 import { aplicarFoco } from "./tracks.js";
 import { obrigaPrincipal, principalId } from "./principal.js";
 import { showEvents, toast, sysMessage, aviso } from "./ui.js";
@@ -42,6 +42,7 @@ function render() {
   aplicarTema();
   if (!S.profile) { nav.classList.add("hidden"); app.innerHTML = onboarding(); return; }
   nav.classList.remove("hidden");
+  if (migrarKcal()) save(); // gasto dos treinos pelo conteúdo (2.5.1)
   if (aplicarFoco(today(), obrigaPrincipal() ? principalId() : null)) save(); // com 2+ trilhas: a trilha do treino de hoje
   const [rota = "inicio", arg] = location.hash.replace(/^#\/?/, "").split("/");
   const view = views[rota] || views.inicio;
