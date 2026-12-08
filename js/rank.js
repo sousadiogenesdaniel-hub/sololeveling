@@ -12,10 +12,12 @@ const lista = () => S.ativas || (S.track ? [S.track.id] : []);
 export const reconhecido = id => { const p = S.progress?.[id]; return p ? Math.min(5, p.conf ?? p.phase ?? 0) : 0; };
 // Rank da trilha (a fase dela), mesmo provisório
 export const rankTrilhaIdx = id => Math.min(5, S.progress?.[id]?.phase || 0);
-// Sem principal escolhida: a de maior rank (empate: a mais antiga)
+// Sem principal escolhida: a de maior rank (empate: a mais treinada na missão; depois, a mais antiga)
+const missoes = id => Object.values(S.days || {}).filter(d => d.workout?.done && d.workout.trackId === id).length;
 export function sugerirPrincipal() {
   const l = lista(); if (!l.length) return null;
-  return [...l].sort((a, b) => reconhecido(b) - reconhecido(a) || (S.progress?.[a]?.inicio || "").localeCompare(S.progress?.[b]?.inicio || ""))[0];
+  return [...l].sort((a, b) => reconhecido(b) - reconhecido(a) || missoes(b) - missoes(a)
+    || (S.progress?.[a]?.inicio || "").localeCompare(S.progress?.[b]?.inicio || ""))[0];
 }
 export const principalId = () => (S.principal && lista().includes(S.principal) ? S.principal : sugerirPrincipal());
 export const ehPrincipal = id => !!id && id === principalId();

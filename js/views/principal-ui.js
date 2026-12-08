@@ -48,7 +48,7 @@ export async function trocarPrincipal(id, { promocao = false } = {}) {
   if (sobe) {
     ok = await escolher(promocao ? "Trocar a trilha principal?" : `${tr.nome} como principal`, `
       ${promocao ? `<p>A <b>${tr.nome}</b> chegou ao rank <b>${rotuloRank(id)}</b>, ${fase > r0 ? "acima do" : "o mesmo"} da sua principal${outra ? ` (${nomeTrilha(outra)}, rank ${RANK_ORDER[r0]})` : ""}. Quer que ela seja a principal?</p>` : ""}
-      <p>Trocando, <b>tudo o que você tem fica</b>${outra && !primeira ? `, e a ${nomeTrilha(outra)} continua como secundária` : ""}.</p>
+      <p>${primeira ? "<b>Tudo o que você tem fica</b>" : "Trocando, <b>tudo o que você tem fica</b>"}${outra ? `, e a ${nomeTrilha(outra)} continua como secundária` : ""}.</p>
       <p class="small">A ${tr.nome} recebe agora o que teria ganho se fosse a principal desde sempre: ${novo >= 1 && !S.classe ? "a escolha de classe, " : ""}o comandante de cada rank que você ainda não tem e os corpos dos feitos dela que estavam retidos.</p>
       ${novo < fase ? `<p class="small warn">O rank ${RANK_ORDER[fase]} dela é provisório: o seu rank entra no <b>${RANK_ORDER[novo]}</b> e sobe um degrau a cada ${CONF_DIAS} dias, pela Dungeon de Rank de confirmação, até o ${RANK_ORDER[fase]}.</p>` : ""}
       ${promocao ? `<p class="small muted">Se continuar como secundária, o Sistema pergunta de novo quando ela passar de rank.</p>` : ""}`,

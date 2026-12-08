@@ -128,7 +128,9 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
     os dias de missão que restam na semana são só os que faltam, só a principal vale a missão.
   - **Medição de Rank:** é a primeira missão de toda trilha nova (substitui o antigo Nivelamento). Tem as provas de
     todos os ranks da trilha e vale a média de 2 entradas (a 2ª de 2 a 7 dias depois da 1ª); o resultado é um
-    rank provisório. Trilhas antigas que nunca mediram podem fazer a Medição ou pular.
+    rank provisório. Trilhas antigas que nunca mediram podem fazer a Medição ou pular; o Nivelamento antigo já feito
+    e não vencido conta como Medição de rank E. Sem principal escolhida, o Sistema sugere a de maior rank (empate: a
+    com mais missões).
   - **Segundo treino no dia:** depois da missão (ou no dia de descanso), dá para treinar outra trilha. Não é a
     missão (sem XP, Ouro nem baú da missão): as calorias entram nas faixas das atividades extras do dia, a fila e
     a etapa da trilha andam e, se for a principal, conta para o mínimo semanal. Uma sessão por vez, uma por trilha

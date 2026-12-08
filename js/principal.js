@@ -34,17 +34,23 @@ export function rotuloRank(id) {
 // Vitórias em Dungeon de Rank antes da 2.5 = fases concluídas. O nivelamento vira Medição de Rank. Corpos e sombras
 // antigos ganham o rank de quando foram ganhos (o melhor rank de antes; comandante: o rank dele). Com uma trilha só,
 // ela é a principal; com duas ou mais, o jogador escolhe (precisaEscolherPrincipal).
+// 2.5.2: o nivelamento antigo que já foi feito e não venceu (p.lastTestTry) já mediu o rank: E. Ele não deve pedir a
+// Medição de novo.
 export function migrarPrincipal() {
-  if (S.v25) return false;
-  S.v25 = 1;
-  const legado = RANK_ORDER[rankLegadoIdx()];
-  for (const p of Object.values(S.progress || {})) {
-    p.vitorias ??= p.phase || 0;
-    if (p.nivelamento) { if (!p.phase) p.medicao ??= { pendente: true }; delete p.nivelamento; }
+  if (S.v25 >= 2) return false;
+  if (!S.v25) {
+    const legado = RANK_ORDER[rankLegadoIdx()];
+    for (const p of Object.values(S.progress || {})) {
+      p.vitorias ??= p.phase || 0;
+      if (p.nivelamento) { if (!p.phase) p.medicao ??= { pendente: true }; delete p.nivelamento; }
+    }
+    for (const c of S.corpos || []) c.rk ??= c.cmd || legado;
+    for (const s of S.sombras || []) s.rk ??= s.cmd || legado;
+    if (ativas().length === 1) S.principal = ativas()[0];
   }
-  for (const c of S.corpos || []) c.rk ??= c.cmd || legado;
-  for (const s of S.sombras || []) s.rk ??= s.cmd || legado;
-  if (ativas().length === 1) S.principal = ativas()[0];
+  for (const p of Object.values(S.progress || {}))
+    if (p.medicao?.pendente && !p.medicao.t1 && !(p.phase > 0) && p.lastTestTry) p.medicao = { feito: p.lastTestTry, rank: 0, nivelamento: true };
+  S.v25 = 2;
   return true;
 }
 
