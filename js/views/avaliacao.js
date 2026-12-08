@@ -79,7 +79,7 @@ views.avaliacao = () => {
   const form = avaliacaoForm(ph);
   return `${header()}<div class="stack">
     ${panel("Teste de Avaliação", `${ph.tests.some(([, , un]) => un === "x")
-      ? `<p style="margin-top:0">Em cada levantamento, aqueça e faça <b>uma série de 3 a 8 reps</b> com boa forma, sem ir à falha. Informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje.</p>
+      ? `<p style="margin-top:0">Em cada levantamento, aqueça e faça <b>uma série só</b> com uma carga que dê de <b>3 a 10 reps</b>: todas as que conseguir com boa forma, parando quando a próxima sairia feia. Informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje.</p>
       <p class="small muted">Esses números viram o seu Status e dão a <b>carga inicial</b> dos exercícios que ainda não têm histórico. Pode deixar em branco o que não medir hoje.</p>`
       : `<p style="margin-top:0">Meça o seu <b>máximo de hoje</b> em cada prova: uma série só, sem parar, com boa forma. Faça descansado, de preferência no começo de um treino.</p>
       <p class="small muted">Esses números viram o seu Status e <b>ajustam os treinos</b>: as séries pedem de ~70% a ~85% do seu máximo, e a série longa vai de ~90% até além dele. Pode deixar em branco o que não medir hoje.</p>`}

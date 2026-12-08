@@ -6,7 +6,7 @@ import { header, panel, toast, confirmBox, aviso } from "../ui.js";
 import { bauFx, falhaFx, celebrate, itemFx } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
 import { RAR, SLOTS, itemBase } from "../premios.js";
-import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido } from "../portoes.js";
+import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido, temAcademia, desafioVersao } from "../portoes.js";
 import { impulso, novoImpulso, vencerImpulso, IMPULSO } from "../recompensas.js";
 import { checarConquistas } from "../conquistas.js";
 import { linhaEv, mostrarTitulos } from "./recompensas-ui.js";
@@ -94,7 +94,10 @@ views.portao = () => {
       ${p.tipo === "vermelho" ? `<p class="small bad">Depois de entrar, não tem volta: sair ou estourar o tempo conta como falha (${PENA.vermelho.xp} XP).</p>` : ""}
       ${p.tipo === "emergencia" ? `<p class="small warn">Obrigatória: ignorar até fechar, ou falhar, custa ${-PENA.emergencia.xp} XP e ${-PENA.emergencia.ouro} Ouro.</p>` : `<p class="small muted">Opcional: se não entrar, ela só fecha.</p>`}
       <p class="small muted">Faça aquecido, com água por perto. Não conta como a missão do dia.</p>
-      <button class="btn primary block" data-act="entrarPortao">Entrar na Dungeon</button>`, "portao")}</div>`.replace('class="panel portao"', `class="panel portao" ${estilo}`);
+      ${temAcademia() ? `<p class="small">Com a Academia ativa, escolha como fazer a parte de força: com o <b>peso do corpo</b> (em qualquer lugar) ou <b>na academia</b>, com carga pelos seus máximos. O resto do desafio é o mesmo.</p>
+        <div class="row" style="gap:8px"><button class="btn primary grow" data-act="entrarPortao" data-v="corpo">Peso do corpo</button>
+        <button class="btn primary grow" data-act="entrarPortao" data-v="academia">🏋️ Academia</button></div>`
+        : `<button class="btn primary block" data-act="entrarPortao">Entrar na Dungeon</button>`}`, "portao")}</div>`.replace('class="panel portao"', `class="panel portao" ${estilo}`);
   }
   const d = p.desafio, feitos = p.feitos || [];
   return `${header()}<div class="stack">${nomeadosHtml()}${panel(`${T.nome} · ${esc(d.titulo)}`, `<div class="timer num" id="pt-timer" style="color:${T.cor}">00:00</div>
@@ -123,12 +126,13 @@ views.portao.after = () => {
   upd(); tick = setInterval(upd, 1000);
 };
 
-actions.entrarPortao = async () => {
+actions.entrarPortao = async ({ v = "corpo" }) => {
   const p = portaoAberto(); if (!p) return;
-  if (p.tipo !== "normal" && !await confirmBox(`Entrar: ${TIPOS[p.tipo].nome}`, p.tipo === "vermelho"
-    ? `Depois de entrar não tem volta. Você terá ${p.desafio.limite} min. Falhar custa ${-PENA.vermelho.xp} XP.`
-    : `Você terá ${p.desafio.limite} min. Falhar custa ${-PENA.emergencia.xp} XP e ${-PENA.emergencia.ouro} Ouro.`, "Entrar")) return;
-  entrarPortao(); save(); refresh();
+  const lim = desafioVersao(p, v).limite, onde = temAcademia() ? (v === "academia" ? " Versão academia." : " Versão peso do corpo.") : "";
+  if (p.tipo !== "normal" && !await confirmBox(`Entrar: ${TIPOS[p.tipo].nome}`, (p.tipo === "vermelho"
+    ? `Depois de entrar não tem volta. Você terá ${lim} min. Falhar custa ${-PENA.vermelho.xp} XP.`
+    : `Você terá ${lim} min. Falhar custa ${-PENA.emergencia.xp} XP e ${-PENA.emergencia.ouro} Ouro.`) + onde, "Entrar")) { save(); return; }
+  entrarPortao(v); save(); refresh();
 };
 actions.marcaPortao = ({ i }, el) => { const p = portaoAberto(); if (!p) return; (p.feitos ||= [])[i] = el.checked; save(); };
 actions.sairPortao = async () => {

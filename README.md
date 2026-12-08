@@ -143,7 +143,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   agachamento; B: desenvolvimento, terra, posterior e glúteo), com barra, halteres e máquinas. Fases com os mesmos
   prazos da calistenia; o número de séries e as reps mudam por fase (nos principais, de 3×10 no D a 6×3 no fim do S), e as fases C a
   S trocam exercícios por variações mais duras (supino inclinado com barra, agachamento com pausa, supino fechado). As provas são **× o peso do corpo**, pelo
-  máximo estimado: o jogador faz uma série de 3 a 8 reps e informa carga e reps; o máximo sai pela fórmula de Epley
+  máximo estimado: o jogador faz uma série de 3 a 10 reps, até perto da falha com boa forma, e informa carga e reps; o máximo sai pela fórmula de Epley
   (carga × (1 + reps ÷ 30)) e é dividido pelo peso do dia. Metas (D/C/B/A/S): supino 0,75/0,95/1,15/1,3/1,5;
   agachamento 1/1,25/1,5/1,75/2; terra 1,25/1,55/1,85/2,15/2,5; desenvolvimento em pé 0,5/0,6/0,72/0,85/1; remada
   curvada 0,6/0,75/0,9/1,05/1,2. O recorde de uma prova da academia é pelo máximo em kg.
@@ -257,7 +257,14 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha, como a Academia: 45/30/25). A corrida é feita
   rastreando pelo GPS em Atividades depois de entrar, dentro do tempo da dungeon. A distância vem da corrida mais
   longa dos últimos 60 dias pelo GPS (ou da prova "Correr sem parar", ou 2 km para começar), vezes o fator do tipo
-  (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25.
+  (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25. O sorteio usa a trilha principal (até a
+  2.6.1 usava a trilha em foco no dia em que a dungeon abria).
+- **Versão academia das dungeons (2.6.1):** com a Academia ativa (principal ou secundária), a entrada pergunta como
+  fazer a parte de força: peso do corpo (em qualquer lugar) ou academia. O modo sorteado e a corrida são os mesmos.
+  Contra o relógio: 3 levantamentos (supino, agachamento, desenvolvimento, remada) a ~60% do máximo estimado, 30
+  reps cada (Red 39, Emergência 26), limite 25 min (Red 28). Circuito: supino com halteres, leg press e puxada na
+  polia a ~80% da carga do treino, mais prancha, 12 reps (Red 14). Resistência: prancha e agachamento livre a ~50%
+  do máximo, 50 reps (Red 65, Emergência 43). Os levantamentos com carga somam na carga levantada dos Contadores.
 - **Proporções do V** (Evolução, js/proporcoes.js): quatro blocos com o valor atual, a faixa e o alvo de
   **ombro ÷ cintura** (alvo 1,618; faixa alvo 1,55–1,70), **cintura ÷ altura** (alvo 0,45; faixa 0,40–0,47; 0,50 é o
   limite de saúde), **cintura ÷ tórax** (alvo 0,72; faixa 0,68–0,76) e **% de gordura** (alvo 12%, faixa 10–13% para

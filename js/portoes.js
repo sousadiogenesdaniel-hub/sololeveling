@@ -5,7 +5,8 @@ import { S } from "./store.js";
 import { today, addDays, uid } from "./util.js";
 import { possui } from "./premios.js";
 import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalForca, somarGasto, weightOn } from "./game.js";
-import { pr, currentPhase, testKey } from "./tracks.js";
+import { pr, currentPhase, testKey, ativas } from "./tracks.js";
+import { principalId } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
 import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, eventoHp, HP, RAR, itemBase } from "./premios.js";
 
@@ -59,11 +60,12 @@ function desafio(tipo) {
 }
 
 // ---- conteúdo da dungeon: calistenia, corrida ou as duas ------------------------------------------
-// Sorteado ao abrir, pela trilha principal: Calistenia 55% só calistenia / 30% as duas / 15% só corrida; Corrida o
-// inverso; outra trilha 45 / 30 / 25. A intensidade segue o tipo (Red 30% mais, Emergência 15% menos).
+// Sorteado ao abrir, pela trilha principal (até a 2.6.1 era a trilha em foco no dia): Calistenia 55% só força / 30%
+// as duas / 15% só corrida; Corrida o inverso; Academia e as outras 45 / 30 / 25. A intensidade segue o tipo (Red 30%
+// mais, Emergência 15% menos). Com a Academia ativa, a parte de força pode ser feita na academia (versaoAcademia).
 export const COMPOSICAO = { calistenia: { cal: .55, ambos: .30 }, corrida: { cal: .15, ambos: .30 }, outra: { cal: .45, ambos: .30 } };
 function composicao() {
-  const P = COMPOSICAO[S.track?.id] || COMPOSICAO.outra, r = Math.random();
+  const P = COMPOSICAO[principalId() || S.track?.id] || COMPOSICAO.outra, r = Math.random();
   return r < P.cal ? "cal" : r < P.cal + P.ambos ? "ambos" : "cor";
 }
 // Base da corrida: a corrida mais longa dos últimos 60 dias pelo GPS (com o ritmo dela); sem nenhuma, a prova
@@ -153,9 +155,57 @@ export function atualizarPortoes() {
   return { eventos, abriu, fechou };
 }
 
-export function entrarPortao() {
+// ---- versão academia (2.6.1) -----------------------------------------------------------------------
+// Com a Academia ativa, na entrada o jogador escolhe fazer a parte de força com o peso do corpo (em qualquer lugar) ou
+// na academia, com carga pelos seus máximos. O modo sorteado (relógio, circuito, resistência) e a corrida pelo GPS
+// são os mesmos nas duas. Contra o relógio: 3 levantamentos a ~60% do máximo estimado, 30 reps cada (Red 39,
+// Emergência 26). Circuito: supino com halteres, leg press e puxada na polia a ~80% da carga do seu treino, mais
+// prancha. Resistência: prancha e agachamento livre a ~50% do máximo, 50 reps (Red 65, Emergência 43).
+const LIM_CORPO = { relogio: [20, 23], circuito: [25, 28], resistencia: [15, 17] }; // [normal e Emergência, Red]
+const LIM_ACAD = { relogio: [25, 28], circuito: [25, 28], resistencia: [15, 17] };
+const kgTxt = v => String(v).replace(".", ",");
+const arred = (v, passo) => Math.max(passo, Math.round(v / passo) * passo);
+const maxKg = (key, metaD) => S.pr?.[key]?.kg || metaD * .8 * weightOn(today()); // sem prova: 80% da meta do D
+export const temAcademia = () => ativas().includes("academia");
+export function versaoAcademia(base, tipo) {
+  const modo = base.modo.replace("+corrida", ""), v = tipo === "vermelho" ? 1 : 0, f = TIPOS[tipo].fator;
+  if (!LIM_CORPO[modo]) return base;
+  const corrida = Math.max(0, base.limite - LIM_CORPO[modo][v]), prancha = pr("prancha") || 30;
+  let d;
+  if (modo === "relogio") {
+    const pool = [["Supino reto", "supino", .75], ["Agachamento livre", "agachamentoBarra", 1], ["Desenvolvimento em pé", "desenvolvimento", .5], ["Remada curvada", "remadaBarra", .6]];
+    d = { titulo: "Contra o relógio", desc: "Complete o total de reps de cada levantamento com a carga indicada (~60% do seu máximo), em quantas séries quiser, antes do tempo acabar.",
+      itens: [...pool].sort(() => Math.random() - .5).slice(0, 3).map(([n, k, m]) => ({ nome: `${n} com ${kgTxt(arred(maxKg(k, m) * .6, 2.5))} kg`, alvo: Math.round(30 * f), un: "reps" })) };
+  } else if (modo === "circuito") {
+    const rodadas = { normal: 4, vermelho: 5, emergencia: 3 }[tipo], reps = tipo === "vermelho" ? 14 : 12;
+    const carga = (nome, passo, cada = "") => { const kg = S.cargas?.[nome]?.kg; return kg ? ` (${kgTxt(arred(kg * .8, passo))} kg${cada})` : ""; };
+    const st = `${reps} supino com halteres${carga("Supino reto com halteres", 2, " cada")} · ${reps} leg press${carga("Leg press 45°", 5)} · ${reps} puxada na polia${carga("Puxada frontal na polia", 2.5)} · ${Math.max(20, Math.round(prancha * .5))} s de prancha`;
+    d = { titulo: `Circuito de ${rodadas} rodadas`, desc: "Faça as rodadas em sequência, descansando o mínimo entre elas. A carga é ~80% da do seu treino; sem registro, use uma que você faria umas 20 vezes.",
+      itens: Array.from({ length: rodadas }, (_, i) => ({ nome: `Rodada ${i + 1}: ${st}`, alvo: 1, un: "rodada" })) };
+  } else {
+    d = { titulo: "Resistência", desc: "Some os segundos de prancha e as reps do agachamento (~50% do seu máximo), em quantas séries quiser, antes do tempo acabar.",
+      itens: [{ nome: "Prancha (segundos somados)", alvo: Math.max(60, Math.round(prancha * 3 * f)), un: "s" },
+        { nome: `Agachamento livre com ${kgTxt(arred(maxKg("agachamentoBarra", 1) * .5, 2.5))} kg`, alvo: Math.round(50 * f), un: "reps" }] };
+  }
+  d = { ...d, modo: base.modo, academia: true, limite: LIM_ACAD[modo][v] + corrida, titulo: `${d.titulo} na academia` };
+  if (base.gps?.length) {
+    const km = kgTxt(base.gps[0].km);
+    Object.assign(d, { gps: base.gps, titulo: `${d.titulo} + corrida de ${km} km`, desc: `${d.desc} E a corrida de ${km} km pelo GPS (em Atividades), antes ou depois, dentro do mesmo tempo.` });
+  }
+  return d;
+}
+// O desafio de cada versão (a da academia é sorteada uma vez e fica guardada)
+export function desafioVersao(p, v) {
+  const base = p.desafioBase || p.desafio;
+  if (v !== "academia" || base.modo === "corrida") return base;
+  return (p.desafioAcad ||= versaoAcademia(base, p.tipo));
+}
+export function entrarPortao(v = "corpo") {
   const p = portaoAberto();
   if (!p || p.status !== "aberto") return null;
+  const d = desafioVersao(p, v);
+  if (d !== p.desafio) { p.desafioBase ||= p.desafio; p.desafio = d; p.feitos = []; }
+  p.versao = d.academia ? "academia" : "corpo";
   p.status = "ativo"; p.inicio = Date.now();
   return p;
 }

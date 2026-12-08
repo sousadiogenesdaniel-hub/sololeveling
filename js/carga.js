@@ -1,5 +1,5 @@
 // Academia: máximo estimado, provas em "× o peso do corpo" e a carga de cada exercício.
-// - Provas ("x"): o jogador informa uma série (carga × reps, de 3 a 8 reps, com boa forma). O máximo estimado sai pela
+// - Provas ("x"): o jogador informa uma série (carga × reps, de 3 a 10 reps, até perto da falha com boa forma). O máximo estimado sai pela
 //   fórmula de Epley (carga × (1 + reps ÷ 30)) e a prova vale esse máximo dividido pelo peso do corpo no dia.
 // - Carga dos exercícios (progressão dupla): S.cargas[nome] = { kg, d, ok, baixo }. Bateu todas as séries no alvo, a
 //   próxima sugestão sobe um incremento; mais da metade abaixo do alvo, desce 10%; senão, repete. Sem histórico, a
@@ -17,7 +17,7 @@ export function camposProva(id, name, un, { required = true, placeholder = "" } 
   const req = required ? " required" : "";
   if (un !== "x") return `<input id="${id}" name="${name}" inputmode="decimal"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}${req}>`;
   return `<div class="row" style="gap:6px;align-items:center"><input id="${id}" name="${name}_kg" inputmode="decimal" placeholder="carga (kg)"${req}>
-    <span class="muted">×</span><input name="${name}_r" inputmode="numeric" placeholder="reps (3 a 8)"${req}></div>`;
+    <span class="muted">×</span><input name="${name}_r" inputmode="numeric" placeholder="reps (3 a 10)"${req}></div>`;
 }
 // Valor de uma prova lida do formulário: { v } ou, na "x", { v: razão, kg: máximo estimado, serie }; null se vazio
 export function lerProva(data, name, un, date = today()) {

@@ -378,7 +378,7 @@ const run = {
 // kg) e, nos levantamentos das provas, a prova do movimento (para sugerir a carga inicial pelo máximo estimado).
 // Progressão dupla: bateu todas as séries no alvo, a carga sobe um incremento no próximo treino (carga.js). As séries
 // e reps de cada fase vão de mais reps (técnica e volume) para menos reps (força), como nas outras trilhas.
-// Provas da Dungeon de Rank: o máximo estimado (Epley, por uma série de 3 a 8 reps) dividido pelo peso do corpo.
+// Provas da Dungeon de Rank: o máximo estimado (Epley, por uma série de 3 a 10 reps) dividido pelo peso do corpo.
 const ex = (nome, sr, dica, inc, extra = {}) => [nome, ...sr, "reps", dica, { carga: true, inc, ...extra }];
 const DG = {
   supino: "Escápulas para trás e para baixo, pés firmes. A barra desce até a linha do mamilo, cotovelos a ~45° do tronco. Peça ao professor para acompanhar as séries pesadas.",

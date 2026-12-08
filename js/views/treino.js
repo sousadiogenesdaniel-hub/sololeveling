@@ -143,8 +143,8 @@ const precisaNa2a = (ph, t1) => ph.tests.map(([n, meta, un], i) => { const q = u
 const listaPrecisa = ph => l => `<ul class="list small">${l.map(x => `<li><span class="grow">${esc(x.n)} <span class="muted">(1ª: ${fmtV(x.v1 || 0, x.un)})</span></span>
   <b class="num">${x.min ? "≥ " + fmtV(x.min, x.un) : "já garantido"}</b></li>`).join("")}</ul>`;
 
-// Academia: como provar a força (uma série de 3 a 8 reps; o Sistema estima o máximo)
-const notaCarga = `<p class="small muted">Em cada levantamento, faça uma série de <b>3 a 8 reps</b> com boa forma (sem ir à falha) e informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje. Aqueça antes e peça ao professor para acompanhar o supino e o agachamento.</p>`;
+// Academia: como provar a força (uma série de 3 a 10 reps, até perto da falha; o Sistema estima o máximo)
+const notaCarga = `<p class="small muted">Em cada levantamento, aqueça e faça <b>uma série só</b> com uma carga que dê de <b>3 a 10 reps</b>: faça todas as que conseguir com boa forma e pare quando a próxima sairia feia. Informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje. Peça ao professor para acompanhar o supino e o agachamento.</p>`;
 // Dano no chefe: média de (resultado / meta) em cada prova, até 100% por prova
 const dano = (ph, vals) => ph.tests.reduce((n, [, meta], i) => n + Math.min(1, (vals[i] || 0) / meta), 0) / ph.tests.length;
 function chefeHtml(ph, st) {
@@ -373,7 +373,7 @@ function cargaLinha(w, it, e, active) {
   const sug = cargaSugerida(it), kg = w?.cargas?.[e] ?? sug?.kg;
   return `<div class="row" style="gap:8px;align-items:center;margin:6px 0 2px"><label class="small" for="kg${e}">Carga${it.halter ? " (cada halter)" : ""}</label>
       <input id="kg${e}" style="width:88px" inputmode="decimal" value="${kg != null ? kg : ""}" placeholder="kg" ${active ? "" : "disabled"} data-chg="cargaEx" data-e="${e}"><span class="small muted">kg</span></div>
-    <div class="small muted">${sug ? `Sugerida: <b>${fmtKg(sug.kg)} kg</b> (${sug.motivo}).` : "Primeira vez: escolha uma carga que faça todas as reps com boa forma, sobrando umas 2. Anote aqui: o Sistema sugere a próxima."}</div>`;
+    <div class="small muted">${sug ? `Sugerida: <b>${fmtKg(sug.kg)} kg</b> (${sug.motivo}). Ficou leve ou pesada? Mude aqui: a próxima parte do que você anotar.` : "Primeira vez: comece leve e ajuste a cada série até achar a carga que faz todas as reps com boa forma, sobrando umas 2. Anote essa aqui: o Sistema sugere a próxima a partir dela."}</div>`;
 }
 actions.cargaEx = ({ e }, el) => {
   const w = sessaoAtiva(); if (!w) return;
