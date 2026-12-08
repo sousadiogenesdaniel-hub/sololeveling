@@ -46,7 +46,7 @@ views.relatorio = arg => {
   const atual = weekStart(), ws = arg && /^\d{4}-\d{2}-\d{2}$/.test(arg) ? weekStart(arg) : addDays(atual, -7);
   const r = relatorio(ws);
   const lin = (n, v, ant) => `<tr><td>${n}</td><td class="num">${fmt(v, n === "Km" ? 1 : 0)}</td><td class="num ${v > ant ? "ok" : v < ant ? "bad" : "muted"}">${ant === v ? "=" : signed(v - ant, n === "Km" ? 1 : 0)}</td></tr>`;
-  const reps = [...CONTADORES.filter(c => r.t[c.id] || r.ant[c.id]).map(c => lin(c.nome + (c.un === "s" ? " (s)" : ""), r.t[c.id], r.ant[c.id])), r.t.km || r.ant.km ? lin("Km", r.t.km, r.ant.km) : ""].join("");
+  const reps = [...CONTADORES.filter(c => r.t[c.id] || r.ant[c.id]).map(c => lin(c.nome + (c.un === "s" ? " (s)" : ""), r.t[c.id], r.ant[c.id])), r.t.km || r.ant.km ? lin("Km", r.t.km, r.ant.km) : "", r.t.ton || r.ant.ton ? lin("Carga (kg)", r.t.ton, r.ant.ton) : ""].join("");
   const fd = d => fmtDate(d, { day: "2-digit", month: "2-digit" });
   return `${header()}<div class="stack">
     ${panel("Relatório semanal", `<div class="row between"><a class="btn sm ghost" href="#/relatorio/${addDays(ws, -7)}">‹ anterior</a>

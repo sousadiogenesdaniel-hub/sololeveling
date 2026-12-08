@@ -572,6 +572,13 @@ body.penalty.penalty.penalty .btn.primary { background: var(--glow); }
 @keyframes trBd { to { d: path("M134 40 L130 48"); } }
 .tr-impacto { opacity: 0; transform-box: fill-box; transform-origin: center; animation: trImpacto .7s 1.9s ease-out forwards; }
 @keyframes trImpacto { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(6); } }
+.tr-atleta { opacity: 0; animation: trAparece .3s .8s forwards; }
+.tr-peso { opacity: 0; transform-box: view-box; animation: trAparece .3s .8s forwards, trErgue .7s 1.2s cubic-bezier(.3, .7, .2, 1) forwards; }
+@keyframes trErgue { to { transform: translateY(-60px); } }
+.tr-ae { animation: trAparece .3s .8s forwards, trAe .7s 1.2s cubic-bezier(.3, .7, .2, 1) forwards; }
+.tr-ad { animation: trAparece .3s .8s forwards, trAd .7s 1.2s cubic-bezier(.3, .7, .2, 1) forwards; }
+@keyframes trAe { to { d: path("M108 108 L92 52"); } }
+@keyframes trAd { to { d: path("M132 108 L148 52"); } }
 .tr-chao { stroke-dasharray: 240; stroke-dashoffset: 240; animation: trDesenha .6s .2s ease-out forwards; }
 .tr-pe { opacity: 0; animation: trPe .5s ease-out forwards; }
 @keyframes trPe { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: .55; } }

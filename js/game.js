@@ -145,7 +145,7 @@ export function somarGasto(date, tipo, kcal) {
 // tempo da sessão, eles encolhem para caber nela. Sessões sem séries (Avaliação, Dungeon de Rank, Medição) usam um
 // MET médio para a sessão toda. MET corrigido pelo repouso: (MET − 1) × repouso por hora × horas (o 1 é o repouso,
 // que já está no gasto do dia). METs do Compendium of Physical Activities; na distância, pela equação do ACSM.
-const MET_LEVE = 2, MET_MODO = { calistenia: 4, corrida: 6 }, MET_INDOOR = 5, MET_FORCA = 8, MET_ISO = 4;
+const MET_LEVE = 2, MET_MODO = { calistenia: 4, corrida: 6, academia: 5 }, MET_INDOOR = 5, MET_FORCA = 8, MET_ISO = 4;
 const RITMO = { leve: [8, 7, 6.5, 6, 5.75], forte: [6, 5.5, 5, 4.6, 4.3] }; // min/km por fase (D, C, B, A, S)
 const metCorrida = minKm => (0.2 * 1000 / minKm + 3.5) / 3.5; // ACSM: VO2 = 0,2 × m/min + 3,5 (ml/kg/min)
 const MET_MIN = [ // exercícios em minutos: vale o primeiro que casar

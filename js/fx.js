@@ -438,6 +438,16 @@ export function trilhaFx({ id, nome, icone = "", fase = "", rank = "", cor = "va
       ${[0, 1, 2, 3, 4, 5].map(i => `<ellipse class="tr-pe" cx="${66 + i * 28}" cy="${i % 2 ? 176 : 166}" rx="9" ry="4.5" fill="${cor}" style="animation-delay:${0.7 + i * .25}s"/>`).join("")}
       <path class="tr-rastro" d="M40 140 H232" stroke="${cor}" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
       <div class="tr-conta">${["3", "2", "1", "LARGADA!"].map((n, i) => `<span style="animation-delay:${0.6 + i * .6}s">${n}</span>`).join("")}</div>`
+    : id === "academia" ? `<svg class="tr-svg" viewBox="0 0 240 220" aria-hidden="true">
+      <path class="tr-chao" d="M20 205 H220" stroke="${cor}" stroke-width="3" fill="none"/>
+      <g class="tr-atleta"><circle cx="120" cy="88" r="13" fill="#04060c" stroke="${cor}" stroke-width="2"/>
+        <path d="M107 104 H133 L130 158 H110 Z" fill="#04060c" stroke="${cor}" stroke-width="2"/>
+        <path d="M114 158 L106 203 M126 158 L134 203" stroke="${cor}" stroke-width="6" stroke-linecap="round" fill="none"/></g>
+      <path class="tr-braco tr-ae" d="M108 108 L90 112" stroke="${cor}" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path class="tr-braco tr-ad" d="M132 108 L150 112" stroke="${cor}" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <g class="tr-peso"><path d="M50 112 H190" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        ${[[56, 30], [68, 22], [172, 22], [182, 30]].map(([x, h]) => `<rect x="${x - 4}" y="${112 - h}" width="9" height="${h * 2}" rx="2" fill="#04060c" stroke="${cor}" stroke-width="2.5"/>`).join("")}</g>
+      <circle class="tr-impacto" cx="120" cy="52" r="10" fill="none" stroke="#fff" stroke-width="3"/></svg>`
     : `<div class="tr-icone">${icone}</div>`;
   return overlay(`fx-trilha tr-${id}`, `<div class="fx-dark"></div>
     <div class="fx-type">${typing("[ AVISO DO SISTEMA ] Trilha escolhida.")}</div>

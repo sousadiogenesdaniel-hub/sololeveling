@@ -44,17 +44,23 @@ function migrarProvas() {
 export function feitosExercicios() {
   migrarProvas();
   const out = [];
-  const add = (d, nome, un, qtd, fonte, ref, series = 0) => {
+  const add = (d, nome, un, qtd, fonte, ref, series = 0, kg = 0) => {
     if (!d || !(qtd > 0)) return;
-    const n = nomeCanonico(nome);
-    out.push({ d, nome: n, un, qtd: qtd * ((un === "reps" || un === "s") && /cada (perna|lado)/i.test(n) ? 2 : 1), fonte, ref, series });
+    const n = nomeCanonico(nome), lados = (un === "reps" || un === "s") && /cada (perna|lado)/i.test(n) ? 2 : 1;
+    // academia: exercício com carga não entra nas famílias de peso do corpo; soma a carga levantada (carga × reps)
+    out.push({ d, nome: n, un, qtd: qtd * lados, fonte, ref, series, ...(kg ? { carga: true, kg: Math.max(0, kg) * qtd * lados } : {}) }); // kg: por rep; −1 = com carga, sem registro
   };
   for (const [d, rec] of Object.entries(S.days)) for (const w of [rec.workout, rec.treino2]) { // missão e segundo treino
     if (!w?.done || w.plano?.modo) continue;
-    (w.plano?.itens || []).forEach((it, e) => { const n = (w.sets?.[e] || []).filter(Boolean).length; add(d, it.nome, it.un, it.alvo * n, "missao", d, n); });
+    (w.plano?.itens || []).forEach((it, e) => {
+      const n = (w.sets?.[e] || []).filter(Boolean).length, kg = it.carga ? (w.cargas?.[e] > 0 ? w.cargas[e] * (it.halter ? 2 : 1) : -1) : 0;
+      add(d, it.nome, it.un, it.alvo * n, "missao", d, n, kg);
+    });
   }
   for (const p of S.provas || []) if (p.key !== "corrida" && CANON[p.key]) add(p.d, CANON[p.key], unProva(p.key), p.v, p.o, p.d + p.o); // teste, avaliacao ou anterior
   const itensDungeon = (d, ref, itens) => itens.forEach(it => {
+    const comKg = it.nome.match(/ com ([\d,.]+) kg$/); // Dungeon nomeada da academia: "Supino reto com 60 kg"
+    if (comKg) return add(d, it.nome, it.un, it.alvo, "dungeon", ref, 0, parseFloat(comKg[1].replace(",", ".")) || -1);
     if (it.un !== "rodada") return add(d, it.nome, it.un, it.alvo, "dungeon", ref);
     for (const [re, key, un] of CIRCUITO) { const m = it.nome.match(re); if (m) add(d, CANON[key], un, +m[1], "dungeon", ref); }
   });
@@ -69,10 +75,10 @@ export function feitosExercicios() {
   return out;
 }
 // Família do contador de um exercício (pelo nome e pela unidade)
-export const familia = (nome, un) => CONTADORES.find(c => c.re.test(nome) && (c.un === "s") === (un === "s")) || null;
+export const familia = (nome, un) => un === "x" ? null : CONTADORES.find(c => c.re.test(nome) && (c.un === "s") === (un === "s")) || null;
 
 export function totais(ate = today(), desde = "") {
-  const t = { missoes: 0, km: 0 };
+  const t = { missoes: 0, km: 0, ton: 0 };
   CONTADORES.forEach(c => { t[c.id] = 0; });
   for (const [d, rec] of Object.entries(S.days)) {
     if (d < desde || d > ate) continue;
@@ -82,9 +88,11 @@ export function totais(ate = today(), desde = "") {
   for (const f of feitosExercicios()) {
     if (f.d < desde || f.d > ate) continue;
     if (f.un === "km") { if (f.fonte === "missao") t.km += f.qtd; continue; }
+    if (f.carga) { t.ton += f.kg; continue; }
     const c = familia(f.nome, f.un); if (c) t[c.id] += f.qtd;
   }
   t.km = Math.round(t.km * 10) / 10;
+  t.ton = Math.round(t.ton);
   return t;
 }
 
@@ -94,19 +102,21 @@ export const MARCOS = {
   abdominais: [100, 500, 1000, 2500, 5000, 10000, 25000], barras: [50, 100, 250, 500, 1000, 2500],
   mergulhos: [100, 500, 1000, 2500, 5000], remadas: [100, 500, 1000, 2500, 5000],
   prancha: [600, 1800, 3600, 10800, 36000], km: [10, 50, 100, 250, 500, 1000],
+  ton: [5000, 25000, 100000, 250000, 500000, 1000000, 2500000], // kg levantados na academia (carga × reps)
 };
 export function textoMarco(k, v) {
   if (k === "km") return `${fmt(v)} km`;
   if (k === "prancha") return `${fmt(v / 60)} min de prancha e isometria`;
+  if (k === "ton") return `${fmt(v / 1000)} tonelada${v > 1000 ? "s" : ""} levantada${v > 1000 ? "s" : ""}`;
   return `${fmt(v)} ${CONTADORES.find(c => c.id === k).nome.toLowerCase()}`;
 }
 // Famílias de movimento de uma trilha (dos treinos e das provas), para saber de quem é um marco
 const FAM = {};
 export function familiasDe(id) {
   if (FAM[id]) return FAM[id];
-  const f = new Set(), add = (nome, un) => { if (un === "km") f.add("km"); const c = familia(nome, un); if (c) f.add(c.id); };
+  const f = new Set(), add = (nome, un, carga) => { if (un === "km") f.add("km"); if (carga || un === "x") return f.add("ton"); const c = familia(nome, un); if (c) f.add(c.id); };
   for (const ph of trackById(id)?.phases || []) {
-    for (const [, exs] of ph.days || []) for (const ex of exs) add(ex[0], ex[5]);
+    for (const [, exs] of ph.days || []) for (const ex of exs) add(ex[0], ex[5], ex[7]?.carga);
     for (const [n, , un] of ph.tests) add(n, un);
   }
   return (FAM[id] = f);
@@ -222,7 +232,11 @@ const escala = f => 10 + Math.round(90 * Math.max(0, Math.min(1, f)));
 export function atributos() {
   const t = today();
   const metasS = { flexoes: 100, mergulhos: 50, barra: 30, agachamentos: 300, abdominais: 300, prancha: 300 };
-  const forca = media(Object.entries(metasS).map(([k, m]) => Math.min(1, (pr(k) || 0) / m)));
+  const cal = media(Object.entries(metasS).map(([k, m]) => Math.min(1, (pr(k) || 0) / m)));
+  // academia (× o peso): de 60% da meta do rank D (quem nunca treinou já levanta isso) até a meta do S
+  const fasesG = trackById("academia")?.phases || [], provasS = fasesG.at(-1)?.tests || [];
+  const gym = media(provasS.map(([n, m], i) => { const b = .6 * fasesG[0].tests[i][1]; return Math.max(0, Math.min(1, ((pr(TEST_KEY[n]) || 0) - b) / (m - b))); }));
+  const forca = Math.max(cal, gym);
   const kmGps = Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && e.gps.tipo !== "bike").map(e => e.gps.km || 0));
   const kmMax = Math.max(pr("corrida") || 0, ...kmGps, 0);
   const p0 = S.profile?.pesoInicial, meta = weightGoal()?.alvo, pa = weightOn(t);
@@ -234,7 +248,7 @@ export function atributos() {
   const obrig = ult(60).filter(d => isObligated(d));
   const dis = obrig.length ? obrig.filter(d => S.days[d]?.workout?.done).length / obrig.length : 0;
   return [
-    { id: "FOR", nome: "Força", v: escala(forca), como: "Seus máximos de calistenia comparados às metas do rank S." },
+    { id: "FOR", nome: "Força", v: escala(forca), como: "Seus máximos de calistenia ou de academia (vale o maior) comparados às metas do rank S." },
     { id: "AGI", nome: "Agilidade", v: escala(kmMax / 42), como: `Maior distância corrida sem parar (${fmt(kmMax, 1)} km) rumo à maratona.` },
     { id: "VIT", nome: "Vitalidade", v: escala(vit), como: meta ? "Quanto do caminho até o seu peso-meta você já percorreu." : "Defina um peso-meta no Perfil." },
     { id: "PER", nome: "Percepção", v: escala(per), como: "Dias com peso registrado nos últimos 30." },

@@ -14,6 +14,7 @@ function porExercicio() {
     if (f.d > t) continue;
     const x = m.get(f.nome) || { nome: f.nome, un: f.un, total: 0, series: 0, teste: new Set(), avaliacao: new Set(), anterior: new Set(), dungeon: new Set(), ultima: "" };
     x.total += f.qtd;
+    if (f.carga) x.kg = (x.kg || 0) + f.kg;
     if (f.fonte === "missao") x.series += f.series; else x[f.fonte]?.add(f.ref);
     if (f.d > x.ultima) x.ultima = f.d;
     m.set(f.nome, x);
@@ -29,7 +30,7 @@ const origem = x => [x.series && plural(x.series, "série", "séries"), x.teste.
   x.dungeon.size && plural(x.dungeon.size, "dungeon", "dungeons")].filter(Boolean).join(" · ");
 const linha = x => `<li><span class="grow" style="text-align:left">${esc(x.nome)}${EX_KEY[x.nome] ? ` <span class="small" style="color:var(--glow)">⚔</span>` : ""}<br>
   <span class="muted">${origem(x)} · última em ${fmtDate(x.ultima, { day: "2-digit", month: "2-digit" })}</span></span>
-  <b class="num">${valor(x)}</b></li>`;
+  <b class="num">${x.valorTxt || valor(x)}</b></li>`;
 
 export function contadoresPanel() {
   const lista = porExercicio();
@@ -44,8 +45,15 @@ export function contadoresPanel() {
       ${prox ? `<div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.min(100, v / prox * 100)}%"></i></div><div class="small muted">Próximo marco: ${c.un === "s" ? tempoTxt(prox) : fmt(prox)}</div>` : `<div class="small ok">Todos os marcos batidos</div>`}
       <ul class="list small">${xs.map(linha).join("")}</ul></div>`;
   }).join("");
+  // Academia: os exercícios com carga, pela carga levantada (carga × reps), rumo ao próximo marco em toneladas
+  const comCarga = lista.filter(x => x.kg != null).sort((a, b) => b.kg - a.kg);
+  comCarga.forEach(x => naFamilia.add(x.nome));
+  const prt = MARCOS.ton.find(m => m > t.ton), ton = v => v >= 1000 ? `${fmt(v / 1000, 1)} t` : `${fmt(v)} kg`;
+  const carga = comCarga.length ? `<div class="ct-fam"><div class="row between"><b>Carga levantada</b><span class="small muted">total: <b class="num">${ton(t.ton)}</b></span></div>
+      ${prt ? `<div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.min(100, t.ton / prt * 100)}%"></i></div><div class="small muted">Próximo marco: ${ton(prt)}</div>` : `<div class="small ok">Todos os marcos batidos</div>`}
+      <ul class="list small">${comCarga.map(x => linha({ ...x, valorTxt: `${x.kg ? ton(x.kg) + " · " : ""}${fmt(x.total)} reps` })).join("")}</ul></div>` : "";
   const outros = lista.filter(x => !naFamilia.has(x.nome));
   return panel("Contadores", `<p class="small muted" style="margin-top:0">Tudo o que você já fez: as séries da missão, as provas da Dungeon de Rank e da Avaliação e os exercícios das dungeons. Primeiro as famílias dos marcos, com todos os exercícios delas (⚔ = prova da Dungeon de Rank); a barra é o próximo marco da família (cada marco deixa um corpo para o Exército).</p>
-    ${grupos}${outros.length ? `<h3 style="margin:14px 0 4px">Outros exercícios</h3><ul class="list small">${outros.map(linha).join("")}</ul>` : ""}`,
+    ${grupos}${carga}${outros.length ? `<h3 style="margin:14px 0 4px">Outros exercícios</h3><ul class="list small">${outros.map(linha).join("")}</ul>` : ""}`,
     "", `<span class="chip">${lista.length}</span>`);
 }

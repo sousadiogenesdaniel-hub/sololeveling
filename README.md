@@ -38,7 +38,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   distância no ritmo da fase (equação do ACSM) ou as repetições × 3 s (5 s nas lentas; "cada perna" conta 2×; força
   MET 8, isometria MET 4). Série abaixo do alvo vale 70%; desmarcada, nada. O resto do tempo no local conta como
   esforço leve (MET 2), e os exercícios encolhem se passarem do tempo da sessão. Avaliação, Dungeon de Rank e
-  Medição usam um MET médio para a sessão (calistenia 4, corrida 6). As kcal são (MET − 1) × repouso por hora ×
+  Medição usam um MET médio para a sessão (calistenia 4, corrida 6, academia 5). As kcal são (MET − 1) × repouso por hora ×
   horas. Os treinos antigos foram recalculados assim (os sem séries marcadas, como se o plano inteiro tivesse sido feito).
 - **Atividades extras do dia** (somadas; o percurso da Dungeon de Campo não entra): três faixas de +25 XP, em 250, 500
   e mais de 700 kcal (+1, +1 e +2 HP com o Manto do Necromante), no máximo 75 XP, abaixo dos 100 da missão. A atividade
@@ -135,10 +135,28 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
     missão (sem XP, Ouro nem baú da missão): as calorias entram nas faixas das atividades extras do dia, a fila e
     a etapa da trilha andam e, se for a principal, conta para o mínimo semanal. Uma sessão por vez, uma por trilha
     no dia.
-- **Trilhas:** Calistenia e Corrida, cada uma com 5 fases (uma por rank). O S da calistenia exige 100 flexões,
+- **Trilhas:** Calistenia, Corrida e Academia, cada uma com 5 fases (uma por rank). O S da calistenia exige 100 flexões,
   50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos; o da corrida, uma maratona. Barra fixa só
   entra a partir do rank D. O volume sobe a cada 6 treinos com todas as séries no alvo (série tocada 2× = abaixo
   do alvo, não sobe a carga), com semana leve a cada 4 etapas. Só a meta atual fica visível.
+- **Academia (2.6):** 6 treinos por semana em fila, Empurrar, Puxar e Pernas 2× cada (A: supino, remada curvada,
+  agachamento; B: desenvolvimento, terra, posterior e glúteo), com barra, halteres e máquinas. Fases com os mesmos
+  prazos da calistenia; o número de séries e as reps mudam por fase (nos principais, de 3×10 no D a 6×3 no fim do S), e as fases C a
+  S trocam exercícios por variações mais duras (supino inclinado com barra, agachamento com pausa, supino fechado). As provas são **× o peso do corpo**, pelo
+  máximo estimado: o jogador faz uma série de 3 a 8 reps e informa carga e reps; o máximo sai pela fórmula de Epley
+  (carga × (1 + reps ÷ 30)) e é dividido pelo peso do dia. Metas (D/C/B/A/S): supino 0,75/0,95/1,15/1,3/1,5;
+  agachamento 1/1,25/1,5/1,75/2; terra 1,25/1,55/1,85/2,15/2,5; desenvolvimento em pé 0,5/0,6/0,72/0,85/1; remada
+  curvada 0,6/0,75/0,9/1,05/1,2. O recorde de uma prova da academia é pelo máximo em kg.
+- **Carga dos exercícios (academia):** cada exercício tem um campo de carga (nos de halter, a de cada halter). A
+  sugestão segue a **progressão dupla**: todas as séries no alvo, a próxima sobe o incremento do exercício (5 kg no
+  agachamento, no terra e nas máquinas de perna e costas; 2 a 2,5 kg no supino, remada, desenvolvimento e halteres;
+  10 kg no leg press; 1 kg na elevação lateral); mais da metade abaixo do alvo, desce 10%; senão, repete. Sem
+  histórico, a carga inicial sai do máximo estimado da prova do movimento (para as reps do alvo, com ~2 de folga);
+  sem prova, o jogador escolhe a primeira. Na academia não há Dungeon Indoor por chuva. Exercícios com carga não
+  entram nas famílias de peso do corpo dos Contadores: somam a **carga levantada** (carga × reps; 2 halteres contam
+  2×), com marcos de 5, 25, 100, 250, 500, 1.000 e 2.500 toneladas. A Força da Janela de Status vale o maior
+  entre calistenia e academia (na academia, de 60% da meta do D até a meta do S). Na Dungeon nomeada, cada prova da
+  academia vira uma série com 75% do máximo estimado por 11 a 12 reps.
 - **Fila de treinos:** os 6 treinos da semana seguem em fila, não pelo dia da semana. O próximo é sempre o que
   vem depois do último concluído; faltou, o mesmo treino fica para o dia seguinte e é ele que tira da penalidade.
 - **Teste de Avaliação e treino calibrado:** o jogador registra o seu máximo em cada prova da Dungeon de Rank
@@ -236,7 +254,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   pergunta se quer liberar a manhã (uma vez por dia), e o botão "Liberar a manhã" fica em Mais → Bloqueio até as 8h. As cobranças entram no Registro na próxima abertura do app. Na Zona de
   Penalidade vale o bloqueio total. Desligar leva 24 h.
 - **Conteúdo das dungeons:** cada dungeon sorteia calistenia, corrida ou as duas, pela trilha principal (Calistenia:
-  55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha: 45/30/25). A corrida é feita
+  55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha, como a Academia: 45/30/25). A corrida é feita
   rastreando pelo GPS em Atividades depois de entrar, dentro do tempo da dungeon. A distância vem da corrida mais
   longa dos últimos 60 dias pelo GPS (ou da prova "Correr sem parar", ou 2 km para começar), vezes o fator do tipo
   (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25.
@@ -289,7 +307,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   novo. Tranca sozinho depois de 3 minutos parado. O rascunho fica só na memória. O impulso oferece "Ou escreva no
   diário" e, no app Android 2.3, a tela do toque de recolher tem "Escrever em vez de abrir".
 - **Trilha escolhida:** cada trilha tem a sua animação com som ao ser iniciada (Calistenia: a silhueta sobe na barra;
-  Corrida: contagem, pegadas e largada). O jogador começa sem trilha; o Início avisa que o jogo começa quando escolher.
+  Corrida: contagem, pegadas e largada; Academia: a barra sobe acima da cabeça). O jogador começa sem trilha; o Início avisa que o jogo começa quando escolher.
 - **Card de conquista** para compartilhar no WhatsApp (rank, recorde, título, sombra, item do Arsenal, Dungeon, relatório). No app
   Android precisa da versão 1.7.
 
@@ -365,6 +383,7 @@ js/app.js, core.js                        inicialização, rotas e eventos
 js/store.js                               estado e fotos no IndexedDB
 js/game.js                                XP, nível, rank, Ouro, fechamento dos dias, penalidades
 js/tracks.js                              trilhas, fases, exercícios e progressão de carga
+js/carga.js                               academia: máximo estimado, provas × o peso e carga de cada exercício
 js/rank.js, principal.js                  trilha principal, rank do jogador, promoção, Medição e mínimo semanal
 js/ocr.js                                 leitura dos comprovantes de PIX (Tesseract.js, no aparelho)
 js/views/                                 telas

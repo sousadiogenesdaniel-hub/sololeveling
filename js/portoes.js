@@ -4,7 +4,7 @@
 import { S } from "./store.js";
 import { today, addDays, uid } from "./util.js";
 import { possui } from "./premios.js";
-import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalForca, somarGasto } from "./game.js";
+import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalForca, somarGasto, weightOn } from "./game.js";
 import { pr, currentPhase, testKey } from "./tracks.js";
 import { novoCorpo } from "./feitos.js";
 import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, eventoHp, HP, RAR, itemBase } from "./premios.js";
@@ -274,6 +274,11 @@ export function desafioNomeado() {
   const ph = currentPhase(), itens = [];
   for (const [n, alvo, un] of ph?.tests || []) {
     if (un === "km") continue; // a corrida de 21 km já cobre
+    if (un === "x") { // academia: 75% do máximo estimado, por 110–120% das reps que ele aguenta (~10 pelo Epley)
+      const rm = S.pr?.[testKey(n)]?.kg || alvo * .8 * weightOn(today()), kg = Math.max(2.5, Math.round(rm * .75 / 2.5) * 2.5);
+      itens.push({ nome: `${n} com ${String(kg).replace(".", ",")} kg`, alvo: 10 + entre([1, 2]), un: "reps" });
+      continue;
+    }
     const max = pr(testKey(n)) || Math.round(alvo * .8);
     let v = Math.round(max * (1.1 + Math.random() * .1));
     if (v >= alvo) v = Math.max(1, alvo - 1);

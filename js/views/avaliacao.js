@@ -6,6 +6,7 @@ import { today, addDays, daysBetween, fmt, fmtDate, num, esc } from "../util.js"
 import { header, panel, sysMessage, toast, aviso } from "../ui.js";
 import { mostrarRecordes } from "./recompensas-ui.js";
 import { currentPhase, currentTrack, testKey, pr, setPR, unitLabel } from "../tracks.js";
+import { camposProva, lerProva, metaEmKg } from "../carga.js";
 
 export const AVALIACAO_DIAS = 7;
 // Data da última avaliação, por trilha (cada trilha tem as suas provas)
@@ -20,12 +21,19 @@ export const proximaAvaliacao = () => prEm() ? addDays(prEm(), AVALIACAO_DIAS) :
 const liberada = () => !prEm() || prEm() === today() || daysBetween(prEm(), today()) >= AVALIACAO_DIAS;
 export const avaliacaoLiberada = liberada;
 
+// Valor de uma prova para mostrar: na academia ("x"), a razão e o máximo estimado em kg
+export function valorProva(m, un) {
+  if (m == null) return "—";
+  if (un !== "x") return fmt(m.v ?? m, un === "km" ? 1 : 0);
+  const v = m.v ?? m;
+  return `${fmt(v, 2)}×${m.kg ? ` (${fmt(Math.round(m.kg), 0)} kg)` : ""}`;
+}
 // Lista "Status": cada prova da fase com o seu máximo e a barra até a meta
 export function statusList(ph) {
   return `<ul class="list small">${ph.tests.map(([n, alvo, un]) => {
     const m = pr(testKey(n)), pct = m ? Math.min(100, m / alvo * 100) : 0;
     return `<li style="display:block"><div class="row between"><span>${esc(n)}</span>
-      <b class="num ${m >= alvo ? "ok" : ""}">${m != null ? fmt(m, un === "km" ? 1 : 0) : "—"} / ${unitLabel(alvo, un)}</b></div>
+      <b class="num ${m >= alvo ? "ok" : ""}">${m != null ? valorProva(S.pr[testKey(n)], un) : "—"} / ${unitLabel(alvo, un)}</b></div>
       <div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div></li>`;
   }).join("")}</ul>`;
 }
@@ -36,10 +44,12 @@ export function avaliacaoForm(ph) {
   const t = today();
   return `<form data-act="saveAvaliacao" data-rascunho="avaliacao">${ph.tests.map(([n, alvo, un], i) => {
     const k = testKey(n), m = S.pr?.[k], hoje = m?.d === t;
+    const atual = m ? `atual: ${un === "x" ? valorProva(m, un) + (m.serie ? `, ${m.serie}` : "") : m.v} (${fmtDate(m.d, { day: "2-digit", month: "2-digit" })})` : "seu máximo";
     return `<div class="field"><label for="av${i}">${esc(n)} <span class="muted">(meta do rank ${ph.rank}: ${unitLabel(alvo, un)})</span>
-        ${hoje ? `<span class="ok" style="text-transform:none;letter-spacing:0"> ✔ salvo hoje: ${fmt(m.v, un === "km" ? 1 : 0)}</span>` : ""}</label>
-      <div class="row"><input id="av${i}" name="${k}" inputmode="decimal" placeholder="${m ? `atual: ${m.v} (${fmtDate(m.d, { day: "2-digit", month: "2-digit" })})` : "seu máximo"}">
-        <button type="button" class="btn sm ${hoje ? "ghost" : ""}" data-act="savePR" data-key="${k}" data-nome="${esc(n)}">${hoje ? "Corrigir" : "Salvar"}</button></div></div>`;
+        ${hoje ? `<span class="ok" style="text-transform:none;letter-spacing:0"> ✔ salvo hoje: ${valorProva(m, un)}</span>` : ""}
+        ${un === "x" ? `<br><span class="muted" style="text-transform:none;letter-spacing:0">${metaEmKg(alvo)}${m ? ` · ${atual}` : ""}</span>` : ""}</label>
+      <div class="row">${camposProva("av" + i, k, un, { required: false, placeholder: atual })}
+        <button type="button" class="btn sm ${hoje ? "ghost" : ""}" data-act="savePR" data-key="${k}" data-un="${un}" data-nome="${esc(n)}">${hoje ? "Corrigir" : "Salvar"}</button></div></div>`;
   }).join("")}
     <p class="small muted" style="margin-top:0">Salve cada prova assim que fizer. O que você digita também fica guardado como rascunho.</p>
     <button class="btn ghost block">Salvar todas as preenchidas</button></form>`;
@@ -48,16 +58,17 @@ export function avaliacaoForm(ph) {
 export const provasHoje = ph => ph.tests.filter(([n]) => S.pr?.[testKey(n)]?.d === today()).length;
 
 // Salva uma prova só
-actions.savePR = ({ key, nome }, el) => {
+actions.savePR = ({ key, nome, un }, el) => {
   if (!liberada()) return toast(`A avaliação desta semana já foi feita. Próxima em ${fmtDate(proximaAvaliacao())}.`, 4000);
-  const input = el.closest(".field").querySelector("input"), v = num(input.value);
-  if (v == null || !(v > 0)) return toast("Digite o número antes de salvar.");
-  setPR(key, v, today(), "avaliacao");
+  const data = Object.fromEntries([...el.closest(".field").querySelectorAll("input[name]")].map(i => [i.name, i.value]));
+  const lido = lerProva(data, key, un);
+  if (!lido || !(lido.v > 0)) return toast(un === "x" ? "Digite a carga e as reps antes de salvar." : "Digite o número antes de salvar.");
+  setPR(key, lido.v, today(), "avaliacao", lido);
   marcaAvaliacao();
-  if (S.rascunhos?.avaliacao?.v) delete S.rascunhos.avaliacao.v[key];
+  if (S.rascunhos?.avaliacao?.v) for (const n of [key, key + "_kg", key + "_r"]) delete S.rascunhos.avaliacao.v[n];
   save();
   refresh();
-  toast(`${nome}: ${fmt(v, v % 1 ? 1 : 0)} salvo.`);
+  toast(`${nome}: ${un === "x" ? valorProva(S.pr[key], un) : fmt(lido.v, lido.v % 1 ? 1 : 0)} salvo.`);
   mostrarRecordes();
 };
 
@@ -67,8 +78,11 @@ views.avaliacao = () => {
   const pode = liberada();
   const form = avaliacaoForm(ph);
   return `${header()}<div class="stack">
-    ${panel("Teste de Avaliação", `<p style="margin-top:0">Meça o seu <b>máximo de hoje</b> em cada prova: uma série só, sem parar, com boa forma. Faça descansado, de preferência no começo de um treino.</p>
-      <p class="small muted">Esses números viram o seu Status e <b>ajustam os treinos</b>: as séries pedem de ~70% a ~85% do seu máximo, e a série longa vai de ~90% até além dele. Pode deixar em branco o que não medir hoje.</p>
+    ${panel("Teste de Avaliação", `${ph.tests.some(([, , un]) => un === "x")
+      ? `<p style="margin-top:0">Em cada levantamento, aqueça e faça <b>uma série de 3 a 8 reps</b> com boa forma, sem ir à falha. Informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje.</p>
+      <p class="small muted">Esses números viram o seu Status e dão a <b>carga inicial</b> dos exercícios que ainda não têm histórico. Pode deixar em branco o que não medir hoje.</p>`
+      : `<p style="margin-top:0">Meça o seu <b>máximo de hoje</b> em cada prova: uma série só, sem parar, com boa forma. Faça descansado, de preferência no começo de um treino.</p>
+      <p class="small muted">Esses números viram o seu Status e <b>ajustam os treinos</b>: as séries pedem de ~70% a ~85% do seu máximo, e a série longa vai de ~90% até além dele. Pode deixar em branco o que não medir hoje.</p>`}
       <p class="small muted">Dica: na Missão, escolha <b>"Hoje é dia de Avaliação"</b> para a avaliação contar como a missão do dia. O ideal é reavaliar a cada 2 a 4 semanas${prEm() ? ` (a última foi há ${daysBetween(prEm(), today())} dia${daysBetween(prEm(), today()) === 1 ? "" : "s"})` : ""}.</p>
       ${pode ? form : `<p class="warn">Próxima avaliação em <b>${fmtDate(proximaAvaliacao())}</b>.</p>
         <p class="small muted" style="margin-bottom:0">Uma avaliação por semana. As entradas na Dungeon de Rank também atualizam seus máximos.</p>`}`)}
@@ -78,10 +92,9 @@ views.avaliacao = () => {
 actions.saveAvaliacao = d => {
   if (!liberada()) return toast("A avaliação desta semana já foi feita.");
   const ph = currentPhase();
-  const vals = Object.entries(d).map(([k, v]) => [k, num(v)]).filter(([, v]) => v != null && v > 0);
+  const vals = ph.tests.map(([n, , un]) => [testKey(n), lerProva(d, testKey(n), un)]).filter(([, x]) => x?.v > 0);
   if (!vals.length) return toast("Preencha pelo menos uma prova.");
-  const keys = new Set(ph.tests.map(([n]) => testKey(n)));
-  for (const [k, v] of vals) if (keys.has(k)) setPR(k, v, today(), "avaliacao");
+  for (const [k, x] of vals) setPR(k, x.v, today(), "avaliacao", x);
   marcaAvaliacao();
   if (S.rascunhos) delete S.rascunhos.avaliacao;
   save();

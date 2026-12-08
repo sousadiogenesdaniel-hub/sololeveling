@@ -373,6 +373,100 @@ const run = {
 };
 
 // Circuito para dias de chuva forte na trilha de corrida
+// ---- Academia ------------------------------------------------------------------------------------
+// 6 treinos por semana: Empurrar, Puxar e Pernas, 2× cada (A e B). Cada exercício com carga tem um incremento (inc, em
+// kg) e, nos levantamentos das provas, a prova do movimento (para sugerir a carga inicial pelo máximo estimado).
+// Progressão dupla: bateu todas as séries no alvo, a carga sobe um incremento no próximo treino (carga.js). As séries
+// e reps de cada fase vão de mais reps (técnica e volume) para menos reps (força), como nas outras trilhas.
+// Provas da Dungeon de Rank: o máximo estimado (Epley, por uma série de 3 a 8 reps) dividido pelo peso do corpo.
+const ex = (nome, sr, dica, inc, extra = {}) => [nome, ...sr, "reps", dica, { carga: true, inc, ...extra }];
+const DG = {
+  supino: "Escápulas para trás e para baixo, pés firmes. A barra desce até a linha do mamilo, cotovelos a ~45° do tronco. Peça ao professor para acompanhar as séries pesadas.",
+  agach: "Barra no trapézio, pés na largura dos ombros. Desça até a coxa passar da paralela, joelhos na direção dos pés, tronco firme. Use os pinos de segurança do rack.",
+  terra: "Barra rente às canelas, costas neutras (sem arredondar), braços retos. Empurre o chão com os pés e estenda o quadril no fim. Desça controlando.",
+  desenv: "Em pé, glúteos e abdômen contraídos, sem arquear a lombar. A barra sobe em linha reta, a cabeça passa por baixo dela no fim.",
+  remada: "Tronco inclinado a ~45°, costas neutras. Puxe a barra até a barriga levando os cotovelos para trás, sem dar tranco com o corpo.",
+  stiff: "Joelhos levemente dobrados e fixos. Leve o quadril para trás com a barra rente às pernas até sentir o posterior alongar; costas neutras.",
+  halter: "Carga de cada halter.",
+};
+const H = { halter: true };
+// Séries × reps por papel, em cada fase: [sériesIni, repsIni, sériesFim, repsFim]
+const VOL = {
+  D: { pri: [3, 10, 4, 8], sec: [3, 10, 3, 12], aux: [3, 12, 3, 15], terra: [3, 6, 3, 8] },
+  C: { pri: [4, 8, 5, 6], sec: [3, 8, 4, 8], aux: [3, 10, 3, 12], terra: [3, 5, 4, 5] },
+  B: { pri: [4, 6, 5, 5], sec: [4, 8, 4, 8], aux: [3, 10, 4, 10], terra: [4, 5, 5, 4] },
+  A: { pri: [5, 5, 6, 4], sec: [4, 6, 4, 8], aux: [3, 10, 4, 10], terra: [5, 4, 5, 3] },
+  S: { pri: [5, 4, 6, 3], sec: [4, 6, 5, 6], aux: [4, 10, 4, 12], terra: [5, 3, 6, 2] },
+};
+// Os 6 treinos de uma fase. var = variações da fase (exercícios que mudam para continuar progredindo)
+function treinosAcademia(r, v = {}) {
+  const V = VOL[r];
+  return [
+    ["Empurrar A — Peito, ombro e tríceps", [
+      ex("Supino reto com barra", V.pri, DG.supino, 2.5, { prova: "supino" }),
+      ex(v.inclinado || "Supino inclinado com halteres", V.sec, v.inclinado ? "Banco a ~30°. Mesma técnica do supino reto." : `Banco a ~30°. ${DG.halter}`, 2, v.inclinado ? {} : H),
+      ex("Desenvolvimento sentado com halteres", V.aux, `Costas apoiadas, cotovelos levemente à frente. ${DG.halter}`, 2, H),
+      ex("Elevação lateral com halteres", V.aux, `Suba até a altura dos ombros, cotovelos levemente dobrados, sem balançar. ${DG.halter}`, 1, H),
+      ex("Tríceps na polia com corda", V.aux, "Cotovelos colados ao corpo; abra a corda no fim do movimento.", 2.5),
+    ]],
+    ["Puxar A — Costas e bíceps", [
+      ex("Remada curvada com barra", V.pri, DG.remada, 2.5, { prova: "remadaBarra" }),
+      ex("Puxada frontal na polia", V.sec, "Puxe a barra até o alto do peito, peito aberto, sem jogar o tronco para trás.", 5),
+      ex("Remada baixa na polia", V.aux, "Tronco parado; puxe com os cotovelos e junte as escápulas no fim.", 5),
+      ex("Face pull na polia", V.aux, "Corda na altura do rosto; puxe abrindo os cotovelos para fora e para trás. Ombro saudável.", 2.5),
+      ex("Rosca direta com barra", V.aux, "Cotovelos parados ao lado do corpo, sem embalar com as costas.", 2),
+    ]],
+    ["Pernas A — Agachamento", [
+      ex(v.agach || "Agachamento livre com barra", V.pri, DG.agach, 5, { prova: "agachamentoBarra" }),
+      ex("Leg press 45°", V.sec, "Pés na largura do quadril; desça até ~90° nos joelhos sem tirar a lombar do encosto.", 10),
+      ex("Cadeira flexora", V.aux, "Quadril colado no banco; suba rápido e desça em 2 a 3 s.", 5),
+      ex("Panturrilha em pé na máquina", V.aux, "Desça até alongar bem e suba até a ponta dos pés, com pausa em cima.", 5),
+      ["Prancha", 3, 40, 3, 75, "s", "Corpo reto da cabeça aos pés, abdômen e glúteos contraídos."],
+    ]],
+    ["Empurrar B — Ombro", [
+      ex("Desenvolvimento em pé com barra", V.pri, DG.desenv, 2, { prova: "desenvolvimento" }),
+      ex(v.supinoB || "Supino reto com halteres", V.sec, `Desça até os halteres ficarem na linha do peito. ${DG.halter}`, 2, H),
+      ex("Crucifixo na máquina (peck deck)", V.aux, "Braços levemente dobrados; junte as mãos à frente do peito sem bater as alças.", 5),
+      ex("Elevação lateral na polia", V.aux, "Um braço por vez (cada lado), cabo passando por trás ou pela frente do corpo.", 2.5),
+      ex("Tríceps francês com halter", V.aux, "Sentado, halter atrás da cabeça com as duas mãos; cotovelos apontando para cima.", 2),
+    ]],
+    ["Puxar B — Terra e largura", [
+      ex("Levantamento terra", V.terra, DG.terra, 5, { prova: "terra" }),
+      ["Barra fixa (ou graviton)", 3, 5, 4, 8, "reps", "Pegada um pouco mais larga que os ombros. Sem fazer as reps ainda, use a barra assistida (graviton) da academia."],
+      ex("Remada unilateral com halter (cada lado)", V.sec, "Mão e joelho no banco, costas retas; puxe o halter até o quadril.", 2),
+      ex("Crucifixo inverso na máquina", V.aux, "Braços quase retos; abra até a linha dos ombros, focando o fundo do ombro.", 5),
+      ex("Rosca martelo com halteres", V.aux, `Pegada neutra (polegares para cima), cotovelos parados. ${DG.halter}`, 2, H),
+    ]],
+    ["Pernas B — Posterior e glúteo", [
+      ex("Stiff com barra", V.sec, DG.stiff, 5),
+      ex("Agachamento búlgaro com halteres (cada perna)", V.sec, `Pé de trás no banco; desça reto até o joelho de trás quase tocar o chão. ${DG.halter}`, 2, H),
+      ex("Elevação pélvica com barra", V.aux, "Costas no banco, barra no quadril (use a almofada); suba até o tronco alinhar e contraia o glúteo.", 5),
+      ex("Cadeira extensora", V.aux, "Suba até estender os joelhos e desça em 2 a 3 s.", 5),
+      ex("Abdominal na polia (ajoelhado)", V.aux, "Corda atrás da cabeça; enrole o tronco levando os cotovelos aos joelhos, quadril parado.", 5),
+    ]],
+  ];
+}
+// Metas das provas (máximo estimado ÷ peso do corpo). Nível de elite no S, como a calistenia.
+const PROVAS_ACADEMIA = [["Supino reto", [0.75, 0.95, 1.15, 1.3, 1.5]], ["Agachamento livre", [1, 1.25, 1.5, 1.75, 2]],
+  ["Levantamento terra", [1.25, 1.55, 1.85, 2.15, 2.5]], ["Desenvolvimento em pé", [0.5, 0.6, 0.72, 0.85, 1]], ["Remada curvada", [0.6, 0.75, 0.9, 1.05, 1.2]]];
+const provasAcademia = i => PROVAS_ACADEMIA.map(([n, m]) => [n, m[i], "x"]);
+const gym = {
+  id: "academia", nome: "Academia", icone: "🏋️", met: 5,
+  resumo: "6 treinos por semana (Empurrar, Puxar e Pernas, 2× cada) com progressão de carga. Do primeiro supino a 1,5× o seu peso.",
+  phases: [
+    { nome: "Despertar", rank: "D", prazo: "2 meses", stages: 8, tests: provasAcademia(0), days: treinosAcademia("D"),
+      meta: "Aprender a técnica dos 5 levantamentos e criar a base, com cargas moderadas e 8 a 15 reps." },
+    { nome: "Fundação", rank: "C", prazo: "4 meses", stages: 8, tests: provasAcademia(1), days: treinosAcademia("C", { inclinado: "Supino inclinado com barra" }),
+      meta: "Força de verdade: menos reps e mais carga nos levantamentos principais. Supino perto do seu peso." },
+    { nome: "Ascensão", rank: "B", prazo: "7 meses", stages: 12, tests: provasAcademia(2), days: treinosAcademia("B", { agach: "Agachamento livre com pausa de 1 s embaixo" }),
+      meta: "Séries de 5: o volume e a carga que constroem o V. Agachamento de 1,5× o seu peso." },
+    { nome: "Elite", rank: "A", prazo: "1 ano", stages: 20, tests: provasAcademia(3), days: treinosAcademia("A", { inclinado: "Supino inclinado com barra", supinoB: "Supino fechado com barra" }),
+      meta: "Força avançada: séries de 3 a 5 pesadas, terra acima de 2× o seu peso." },
+    { nome: "Monarca", rank: "S", prazo: "~20 meses", stages: 40, tests: provasAcademia(4), days: treinosAcademia("S", { agach: "Agachamento livre com pausa de 1 s embaixo", supinoB: "Supino fechado com barra" }),
+      meta: "Elite: supino de 1,5×, agachamento de 2×, terra de 2,5× e desenvolvimento de 1× o seu peso." },
+  ],
+};
+
 const runIndoor = ["Circuito indoor (chuva)", [
   ["Corrida estacionária", 4, 3, 6, 4, "min", "Joelhos altos, ritmo constante."],
   ["Polichinelos", 4, 30, 5, 60, "reps", "Sem parar."],
@@ -382,8 +476,7 @@ const runIndoor = ["Circuito indoor (chuva)", [
 ]];
 
 export const TRACKS = [
-  cal, run,
-  { id: "academia", nome: "Academia", icone: "🏋️", building: true, resumo: "Musculação com progressão de carga." },
+  cal, run, gym,
   { id: "ciclismo", nome: "Ciclismo", icone: "🚴", building: true, resumo: "Pedal com metas de distância e elevação." },
   { id: "natacao", nome: "Natação", icone: "🏊", building: true, resumo: "Técnica e resistência na piscina." },
   { id: "hibrido", nome: "Híbrido", icone: "⚔️", building: true, resumo: "Calistenia + corrida na mesma semana." },
@@ -420,7 +513,7 @@ export function setFoco(id) {
   S.track = { id, startDate: progress(id).inicio || S.track?.startDate || today() };
 }
 // Treino de pernas pesado (para não emendar dois no mesmo par de pernas)
-export const pesaPernas = (trackId, titulo = "") => trackId === "calistenia" ? /^Pernas/.test(titulo) : /Tiros|Ritmo|Longão/.test(titulo);
+export const pesaPernas = (trackId, titulo = "") => trackId === "corrida" ? /Tiros|Ritmo|Longão/.test(titulo) : /^Pernas/.test(titulo);
 function proximoTitulo(id) {
   const t = trackById(id), p = progress(id);
   return t.phases[Math.min(p.phase, t.phases.length - 1)].days[p.nextIdx ?? 0]?.[0] || "";
@@ -587,6 +680,8 @@ export const TEST_KEY = {
   "Elevações de joelhos nas paralelas": "joelhos", "Elevações de pernas retas nas paralelas": "pernasRetas", "Prancha": "prancha",
   "L-sit nas paralelas": "lsit", "Agachamentos pistola (cada perna)": "pistola", "Flexões com um braço (cada lado)": "umBraco",
   "Correr sem parar": "corrida",
+  "Supino reto": "supino", "Agachamento livre": "agachamentoBarra", "Levantamento terra": "terra", "Desenvolvimento em pé": "desenvolvimento",
+  "Remada curvada": "remadaBarra",
 };
 // Exercício do treino → prova que mede o mesmo movimento (só estes são calibrados)
 export const EX_KEY = {
@@ -613,19 +708,22 @@ export const pr = key => S.pr?.[key]?.v ?? null;
 // Grava o máximo de uma prova. Se superar o melhor histórico (e já havia um), é RECORDE: devolve o recorde.
 // origem ("teste" ou "avaliacao") guarda o resultado no histórico de provas, que soma nos Contadores; corrigir a
 // mesma prova no mesmo dia substitui.
-export function setPR(key, v, date = today(), origem = null) {
+// Academia (extra = { kg, serie }): v é o máximo estimado ÷ peso do corpo; o recorde é pelo máximo estimado em kg (a
+// razão também sobe só de emagrecer).
+export function setPR(key, v, date = today(), origem = null, extra = null) {
   if (!key || !(v > 0)) return null;
   S.pr ||= {};
+  const kg = extra?.kg > 0 ? extra.kg : null;
   if (origem) {
-    const l = (S.provas ||= []), i = l.findIndex(x => x.d === date && x.key === key && x.o === origem), e = { d: date, key, v, o: origem };
+    const l = (S.provas ||= []), i = l.findIndex(x => x.d === date && x.key === key && x.o === origem), e = { d: date, key, v, o: origem, ...(kg ? { kg } : {}) };
     if (i >= 0) l[i] = e; else l.push(e);
   }
   const old = S.pr[key];
-  S.pr[key] = { v, d: date, best: Math.max(v, old?.best ?? 0) };
-  if (old?.best != null && v > old.best) {
-    const nome = Object.keys(TEST_KEY).find(n => TEST_KEY[n] === key) || key;
-    return registrarRecorde(key, nome.replace(/ seguid[oa]s$/, ""), old.best, v, trilhaRetem(id => temProva(id, key)));
-  }
+  S.pr[key] = { v, d: date, best: Math.max(v, old?.best ?? 0), ...(kg ? { kg, serie: extra.serie, bestKg: Math.max(kg, old?.bestKg ?? 0) } : {}) };
+  const nome = (Object.keys(TEST_KEY).find(n => TEST_KEY[n] === key) || key).replace(/ seguid[oa]s$/, "");
+  if (kg) return old?.bestKg != null && kg > old.bestKg
+    ? registrarRecorde(key, `${nome} (máximo estimado, kg)`, Math.round(old.bestKg), Math.round(kg), trilhaRetem(id => temProva(id, key))) : null;
+  if (old?.best != null && v > old.best) return registrarRecorde(key, nome, old.best, v, trilhaRetem(id => temProva(id, key)));
   return null;
 }
 
@@ -701,12 +799,13 @@ function workoutBase(date, indoor = false) {
   const [titulo, exs] = indoor && t.id === "corrida" ? runIndoor : ph.days[idx];
   return {
     idx, titulo, stage, stages: ph.stages, leve,
-    itens: exs.map(([nome, s0, r0, s1, r1, un, dica]) => ({
+    itens: exs.map(([nome, s0, r0, s1, r1, un, dica, extra]) => ({
       nome, ...(un === "km" || un === "m" && s0 === 1 ? { series: 1, alvo: Math.round(lerp(r0, r1, k) * (leve ? DELOAD_FACTOR : 1) * 10) / 10 }
         : un === "m" ? { series: Math.round(lerp(s0, s1, k) * (leve ? DELOAD_FACTOR : 1)) || 1, alvo: r0 }
-        : prescribe([s0, r0, s1, r1], k, leve)), un, dica,
+        : prescribe([s0, r0, s1, r1], k, leve)), un, dica, ...(extra || {}), // extra: carga, inc, halter, prova (academia)
     })).map(it => t.id === "calistenia" ? calibrate(it, k, leve) : it),
   };
 }
 
-export const unitLabel = (v, un) => un === "reps" ? `${v} reps` : `${v} ${un}`;
+// "x" (academia): máximo estimado ÷ peso do corpo
+export const unitLabel = (v, un) => un === "reps" ? `${v} reps` : un === "x" ? `${typeof v === "number" ? v.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : v}× o peso` : `${v} ${un}`;
