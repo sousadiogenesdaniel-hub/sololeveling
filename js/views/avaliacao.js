@@ -5,7 +5,7 @@ import { S, save } from "../store.js";
 import { today, addDays, daysBetween, fmt, fmtDate, num, esc } from "../util.js";
 import { header, panel, sysMessage, toast, aviso } from "../ui.js";
 import { mostrarRecordes } from "./recompensas-ui.js";
-import { currentPhase, currentTrack, testKey, pr, setPR, unitLabel } from "../tracks.js";
+import { currentPhase, currentTrack, testKey, pr, setPR, unitLabel, propV, V_DIAS } from "../tracks.js";
 import { camposProva, lerProva, metaEmKg } from "../carga.js";
 
 export const AVALIACAO_DIAS = 7;
@@ -35,7 +35,9 @@ export function statusList(ph) {
     return `<li style="display:block"><div class="row between"><span>${esc(n)}</span>
       <b class="num ${m >= alvo ? "ok" : ""}">${m != null ? valorProva(S.pr[testKey(n)], un) : "—"} / ${unitLabel(alvo, un)}</b></div>
       <div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div></li>`;
-  }).join("")}</ul>`;
+  }).join("")}${ph.vMin ? (p => `<li style="display:block"><div class="row between"><span>Ombro ÷ cintura${p.v != null && !p.fresca ? ` <span class="muted">(medida de mais de ${V_DIAS} dias)</span>` : ""}</span>
+      <b class="num ${p.fresca && p.v >= ph.vMin ? "ok" : ""}">${p.v != null ? fmt(p.v, 2) : "—"} / ${fmt(ph.vMin, 2)}</b></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${p.v ? Math.min(100, Math.max(0, (p.v - 1) / (ph.vMin - 1) * 100)) : 0}%"></i></div></li>`)(propV()) : ""}</ul>`;
 }
 
 // Formulário da avaliação (usado aqui e no card da Missão, no Dia de Avaliação).

@@ -7,6 +7,7 @@ import { S } from "./store.js";
 import { today, addDays, daysBetween } from "./util.js";
 import { principalId } from "./rank.js";
 import { registrarRecorde } from "./feitos.js";
+import { situacao } from "./proporcoes.js";
 
 export const SESSIONS_PER_STAGE = 6;
 export const DELOAD_EVERY = 4, DELOAD_FACTOR = 0.7;
@@ -372,48 +373,54 @@ const run = {
   ],
 };
 
-// Circuito para dias de chuva forte na trilha de corrida
 // ---- Academia ------------------------------------------------------------------------------------
-// 6 treinos por semana: Empurrar, Puxar e Pernas, 2× cada (A e B). Cada exercício com carga tem um incremento (inc, em
-// kg) e, nos levantamentos das provas, a prova do movimento (para sugerir a carga inicial pelo máximo estimado).
-// Progressão dupla: bateu todas as séries no alvo, a carga sobe um incremento no próximo treino (carga.js). As séries
-// e reps de cada fase vão de mais reps (técnica e volume) para menos reps (força), como nas outras trilhas.
-// Provas da Dungeon de Rank: o máximo estimado (Epley, por uma série de 3 a 10 reps) dividido pelo peso do corpo.
+// Foco no V (2.6.2): ombros largos (deltoide lateral 3× por semana), dorsal (barra fixa e puxadas), peito superior
+// (supino inclinado abrindo um dos dias de empurrar) e a cintura, que entra no rank a partir do C pela proporção ombro
+// ÷ cintura. 6 treinos por semana: Empurrar, Puxar e Pernas, 2× cada (A e B). Hipertrofia com carga: principais de
+// 6 a 10 reps (5 a 8 no S), secundários de 8 a 12, isolados de 12 a 15; a evolução vem da carga e das séries, não de
+// baixar as reps. Cada exercício com carga tem um incremento (inc, em kg) e, nos levantamentos das provas, a prova do
+// movimento (para sugerir a carga inicial pelo máximo estimado). Progressão dupla (carga.js).
+// Provas da Dungeon de Rank: o máximo estimado (Epley, por uma série de 3 a 10 reps) dividido pelo peso do corpo, e a
+// barra fixa em reps (a mesma prova da calistenia). O terra é treinado, mas não é prova.
 const ex = (nome, sr, dica, inc, extra = {}) => [nome, ...sr, "reps", dica, { carga: true, inc, ...extra }];
 const DG = {
   supino: "Escápulas para trás e para baixo, pés firmes. A barra desce até a linha do mamilo, cotovelos a ~45° do tronco. Peça ao professor para acompanhar as séries pesadas.",
+  inclinado: "Banco a ~30°, escápulas presas. A barra desce até o alto do peito. É o peito superior: a parte de cima do V.",
   agach: "Barra no trapézio, pés na largura dos ombros. Desça até a coxa passar da paralela, joelhos na direção dos pés, tronco firme. Use os pinos de segurança do rack.",
-  terra: "Barra rente às canelas, costas neutras (sem arredondar), braços retos. Empurre o chão com os pés e estenda o quadril no fim. Desça controlando.",
+  terra: "Barra rente às canelas, costas neutras (sem arredondar), braços retos. Empurre o chão com os pés e estenda o quadril no fim. Desça controlando. Reps moderadas: aqui não é prova.",
   desenv: "Em pé, glúteos e abdômen contraídos, sem arquear a lombar. A barra sobe em linha reta, a cabeça passa por baixo dela no fim.",
   remada: "Tronco inclinado a ~45°, costas neutras. Puxe a barra até a barriga levando os cotovelos para trás, sem dar tranco com o corpo.",
   stiff: "Joelhos levemente dobrados e fixos. Leve o quadril para trás com a barra rente às pernas até sentir o posterior alongar; costas neutras.",
+  lateral: "O ombro de lado: é ele que alarga o V. Suba até a altura dos ombros, cotovelos levemente dobrados, sem balançar o tronco. Carga leve e controle; as últimas reps devem queimar.",
   halter: "Carga de cada halter.",
 };
 const H = { halter: true };
-// Séries × reps por papel, em cada fase: [sériesIni, repsIni, sériesFim, repsFim]
+// Séries × reps por papel, em cada fase: [sériesIni, repsIni, sériesFim, repsFim]. "ombro" é a elevação lateral; "barra",
+// a barra fixa (peso do corpo; sem conseguir as reps, o graviton).
 const VOL = {
-  D: { pri: [3, 10, 4, 8], sec: [3, 10, 3, 12], aux: [3, 12, 3, 15], terra: [3, 6, 3, 8] },
-  C: { pri: [4, 8, 5, 6], sec: [3, 8, 4, 8], aux: [3, 10, 3, 12], terra: [3, 5, 4, 5] },
-  B: { pri: [4, 6, 5, 5], sec: [4, 8, 4, 8], aux: [3, 10, 4, 10], terra: [4, 5, 5, 4] },
-  A: { pri: [5, 5, 6, 4], sec: [4, 6, 4, 8], aux: [3, 10, 4, 10], terra: [5, 4, 5, 3] },
-  S: { pri: [5, 4, 6, 3], sec: [4, 6, 5, 6], aux: [4, 10, 4, 12], terra: [5, 3, 6, 2] },
+  D: { pri: [3, 10, 4, 8], sec: [3, 12, 3, 10], aux: [3, 15, 3, 12], ombro: [3, 15, 3, 15], terra: [3, 8, 3, 6], barra: [3, 5, 4, 6] },
+  C: { pri: [4, 8, 4, 6], sec: [3, 10, 4, 8], aux: [3, 12, 4, 12], ombro: [4, 15, 4, 15], terra: [3, 6, 4, 6], barra: [4, 6, 4, 8] },
+  B: { pri: [4, 8, 5, 6], sec: [4, 10, 4, 8], aux: [4, 12, 4, 12], ombro: [4, 15, 5, 15], terra: [4, 6, 4, 5], barra: [4, 8, 5, 8] },
+  A: { pri: [4, 8, 5, 6], sec: [4, 10, 5, 8], aux: [4, 12, 5, 12], ombro: [5, 15, 5, 15], terra: [4, 6, 5, 5], barra: [5, 8, 5, 10] },
+  S: { pri: [5, 8, 5, 5], sec: [5, 10, 5, 8], aux: [5, 12, 5, 12], ombro: [5, 15, 6, 15], terra: [4, 6, 5, 5], barra: [5, 10, 5, 12] },
 };
 // Os 6 treinos de uma fase. var = variações da fase (exercícios que mudam para continuar progredindo)
 function treinosAcademia(r, v = {}) {
-  const V = VOL[r];
+  const V = VOL[r], barra = ["Barra fixa (ou graviton)", ...V.barra, "reps",
+    "Pegada um pouco mais larga que os ombros, do braço esticado ao queixo acima da barra. Sem conseguir as reps, complete no graviton (barra assistida). Passou de 12 com folga? Pendure peso no cinto."];
   return [
-    ["Empurrar A — Peito, ombro e tríceps", [
+    ["Empurrar A — Peito e ombro", [
       ex("Supino reto com barra", V.pri, DG.supino, 2.5, { prova: "supino" }),
-      ex(v.inclinado || "Supino inclinado com halteres", V.sec, v.inclinado ? "Banco a ~30°. Mesma técnica do supino reto." : `Banco a ~30°. ${DG.halter}`, 2, v.inclinado ? {} : H),
-      ex("Desenvolvimento sentado com halteres", V.aux, `Costas apoiadas, cotovelos levemente à frente. ${DG.halter}`, 2, H),
-      ex("Elevação lateral com halteres", V.aux, `Suba até a altura dos ombros, cotovelos levemente dobrados, sem balançar. ${DG.halter}`, 1, H),
+      ex("Supino inclinado com halteres", V.sec, `Banco a ~30°. ${DG.halter}`, 2, H),
+      ex("Elevação lateral com halteres", V.ombro, `${DG.lateral} ${DG.halter}`, 1, H),
+      ex("Crucifixo na máquina (peck deck)", V.aux, "Braços levemente dobrados; junte as mãos à frente do peito sem bater as alças.", 5),
       ex("Tríceps na polia com corda", V.aux, "Cotovelos colados ao corpo; abra a corda no fim do movimento.", 2.5),
     ]],
-    ["Puxar A — Costas e bíceps", [
+    ["Puxar A — Largura", [
+      barra,
       ex("Remada curvada com barra", V.pri, DG.remada, 2.5, { prova: "remadaBarra" }),
-      ex("Puxada frontal na polia", V.sec, "Puxe a barra até o alto do peito, peito aberto, sem jogar o tronco para trás.", 5),
-      ex("Remada baixa na polia", V.aux, "Tronco parado; puxe com os cotovelos e junte as escápulas no fim.", 5),
-      ex("Face pull na polia", V.aux, "Corda na altura do rosto; puxe abrindo os cotovelos para fora e para trás. Ombro saudável.", 2.5),
+      ex("Puxada frontal na polia", V.sec, "Pegada aberta. Puxe a barra até o alto do peito, peito aberto, sem jogar o tronco para trás. É a dorsal: a largura das costas.", 5),
+      ex("Face pull na polia", V.aux, "Corda na altura do rosto; puxe abrindo os cotovelos para fora e para trás. O fundo do ombro, e ombro saudável.", 2.5),
       ex("Rosca direta com barra", V.aux, "Cotovelos parados ao lado do corpo, sem embalar com as costas.", 2),
     ]],
     ["Pernas A — Agachamento", [
@@ -423,18 +430,18 @@ function treinosAcademia(r, v = {}) {
       ex("Panturrilha em pé na máquina", V.aux, "Desça até alongar bem e suba até a ponta dos pés, com pausa em cima.", 5),
       ["Prancha", 3, 40, 3, 75, "s", "Corpo reto da cabeça aos pés, abdômen e glúteos contraídos."],
     ]],
-    ["Empurrar B — Ombro", [
+    ["Empurrar B — Peito superior e ombro", [
+      ex("Supino inclinado com barra", V.sec, DG.inclinado, 2.5),
       ex("Desenvolvimento em pé com barra", V.pri, DG.desenv, 2, { prova: "desenvolvimento" }),
-      ex(v.supinoB || "Supino reto com halteres", V.sec, `Desça até os halteres ficarem na linha do peito. ${DG.halter}`, 2, H),
-      ex("Crucifixo na máquina (peck deck)", V.aux, "Braços levemente dobrados; junte as mãos à frente do peito sem bater as alças.", 5),
-      ex("Elevação lateral na polia", V.aux, "Um braço por vez (cada lado), cabo passando por trás ou pela frente do corpo.", 2.5),
-      ex("Tríceps francês com halter", V.aux, "Sentado, halter atrás da cabeça com as duas mãos; cotovelos apontando para cima.", 2),
-    ]],
-    ["Puxar B — Terra e largura", [
-      ex("Levantamento terra", V.terra, DG.terra, 5, { prova: "terra" }),
-      ["Barra fixa (ou graviton)", 3, 5, 4, 8, "reps", "Pegada um pouco mais larga que os ombros. Sem fazer as reps ainda, use a barra assistida (graviton) da academia."],
-      ex("Remada unilateral com halter (cada lado)", V.sec, "Mão e joelho no banco, costas retas; puxe o halter até o quadril.", 2),
+      ex("Elevação lateral na polia (cada lado)", V.ombro, "Um braço por vez, cabo passando por trás ou pela frente do corpo. Tensão o tempo todo, inclusive embaixo.", 2.5),
       ex("Crucifixo inverso na máquina", V.aux, "Braços quase retos; abra até a linha dos ombros, focando o fundo do ombro.", 5),
+      ex(v.triceps || "Tríceps francês com halter", V.aux, v.triceps ? "Pegada na largura dos ombros, cotovelos perto do corpo. Tríceps e peito." : "Sentado, halter atrás da cabeça com as duas mãos; cotovelos apontando para cima.", v.triceps ? 2.5 : 2),
+    ]],
+    ["Puxar B — Dorsal e posterior", [
+      ex("Levantamento terra", V.terra, DG.terra, 5),
+      ex("Puxada na polia com pegada neutra", V.sec, "Triângulo ou pegada neutra; puxe até o peito levando os cotovelos para baixo e para trás.", 5),
+      ex("Remada unilateral com halter (cada lado)", V.sec, "Mão e joelho no banco, costas retas; puxe o halter até o quadril.", 2),
+      ex("Elevação lateral com halteres", V.ombro, `${DG.lateral} ${DG.halter}`, 1, H),
       ex("Rosca martelo com halteres", V.aux, `Pegada neutra (polegares para cima), cotovelos parados. ${DG.halter}`, 2, H),
     ]],
     ["Pernas B — Posterior e glúteo", [
@@ -446,27 +453,31 @@ function treinosAcademia(r, v = {}) {
     ]],
   ];
 }
-// Metas das provas (máximo estimado ÷ peso do corpo). Nível de elite no S, como a calistenia.
-const PROVAS_ACADEMIA = [["Supino reto", [0.75, 0.95, 1.15, 1.3, 1.5]], ["Agachamento livre", [1, 1.25, 1.5, 1.75, 2]],
-  ["Levantamento terra", [1.25, 1.55, 1.85, 2.15, 2.5]], ["Desenvolvimento em pé", [0.5, 0.6, 0.72, 0.85, 1]], ["Remada curvada", [0.6, 0.75, 0.9, 1.05, 1.2]]];
-const provasAcademia = i => PROVAS_ACADEMIA.map(([n, m]) => [n, m[i], "x"]);
+// Metas das provas: máximo estimado ÷ peso do corpo (nível de elite no S, como a calistenia) e barras seguidas.
+// A partir do C, a Dungeon de Rank (e a Medição) também pede a proporção ombro ÷ cintura (vMin), medida há até 14 dias.
+const PROVAS_ACADEMIA = [["Supino reto", [0.75, 0.95, 1.15, 1.3, 1.5], "x"], ["Agachamento livre", [1, 1.2, 1.4, 1.6, 1.75], "x"],
+  ["Desenvolvimento em pé", [0.5, 0.6, 0.72, 0.85, 1], "x"], ["Remada curvada", [0.6, 0.75, 0.9, 1.05, 1.2], "x"],
+  ["Barras fixas seguidas", [5, 8, 12, 15, 20], "reps"]];
+const provasAcademia = i => PROVAS_ACADEMIA.map(([n, m, un]) => [n, m[i], un]);
+export const V_MIN = { C: 1.3, B: 1.35, A: 1.45, S: 1.55 };
 const gym = {
   id: "academia", nome: "Academia", icone: "🏋️", met: 5,
-  resumo: "6 treinos por semana (Empurrar, Puxar e Pernas, 2× cada) com progressão de carga. Do primeiro supino a 1,5× o seu peso.",
+  resumo: "6 treinos por semana (Empurrar, Puxar e Pernas, 2× cada), focados no V: ombros largos, dorsal e peito, com progressão de carga.",
   phases: [
     { nome: "Despertar", rank: "D", prazo: "2 meses", stages: 8, tests: provasAcademia(0), days: treinosAcademia("D"),
-      meta: "Aprender a técnica dos 5 levantamentos e criar a base, com cargas moderadas e 8 a 15 reps." },
-    { nome: "Fundação", rank: "C", prazo: "4 meses", stages: 8, tests: provasAcademia(1), days: treinosAcademia("C", { inclinado: "Supino inclinado com barra" }),
-      meta: "Força de verdade: menos reps e mais carga nos levantamentos principais. Supino perto do seu peso." },
-    { nome: "Ascensão", rank: "B", prazo: "7 meses", stages: 12, tests: provasAcademia(2), days: treinosAcademia("B", { agach: "Agachamento livre com pausa de 1 s embaixo" }),
-      meta: "Séries de 5: o volume e a carga que constroem o V. Agachamento de 1,5× o seu peso." },
-    { nome: "Elite", rank: "A", prazo: "1 ano", stages: 20, tests: provasAcademia(3), days: treinosAcademia("A", { inclinado: "Supino inclinado com barra", supinoB: "Supino fechado com barra" }),
-      meta: "Força avançada: séries de 3 a 5 pesadas, terra acima de 2× o seu peso." },
-    { nome: "Monarca", rank: "S", prazo: "~20 meses", stages: 40, tests: provasAcademia(4), days: treinosAcademia("S", { agach: "Agachamento livre com pausa de 1 s embaixo", supinoB: "Supino fechado com barra" }),
-      meta: "Elite: supino de 1,5×, agachamento de 2×, terra de 2,5× e desenvolvimento de 1× o seu peso." },
+      meta: "Aprender a técnica e criar a base: 8 a 15 reps, as últimas séries perto da falha. 5 barras seguidas." },
+    { nome: "Fundação", rank: "C", prazo: "4 meses", stages: 8, tests: provasAcademia(1), days: treinosAcademia("C"), vMin: V_MIN.C,
+      meta: "O V começa a aparecer: mais séries de ombro de lado, 8 barras e ombro ÷ cintura de 1,30." },
+    { nome: "Ascensão", rank: "B", prazo: "7 meses", stages: 12, tests: provasAcademia(2), days: treinosAcademia("B", { agach: "Agachamento livre com pausa de 1 s embaixo" }), vMin: V_MIN.B,
+      meta: "Volume e carga: supino de 1,15× o seu peso, 12 barras e ombro ÷ cintura de 1,35." },
+    { nome: "Elite", rank: "A", prazo: "1 ano", stages: 20, tests: provasAcademia(3), days: treinosAcademia("A", { triceps: "Supino fechado com barra" }), vMin: V_MIN.A,
+      meta: "Físico avançado: supino de 1,3× o seu peso, 15 barras e ombro ÷ cintura de 1,45." },
+    { nome: "Monarca", rank: "S", prazo: "~20 meses", stages: 40, tests: provasAcademia(4), days: treinosAcademia("S", { agach: "Agachamento livre com pausa de 1 s embaixo", triceps: "Supino fechado com barra" }), vMin: V_MIN.S,
+      meta: "Elite: supino de 1,5×, agachamento de 1,75× e desenvolvimento de 1× o seu peso, 20 barras e o V de 1,55." },
   ],
 };
 
+// Circuito para dias de chuva forte na trilha de corrida
 const runIndoor = ["Circuito indoor (chuva)", [
   ["Corrida estacionária", 4, 3, 6, 4, "min", "Joelhos altos, ritmo constante."],
   ["Polichinelos", 4, 30, 5, 60, "reps", "Sem parar."],
@@ -621,10 +632,17 @@ export function provasMedicao(id = S.track?.id) {
 export function rankMedido(id, vals) {
   let r = 0;
   for (const ph of trackById(id)?.phases || []) {
-    if (ph.tests.every(([n, meta]) => (vals[testKey(n) || n] || 0) >= meta)) r++; else break;
+    if (ph.tests.every(([n, meta]) => (vals[testKey(n) || n] || 0) >= meta) && vOk(ph)) r++; else break;
   }
   return r;
 }
+// Proporção do V (ombro ÷ cintura), que a Academia pede do rank C em diante: a medida mais recente, de até 14 dias
+export const V_DIAS = 14;
+export function propV(date = today()) {
+  const s = situacao("ombroCintura");
+  return s.d ? { v: Math.round(s.v * 100) / 100, d: s.d, fresca: daysBetween(s.d, date) <= V_DIAS } : { falta: s.falta };
+}
+export const vOk = (ph, date = today()) => { if (!ph?.vMin) return true; const p = propV(date); return !!p.fresca && p.v >= ph.vMin; };
 export function medicaoStatus(id = S.track?.id) {
   const p = S.progress?.[id], m = p?.medicao;
   if (!p || m?.feito || !trackById(id)?.phases) return null;

@@ -6,7 +6,7 @@ import { header, panel, toast, confirmBox, aviso } from "../ui.js";
 import { bauFx, falhaFx, celebrate, itemFx } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
 import { RAR, SLOTS, itemBase } from "../premios.js";
-import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido, temAcademia, desafioVersao } from "../portoes.js";
+import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido, temAcademia, desafioVersao, DIF } from "../portoes.js";
 import { impulso, novoImpulso, vencerImpulso, IMPULSO } from "../recompensas.js";
 import { checarConquistas } from "../conquistas.js";
 import { linhaEv, mostrarTitulos } from "./recompensas-ui.js";
@@ -101,7 +101,7 @@ views.portao = () => {
   }
   const d = p.desafio, feitos = p.feitos || [];
   return `${header()}<div class="stack">${nomeadosHtml()}${panel(`${T.nome} · ${esc(d.titulo)}`, `<div class="timer num" id="pt-timer" style="color:${T.cor}">00:00</div>
-    <p class="center small muted">Limite: ${d.limite} min</p>
+    <p class="center small muted">Limite: ${d.limite} min${p.dif ? ` · dificuldade <b style="color:${DIF[p.dif].cor}">${DIF[p.dif].nome}</b>` : ""}</p>
     <p>${esc(d.desc)}</p>
     <ul class="list">${d.itens.map((it, i) => `<li><label class="row grow" style="margin:0;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--text)">
       <input type="checkbox" data-chg="marcaPortao" data-i="${i}" ${feitos[i] ? "checked" : ""}>

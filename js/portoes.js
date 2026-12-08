@@ -16,6 +16,20 @@ export const TIPOS = {
   emergencia: { nome: "Dungeon de Emergência", cor: "#ff7a1a", xp: 100, fator: .85, chance: .12 },
 };
 export const PENA = { vermelho: { xp: -50, ouro: 0 }, emergencia: { xp: -150, ouro: -50 } };
+// Dificuldade (2.6.2): sorteada quando a dungeon abre e revelada na entrada, com o desafio. Multiplica o volume da parte
+// de força (no mesmo tempo); a corrida não muda. Comum 50% / Difícil 35% / Brutal 15%; a Red nunca é Comum (60% / 40%).
+// Difícil e Brutal pagam mais XP e dão mais sorte no baú.
+export const DIF = {
+  comum: { nome: "Comum", f: 1, xp: 1, sorte: 0, cor: "#9aa7b8" },
+  dificil: { nome: "Difícil", f: 1.25, xp: 1.25, sorte: 15, cor: "#ffb020" },
+  brutal: { nome: "Brutal", f: 1.5, xp: 1.5, sorte: 30, cor: "#ff2e4d" },
+};
+export function sortearDif(tipo) {
+  const r = Math.random();
+  if (tipo === "vermelho") return r < .6 ? "dificil" : "brutal";
+  return r < .5 ? "comum" : r < .85 ? "dificil" : "brutal";
+}
+const difDe = p => DIF[p?.dif] || DIF.comum;
 const fimDaSemana = ws => addDays(ws, 6);
 const sorteio = a => a[Math.floor(Math.random() * a.length)];
 
@@ -34,8 +48,8 @@ export const portaoAberto = () => Object.values(S.portoes || {}).find(p => p.sta
 export const minutos = p => p.inicio ? (Date.now() - p.inicio) / 60000 : 0;
 
 // Desafio calculado pelos seus máximos (sem máximo registrado, usa um valor de iniciante)
-function desafio(tipo) {
-  const f = TIPOS[tipo].fator, m = (k, d) => pr(k) || d;
+function desafio(tipo, mult = 1) {
+  const f = TIPOS[tipo].fator * mult, m = (k, d) => pr(k) || d;
   const flex = m("flexoes", 10), agach = m("agachamentos", 30), abd = m("abdominais", 20), prancha = m("prancha", 30);
   const modo = sorteio(["relogio", "circuito", "resistencia"]);
   if (modo === "relogio") {
@@ -47,7 +61,7 @@ function desafio(tipo) {
   }
   if (modo === "circuito") {
     const rodadas = { normal: 4, vermelho: 5, emergencia: 3 }[tipo];
-    const q = (max, min) => Math.max(min, Math.round(max * .5 * (tipo === "vermelho" ? 1.1 : 1)));
+    const q = (max, min) => Math.max(min, Math.round(max * .6 * (tipo === "vermelho" ? 1.1 : 1) * mult)); // 60% do máximo por rodada
     const itens = [];
     for (let r = 1; r <= rodadas; r++) itens.push({ nome: `Rodada ${r}: ${q(flex, 5)} flexões · ${q(agach, 15)} agachamentos · ${q(abd, 10)} abdominais · ${q(prancha, 20)} s de prancha`, alvo: 1, un: "rodada" });
     return { modo, titulo: `Circuito de ${rodadas} rodadas`, limite: tipo === "vermelho" ? 28 : 25, itens,
@@ -84,15 +98,15 @@ export function corridaBase(t = today()) {
   return { km: 2, pace: 8, fonte: "inicial" };
 }
 const fmtKm1 = n => String(Math.round(n * 10) / 10).replace(".", ",");
-function desafioCompleto(tipo) {
+function desafioCompleto(tipo, mult = 1) {
   const comp = composicao();
-  if (comp === "cal") return desafio(tipo);
+  if (comp === "cal") return desafio(tipo, mult);
   const b = corridaBase(), f = TIPOS[tipo].fator;
   const km = Math.max(1, Math.round(b.km * f * 10) / 10), limCorrida = Math.ceil(km * b.pace * 1.25);
   const gps = [{ tipo: "corrida", nome: "Corrida", km }];
   if (comp === "cor") return { modo: "corrida", titulo: `Corrida de ${fmtKm1(km)} km`, limite: limCorrida, itens: [], gps,
     desc: "Corra a distância rastreando pelo GPS (em Atividades), depois de entrar. Pode pausar o rastreamento; o relógio da Dungeon não para." };
-  const d = desafio(tipo);
+  const d = desafio(tipo, mult);
   return { ...d, modo: `${d.modo}+corrida`, titulo: `${d.titulo} + corrida de ${fmtKm1(km)} km`, limite: d.limite + limCorrida + 5, gps,
     desc: `${d.desc} E a corrida de ${fmtKm1(km)} km pelo GPS (em Atividades), antes ou depois, dentro do mesmo tempo.` };
 }
@@ -148,7 +162,8 @@ export function atualizarPortoes() {
       while (prox <= fimDaSemana(p.ws) && isRestDay(prox)) prox = addDays(prox, 1);
       if (prox <= fimDaSemana(p.ws)) p.dia = prox; else p.status = "perdido";
     } else {
-      Object.assign(p, { status: "aberto", abertoEm: t, fecha: fechaDe(t), rank: levelInfo().rank, desafio: desafioCompleto(p.tipo) });
+      const dif = sortearDif(p.tipo);
+      Object.assign(p, { status: "aberto", abertoEm: t, fecha: fechaDe(t), rank: levelInfo().rank, dif, desafio: desafioCompleto(p.tipo, DIF[dif].f) });
       abriu = p;
     }
   }
@@ -157,35 +172,36 @@ export function atualizarPortoes() {
 
 // ---- versão academia (2.6.1) -----------------------------------------------------------------------
 // Com a Academia ativa, na entrada o jogador escolhe fazer a parte de força com o peso do corpo (em qualquer lugar) ou
-// na academia, com carga pelos seus máximos. O modo sorteado (relógio, circuito, resistência) e a corrida pelo GPS
-// são os mesmos nas duas. Contra o relógio: 3 levantamentos a ~60% do máximo estimado, 30 reps cada (Red 39,
-// Emergência 26). Circuito: supino com halteres, leg press e puxada na polia a ~80% da carga do seu treino, mais
-// prancha. Resistência: prancha e agachamento livre a ~50% do máximo, 50 reps (Red 65, Emergência 43).
+// na academia, com carga pelos seus máximos. O modo sorteado (relógio, circuito, resistência), a dificuldade e a
+// corrida pelo GPS são os mesmos nas duas. Na Comum (2.6.2): contra o relógio, 3 levantamentos a ~70% do máximo
+// estimado, 30 reps cada (Red ×1,3, Emergência ×0,85); circuito, supino com halteres, leg press e puxada na polia com
+// a carga do seu treino, 12 reps (Red 14), mais prancha; resistência, prancha e agachamento livre a ~60% do máximo,
+// 50 reps. Difícil ×1,25 e Brutal ×1,5 nas reps.
 const LIM_CORPO = { relogio: [20, 23], circuito: [25, 28], resistencia: [15, 17] }; // [normal e Emergência, Red]
 const LIM_ACAD = { relogio: [25, 28], circuito: [25, 28], resistencia: [15, 17] };
 const kgTxt = v => String(v).replace(".", ",");
 const arred = (v, passo) => Math.max(passo, Math.round(v / passo) * passo);
 const maxKg = (key, metaD) => S.pr?.[key]?.kg || metaD * .8 * weightOn(today()); // sem prova: 80% da meta do D
 export const temAcademia = () => ativas().includes("academia");
-export function versaoAcademia(base, tipo) {
-  const modo = base.modo.replace("+corrida", ""), v = tipo === "vermelho" ? 1 : 0, f = TIPOS[tipo].fator;
+export function versaoAcademia(base, tipo, mult = 1) {
+  const modo = base.modo.replace("+corrida", ""), v = tipo === "vermelho" ? 1 : 0, f = TIPOS[tipo].fator * mult;
   if (!LIM_CORPO[modo]) return base;
   const corrida = Math.max(0, base.limite - LIM_CORPO[modo][v]), prancha = pr("prancha") || 30;
   let d;
   if (modo === "relogio") {
     const pool = [["Supino reto", "supino", .75], ["Agachamento livre", "agachamentoBarra", 1], ["Desenvolvimento em pé", "desenvolvimento", .5], ["Remada curvada", "remadaBarra", .6]];
-    d = { titulo: "Contra o relógio", desc: "Complete o total de reps de cada levantamento com a carga indicada (~60% do seu máximo), em quantas séries quiser, antes do tempo acabar.",
-      itens: [...pool].sort(() => Math.random() - .5).slice(0, 3).map(([n, k, m]) => ({ nome: `${n} com ${kgTxt(arred(maxKg(k, m) * .6, 2.5))} kg`, alvo: Math.round(30 * f), un: "reps" })) };
+    d = { titulo: "Contra o relógio", desc: "Complete o total de reps de cada levantamento com a carga indicada (~70% do seu máximo), em quantas séries quiser, antes do tempo acabar.",
+      itens: [...pool].sort(() => Math.random() - .5).slice(0, 3).map(([n, k, m]) => ({ nome: `${n} com ${kgTxt(arred(maxKg(k, m) * .7, 2.5))} kg`, alvo: Math.round(30 * f), un: "reps" })) };
   } else if (modo === "circuito") {
-    const rodadas = { normal: 4, vermelho: 5, emergencia: 3 }[tipo], reps = tipo === "vermelho" ? 14 : 12;
-    const carga = (nome, passo, cada = "") => { const kg = S.cargas?.[nome]?.kg; return kg ? ` (${kgTxt(arred(kg * .8, passo))} kg${cada})` : ""; };
-    const st = `${reps} supino com halteres${carga("Supino reto com halteres", 2, " cada")} · ${reps} leg press${carga("Leg press 45°", 5)} · ${reps} puxada na polia${carga("Puxada frontal na polia", 2.5)} · ${Math.max(20, Math.round(prancha * .5))} s de prancha`;
-    d = { titulo: `Circuito de ${rodadas} rodadas`, desc: "Faça as rodadas em sequência, descansando o mínimo entre elas. A carga é ~80% da do seu treino; sem registro, use uma que você faria umas 20 vezes.",
+    const rodadas = { normal: 4, vermelho: 5, emergencia: 3 }[tipo], reps = Math.round((tipo === "vermelho" ? 14 : 12) * mult);
+    const carga = (nome, passo, cada = "") => { const kg = S.cargas?.[nome]?.kg; return kg ? ` (${kgTxt(arred(kg, passo))} kg${cada})` : ""; };
+    const st = `${reps} supino com halteres${carga("Supino reto com halteres", 2, " cada")} · ${reps} leg press${carga("Leg press 45°", 5)} · ${reps} puxada na polia${carga("Puxada frontal na polia", 2.5)} · ${Math.max(20, Math.round(prancha * .6 * mult))} s de prancha`;
+    d = { titulo: `Circuito de ${rodadas} rodadas`, desc: "Faça as rodadas em sequência, descansando o mínimo entre elas. A carga é a do seu treino; sem registro, use uma que você faria umas 15 vezes.",
       itens: Array.from({ length: rodadas }, (_, i) => ({ nome: `Rodada ${i + 1}: ${st}`, alvo: 1, un: "rodada" })) };
   } else {
-    d = { titulo: "Resistência", desc: "Some os segundos de prancha e as reps do agachamento (~50% do seu máximo), em quantas séries quiser, antes do tempo acabar.",
+    d = { titulo: "Resistência", desc: "Some os segundos de prancha e as reps do agachamento (~60% do seu máximo), em quantas séries quiser, antes do tempo acabar.",
       itens: [{ nome: "Prancha (segundos somados)", alvo: Math.max(60, Math.round(prancha * 3 * f)), un: "s" },
-        { nome: `Agachamento livre com ${kgTxt(arred(maxKg("agachamentoBarra", 1) * .5, 2.5))} kg`, alvo: Math.round(50 * f), un: "reps" }] };
+        { nome: `Agachamento livre com ${kgTxt(arred(maxKg("agachamentoBarra", 1) * .6, 2.5))} kg`, alvo: Math.round(50 * f), un: "reps" }] };
   }
   d = { ...d, modo: base.modo, academia: true, limite: LIM_ACAD[modo][v] + corrida, titulo: `${d.titulo} na academia` };
   if (base.gps?.length) {
@@ -198,7 +214,7 @@ export function versaoAcademia(base, tipo) {
 export function desafioVersao(p, v) {
   const base = p.desafioBase || p.desafio;
   if (v !== "academia" || base.modo === "corrida") return base;
-  return (p.desafioAcad ||= versaoAcademia(base, p.tipo));
+  return (p.desafioAcad ||= versaoAcademia(base, p.tipo, difDe(p).f));
 }
 export function entrarPortao(v = "corpo") {
   const p = portaoAberto();
@@ -230,14 +246,15 @@ export function concluirPortao(tudoFeito) {
     return { venceu: false, porTempo: tudoFeito && gpsOk, faltouGps: !gpsOk, eventos: pe ? [grant(pe.xp, pe.ouro, `${T.nome} falhou`)] : [] };
   }
   p.status = "vencido";
-  const eventos = [grant(T.xp, 0, `${T.nome} vencida`), ...bonusEquip(T.xp, 0, "na Dungeon")];
+  const D = difDe(p), xp = Math.round(T.xp * D.xp);
+  const eventos = [grant(xp, 0, `${T.nome}${D.f > 1 ? ` ${D.nome.toLowerCase()}` : ""} vencida`), ...bonusEquip(xp, 0, "na Dungeon")];
   const hp = eventoHp(HP.portao, `Manto do Necromante: ${T.nome} vencida`); if (hp) eventos.push(hp);
   const it = sortearItemPortao(p.tipo);
   const item = it && darItem(it.id, `${T.nome} (rank ${p.rank})`) ? it : null;
   let bau = null;
   if (!item || Math.random() < .5) {
     const b = bonus();
-    bau = abrirBau({ sorte: b.sorteTotal + (p.tipo === "vermelho" ? 30 : 0), minimo: p.tipo === "emergencia" ? "raro" : "epico", motivo: `Baú da ${T.nome}` });
+    bau = abrirBau({ sorte: b.sorteTotal + (p.tipo === "vermelho" ? 30 : 0) + D.sorte, minimo: p.tipo === "emergencia" ? "raro" : "epico", motivo: `Baú da ${T.nome}` });
     eventos.push(...bau.eventos);
   }
   // corpos: comum = Elite (20% Cavaleiro); Vermelho = Cavaleiro + esquadrão de 3 Soldados; Emergência = esquadrão de 2
@@ -246,7 +263,7 @@ export function concluirPortao(tudoFeito) {
   const esquadrao = p.tipo === "vermelho" ? novoCorpo({ grau: "soldado", qtd: 3, origem: `${T.nome} rank ${p.rank}` }) : null;
   if (item) p.item = item.id;
   const corpos = [corpo.qtd ? `Esquadrão de ${corpo.qtd} Soldados` : `Corpo de ${grau === "cavaleiro" ? "Cavaleiro" : "Elite"}`, esquadrao && `Esquadrão de ${esquadrao.qtd} Soldados`];
-  p.reg = registrarDungeon({ tipo: p.tipo, rank: p.rank, desafio: p.desafio, minutos: p.minutos,
+  p.reg = registrarDungeon({ tipo: p.tipo, rank: p.rank, dif: p.dif, desafio: p.desafio, minutos: p.minutos,
     premios: premiosTxt(eventos, [bau && `Baú ${RAR[bau.raridade].nome}`, item && `Arsenal: ${item.nome}`, ...corpos]) }).id;
   return { venceu: true, eventos, bau, corpo, esquadrao, item };
 }
@@ -265,9 +282,9 @@ function premiosTxt(eventos, extras) {
   const xp = soma("xp"), ouro = soma("gold"), hp = soma("hp");
   return [xp && `+${xp} XP`, ouro && `+${ouro} Ouro`, hp && `+${hp} HP`, ...extras].filter(Boolean);
 }
-function registrarDungeon({ tipo, rank, desafio = {}, minutos = null, premios = [], d = today() }) {
+function registrarDungeon({ tipo, rank, dif = null, desafio = {}, minutos = null, premios = [], d = today() }) {
   const lista = registroDungeons(), n = lista.filter(x => x.tipo === tipo).length + 1;
-  const reg = { id: uid(), tipo, n, d, rank, titulo: desafio.titulo || DUNGEON[tipo].nome, modo: desafio.modo || null, desc: desafio.desc || "",
+  const reg = { id: uid(), tipo, n, d, rank, ...(dif ? { dif } : {}), titulo: desafio.titulo || DUNGEON[tipo].nome, modo: desafio.modo || null, desc: desafio.desc || "",
     limite: desafio.limite || null, itens: desafio.itens || [], gps: desafio.gps || null, minutos, premios };
   lista.push(reg);
   return reg;

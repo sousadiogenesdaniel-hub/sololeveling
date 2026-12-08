@@ -4,7 +4,7 @@
 import { views, actions, refresh } from "../core.js";
 import { esc, fmt, fmtDate } from "../util.js";
 import { header, panel, modal } from "../ui.js";
-import { DUNGEON, MODO_NOME, registroDungeons } from "../portoes.js";
+import { DUNGEON, MODO_NOME, registroDungeons, DIF } from "../portoes.js";
 
 const FILTROS = [["todas", "Todas"], ["normal", "Dungeon"], ["vermelho", "Red Dungeon"], ["emergencia", "Emergência"], ["campo", "Campo"], ["nomeadas", "Nomeadas"]];
 const RANKS = ["E", "D", "C", "B", "A", "S"];
@@ -52,6 +52,7 @@ actions.dgFicha = ({ id }) => {
     <p class="center small muted" style="margin:0">Rank ${r.rank || "?"} · vencida em ${fmtDate(r.d)}${r.minutos != null ? ` · ${fmt(r.minutos, r.minutos < 10 ? 1 : 0)} min${r.limite ? ` de ${r.limite}` : ""}` : ""}</p>
     <h3 class="center" style="margin:8px 0 0;color:${D.cor};text-transform:none">${esc(r.titulo || D.nome)}</h3>
     ${r.modo && MODO_NOME[r.modo] && MODO_NOME[r.modo] !== r.titulo ? `<p class="center small muted" style="margin:2px 0 0">${MODO_NOME[r.modo]}</p>` : ""}
+    ${DIF[r.dif] && r.dif !== "comum" ? `<p class="center small" style="margin:2px 0 0;color:${DIF[r.dif].cor}">Dificuldade ${DIF[r.dif].nome}</p>` : ""}
     ${r.desc ? `<p class="small">${esc(r.desc)}</p>` : ""}
     ${r.itens.length ? `<h3 style="margin:12px 0 4px">Exercícios</h3><ul class="list small">${r.itens.map(it => `<li><span class="grow" style="text-align:left">${esc(it.nome)}</span>${it.un === "rodada" ? "" : `<b class="num">${fmt(it.alvo)}${un(it)}</b>`}</li>`).join("")}</ul>` : ""}
     ${r.gps?.length ? `<ul class="list small">${r.gps.map(g => `<li><span class="grow" style="text-align:left">${esc(g.nome)} (GPS)</span><b class="num">${g.km} km</b></li>`).join("")}</ul>` : ""}

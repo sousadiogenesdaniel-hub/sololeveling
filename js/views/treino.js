@@ -6,7 +6,7 @@ import { header, panel, toast, sysMessage, showEvents, modal, closeModal, confir
 import { panel as panelBase } from "../ui.js";
 import { completeWorkout, completeTreino2, slotHoje, sessaoAtiva, passTest, isRestDay, kcalSessao, grant, R, RANK_ORDER } from "../game.js";
 import { TRACKS, trackById, currentTrack, currentPhase, progress, workoutFor, precisaAparelho, testUnlocked, testStatus, TEST_COOLDOWN, JANELA_2A, trackFinished, unitLabel, SESSIONS_PER_STAGE, testKey, setPR,
-  ativas, multi, setFoco, trilhaSugerida, pesaPernas, nomeDungeonRank, CONF_DIAS, medicaoStatus, provasMedicao, medicaoHoje, rankMedido } from "../tracks.js";
+  ativas, multi, setFoco, trilhaSugerida, pesaPernas, nomeDungeonRank, CONF_DIAS, medicaoStatus, provasMedicao, medicaoHoje, rankMedido, propV, vOk, V_DIAS, V_MIN } from "../tracks.js";
 import { principalId, rotuloRank, nomeTrilha, confirmarDegrau, falhouDegrau, aplicarMedicao, pularMedicao, podePromover, minimoSemanal, obrigaPrincipal } from "../principal.js";
 import { perguntarPromocao, textoPremios } from "./principal-ui.js";
 import { premiarAtividades } from "./extras.js";
@@ -143,6 +143,14 @@ const precisaNa2a = (ph, t1) => ph.tests.map(([n, meta, un], i) => { const q = u
 const listaPrecisa = ph => l => `<ul class="list small">${l.map(x => `<li><span class="grow">${esc(x.n)} <span class="muted">(1ª: ${fmtV(x.v1 || 0, x.un)})</span></span>
   <b class="num">${x.min ? "≥ " + fmtV(x.min, x.un) : "já garantido"}</b></li>`).join("")}</ul>`;
 
+// Academia, do rank C em diante: a proporção do V (ombro ÷ cintura) também é exigida
+function reqV(ph) {
+  if (!ph.vMin) return "";
+  const p = propV(), ok = vOk(ph);
+  const sua = p.v != null ? `a sua: <b class="num">${fmt(p.v, 2)}</b> em ${fmtDate(p.d, { day: "2-digit", month: "2-digit" })}${p.fresca ? "" : ` (mais de ${V_DIAS} dias: meça de novo)`}` : esc(p.falta || "ainda sem medida");
+  return `<p class="small ${ok ? "ok" : "warn"}">${ok ? "✔" : "✗"} <b>Proporção do V:</b> ombro ÷ cintura de pelo menos <b>${fmt(ph.vMin, 2)}</b>, medida nos últimos ${V_DIAS} dias · ${sua}.${ok ? "" : ` Registre os ombros nas medidas semanais e o abdômen no mesmo dia (ou até 3 dias de diferença). Sem ela, a dungeon não abre o formulário.`}</p>`;
+}
+const vLinhaMedicao = id => id === "academia" ? `<p class="small muted">Do rank C em diante, a Academia também pede a <b>proporção do V</b> (ombro ÷ cintura, medida nos últimos ${V_DIAS} dias): ${Object.entries(V_MIN).map(([r, v]) => `${r} ${fmt(v, 2)}`).join(" · ")}${(p => p.v != null ? `. A sua: <b>${fmt(p.v, 2)}</b>${p.fresca ? "" : " (medida antiga)"}` : "")(propV())}.</p>` : "";
 // Academia: como provar a força (uma série de 3 a 10 reps, até perto da falha; o Sistema estima o máximo)
 const notaCarga = `<p class="small muted">Em cada levantamento, aqueça e faça <b>uma série só</b> com uma carga que dê de <b>3 a 10 reps</b>: faça todas as que conseguir com boa forma e pare quando a próxima sairia feia. Informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje. Peça ao professor para acompanhar o supino e o agachamento.</p>`;
 // Dano no chefe: média de (resultado / meta) em cada prova, até 100% por prova
@@ -172,7 +180,7 @@ function testCard() {
   const panel = (titulo, corpo, cls) => panelBase(titulo, topo + chefeHtml(ph, st) + corpo, `${cls || ""} dr dr-${ph.rank}`);
   const titulo = `Dungeon de Rank ${ph.rank}${st.conf ? " · confirmação" : st.early ? " · entrada antecipada" : ""}`;
   const sobre = sobreVitoria(ph, st);
-  const form = (precisa) => `<form data-act="submitTest" data-rascunho="teste">${ph.tests.some(([, , un]) => un === "x") ? notaCarga : ""}${ph.tests.map(([n, v, un], i) => `<div class="field">
+  const form = (precisa) => !vOk(ph) ? reqV(ph) : `${reqV(ph)}<form data-act="submitTest" data-rascunho="teste">${ph.tests.some(([, , un]) => un === "x") ? notaCarga : ""}${ph.tests.map(([n, v, un], i) => `<div class="field">
       <label for="t${i}">${n} (meta: ${unitLabel(v, un)}${precisa ? ` · hoje: ${precisa[i].min ? "≥ " + fmtV(precisa[i].min, un) : "qualquer valor"}` : ""})${un === "x" ? `<br><span class="muted" style="text-transform:none;letter-spacing:0">${metaEmKg(precisa?.[i]?.min || v)}</span>` : ""}</label>
       ${camposProva("t" + i, "t" + i, un)}</div>`).join("")}
       <button class="btn primary block">${st.tentativa === 1 ? "Registrar 1ª entrada" : st.tentativa === 2 ? "Registrar 2ª entrada" : "Enviar resultado"}</button></form>`;
@@ -220,6 +228,7 @@ actions.submitTest = async data => {
   const st = testStatus(), p = progress(), id = S.track.id;
   if (!st || st.nextTry) return toast("A Dungeon de Rank não está aberta agora.");
   const ph = st.ph;
+  if (!vOk(ph)) return toast(`Antes, a proporção do V: ombro ÷ cintura de ${fmt(ph.vMin, 2)}, medida nos últimos ${V_DIAS} dias.`, 5000);
   const lidos = ph.tests.map(([, , un], i) => lerProva(data, "t" + i, un));
   if (lidos.some(x => !x)) return toast("Preencha todas as provas (na academia, a carga e as reps).");
   const vals = lidos.map(x => x.v);
@@ -287,7 +296,7 @@ function medicaoCard() {
   return panel("Medição de Rank", `<p style="margin-top:0">${st.padrao ? `Trilha nova: a primeira missão da <b>${t.nome}</b> é medir o seu rank, como o teste de despertar dos caçadores.`
       : `A <b>${t.nome}</b> ainda está na primeira fase e nunca foi medida. Se você já tem condicionamento, meça o seu rank.`}</p>
     <p class="small">Faça cada prova descansado (3 a 5 min entre elas) e registre o seu máximo. Vale a <b>média de 2 medições em dias diferentes</b> (a 2ª de ${JANELA_2A.de} a ${JANELA_2A.ate} dias depois da 1ª).</p>
-    ${lista}<p class="small muted">Metas de cada rank. O rank medido é o maior em que você bate todas as provas dele e dos ranks de baixo.</p>
+    ${lista}<p class="small muted">Metas de cada rank. O rank medido é o maior em que você bate todas as provas dele e dos ranks de baixo.</p>${vLinhaMedicao(id)}
     <p class="small">${regra}</p>
     ${st.expirou ? `<p class="small warn">A 1ª medição de ${fmtDate(st.expirou)} venceu sem a 2ª. Comece de novo.</p>` : ""}
     <details><summary class="btn block" style="list-style:none">Registrar a 1ª medição</summary><div style="margin-top:12px">${form()}</div></details>

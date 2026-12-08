@@ -139,14 +139,20 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos; o da corrida, uma maratona. Barra fixa só
   entra a partir do rank D. O volume sobe a cada 6 treinos com todas as séries no alvo (série tocada 2× = abaixo
   do alvo, não sobe a carga), com semana leve a cada 4 etapas. Só a meta atual fica visível.
-- **Academia (2.6):** 6 treinos por semana em fila, Empurrar, Puxar e Pernas 2× cada (A: supino, remada curvada,
-  agachamento; B: desenvolvimento, terra, posterior e glúteo), com barra, halteres e máquinas. Fases com os mesmos
-  prazos da calistenia; o número de séries e as reps mudam por fase (nos principais, de 3×10 no D a 6×3 no fim do S), e as fases C a
-  S trocam exercícios por variações mais duras (supino inclinado com barra, agachamento com pausa, supino fechado). As provas são **× o peso do corpo**, pelo
-  máximo estimado: o jogador faz uma série de 3 a 10 reps, até perto da falha com boa forma, e informa carga e reps; o máximo sai pela fórmula de Epley
-  (carga × (1 + reps ÷ 30)) e é dividido pelo peso do dia. Metas (D/C/B/A/S): supino 0,75/0,95/1,15/1,3/1,5;
-  agachamento 1/1,25/1,5/1,75/2; terra 1,25/1,55/1,85/2,15/2,5; desenvolvimento em pé 0,5/0,6/0,72/0,85/1; remada
-  curvada 0,6/0,75/0,9/1,05/1,2. O recorde de uma prova da academia é pelo máximo em kg.
+- **Academia (2.6; foco no V desde a 2.6.2):** 6 treinos por semana em fila, Empurrar, Puxar e Pernas 2× cada, com
+  barra, halteres e máquinas, pensados para o V: deltoide lateral 3× por semana (elevação lateral: 9 séries por
+  semana no D, 12 a 18 do C em diante), dorsal com barra fixa e puxadas nos 2 dias de puxar, supino inclinado
+  abrindo o Empurrar B, fundo do ombro com face pull e crucifixo inverso. Hipertrofia com carga: principais de 6 a
+  10 reps (5 a 8 no S), secundários de 8 a 12, isolados de 12 a 15, e a evolução vem da carga e das séries, não de
+  baixar as reps. O terra é treinado com reps moderadas, mas não é prova. Fases com os prazos da calistenia. As
+  provas: supino, agachamento, desenvolvimento em pé e remada curvada **× o peso do corpo**, pelo máximo estimado
+  (uma série de 3 a 10 reps, até perto da falha com boa forma, com carga e reps informadas; Epley: carga × (1 +
+  reps ÷ 30), dividido pelo peso do dia), e barras fixas seguidas (a mesma prova da calistenia). Metas (D/C/B/A/S):
+  supino 0,75/0,95/1,15/1,3/1,5; agachamento 1/1,2/1,4/1,6/1,75; desenvolvimento 0,5/0,6/0,72/0,85/1; remada
+  0,6/0,75/0,9/1,05/1,2; barras 5/8/12/15/20. **Do rank C em diante**, a Dungeon de Rank e a Medição também pedem a
+  proporção ombro ÷ cintura (ombros das medidas semanais ÷ abdômen do mesmo dia, ou até 3 dias, medida nos últimos
+  14 dias): C 1,30, B 1,35, A 1,45, S 1,55. Sem ela, o formulário da Dungeon de Rank não abre, e a Medição não
+  passa do D. O recorde de uma prova com carga é pelo máximo em kg.
 - **Carga dos exercícios (academia):** cada exercício tem um campo de carga (nos de halter, a de cada halter). A
   sugestão segue a **progressão dupla**: todas as séries no alvo, a próxima sobe o incremento do exercício (5 kg no
   agachamento, no terra e nas máquinas de perna e costas; 2 a 2,5 kg no supino, remada, desenvolvimento e halteres;
@@ -259,12 +265,16 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   longa dos últimos 60 dias pelo GPS (ou da prova "Correr sem parar", ou 2 km para começar), vezes o fator do tipo
   (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25. O sorteio usa a trilha principal (até a
   2.6.1 usava a trilha em foco no dia em que a dungeon abria).
+- **Dificuldade das dungeons (2.6.2):** sorteada quando a dungeon abre e revelada na entrada: Comum 50%, Difícil 35%
+  (+25% de volume na parte de força, no mesmo tempo) e Brutal 15% (+50%). A Red nunca é Comum (Difícil 60%, Brutal
+  40%). A corrida não muda. Difícil e Brutal pagam +25% e +50% de XP e dão +15 e +30 de sorte no baú. O circuito
+  de peso do corpo pede 60% do seu máximo por rodada (era 50%).
 - **Versão academia das dungeons (2.6.1):** com a Academia ativa (principal ou secundária), a entrada pergunta como
-  fazer a parte de força: peso do corpo (em qualquer lugar) ou academia. O modo sorteado e a corrida são os mesmos.
-  Contra o relógio: 3 levantamentos (supino, agachamento, desenvolvimento, remada) a ~60% do máximo estimado, 30
-  reps cada (Red 39, Emergência 26), limite 25 min (Red 28). Circuito: supino com halteres, leg press e puxada na
-  polia a ~80% da carga do treino, mais prancha, 12 reps (Red 14). Resistência: prancha e agachamento livre a ~50%
-  do máximo, 50 reps (Red 65, Emergência 43). Os levantamentos com carga somam na carga levantada dos Contadores.
+  fazer a parte de força: peso do corpo (em qualquer lugar) ou academia. O modo sorteado, a dificuldade e a corrida
+  são os mesmos. Na Comum: contra o relógio, 3 levantamentos (supino, agachamento, desenvolvimento, remada) a ~70%
+  do máximo estimado, 30 reps cada (Red 39, Emergência 26), limite 25 min (Red 28); circuito, supino com halteres,
+  leg press e puxada na polia com a carga do treino, 12 reps (Red 14), mais prancha; resistência, prancha e
+  agachamento livre a ~60% do máximo, 50 reps. Os levantamentos com carga somam na carga levantada dos Contadores.
 - **Proporções do V** (Evolução, js/proporcoes.js): quatro blocos com o valor atual, a faixa e o alvo de
   **ombro ÷ cintura** (alvo 1,618; faixa alvo 1,55–1,70), **cintura ÷ altura** (alvo 0,45; faixa 0,40–0,47; 0,50 é o
   limite de saúde), **cintura ÷ tórax** (alvo 0,72; faixa 0,68–0,76) e **% de gordura** (alvo 12%, faixa 10–13% para
