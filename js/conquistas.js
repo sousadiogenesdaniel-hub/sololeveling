@@ -3,7 +3,8 @@
 import { S } from "./store.js";
 import { today, addDays, fmt, iso } from "./util.js";
 import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart } from "./game.js";
-import { pr, EX_KEY, TEST_KEY, TRACKS } from "./tracks.js";
+import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas } from "./tracks.js";
+import { principalId, reconhecido, RANK_ORDER as RANKS } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
 import { RAR, ORDEM_RAR } from "./premios.js";
 
@@ -48,8 +49,8 @@ export function feitosExercicios() {
     const n = nomeCanonico(nome);
     out.push({ d, nome: n, un, qtd: qtd * ((un === "reps" || un === "s") && /cada (perna|lado)/i.test(n) ? 2 : 1), fonte, ref, series });
   };
-  for (const [d, rec] of Object.entries(S.days)) {
-    const w = rec.workout; if (!w?.done || w.plano?.modo) continue;
+  for (const [d, rec] of Object.entries(S.days)) for (const w of [rec.workout, rec.treino2]) { // missão e segundo treino
+    if (!w?.done || w.plano?.modo) continue;
     (w.plano?.itens || []).forEach((it, e) => { const n = (w.sets?.[e] || []).filter(Boolean).length; add(d, it.nome, it.un, it.alvo * n, "missao", d, n); });
   }
   for (const p of S.provas || []) if (p.key !== "corrida" && CANON[p.key]) add(p.d, CANON[p.key], unProva(p.key), p.v, p.o, p.d + p.o); // teste, avaliacao ou anterior
@@ -99,6 +100,18 @@ export function textoMarco(k, v) {
   if (k === "prancha") return `${fmt(v / 60)} min de prancha e isometria`;
   return `${fmt(v)} ${CONTADORES.find(c => c.id === k).nome.toLowerCase()}`;
 }
+// Famílias de movimento de uma trilha (dos treinos e das provas), para saber de quem é um marco
+const FAM = {};
+export function familiasDe(id) {
+  if (FAM[id]) return FAM[id];
+  const f = new Set(), add = (nome, un) => { if (un === "km") f.add("km"); const c = familia(nome, un); if (c) f.add(c.id); };
+  for (const ph of trackById(id)?.phases || []) {
+    for (const [, exs] of ph.days || []) for (const ex of exs) add(ex[0], ex[5]);
+    for (const [n, , un] of ph.tests) add(n, un);
+  }
+  return (FAM[id] = f);
+}
+// Marco de um exercício que só uma secundária tem: o corpo fica retido nela (2.5)
 export function checarMarcos() {
   const t = totais(), novos = [];
   S.marcos ||= {};
@@ -106,7 +119,7 @@ export function checarMarcos() {
     const key = `${k}:${v}`;
     if (S.marcos[key] || t[k] < v) return;
     S.marcos[key] = today();
-    novos.push({ k, v, texto: textoMarco(k, v), corpo: novoCorpo({ grau: i >= 3 ? "elite" : "soldado", origem: `Marco: ${textoMarco(k, v)}` }) });
+    novos.push({ k, v, texto: textoMarco(k, v), corpo: novoCorpo({ grau: i >= 3 ? "elite" : "soldado", origem: `Marco: ${textoMarco(k, v)}`, reter: trilhaRetem(id => familiasDe(id).has(k)) }) });
   });
   return novos;
 }
@@ -126,7 +139,8 @@ export function contexto() {
   const portoes = Object.values(S.portoes || {}).filter(p => p.status === "vencido");
   return {
     t: totais(), li, nivel: li.level, rankIdx: RANK_ORDER.indexOf(li.rank), streak: S.game.bestStreak || 0,
-    semanas: semanasPerfeitas(), testes: Object.values(S.progress || {}).reduce((n, p) => n + (p.phase || 0), 0),
+    semanas: semanasPerfeitas(), testes: Object.values(S.progress || {}).reduce((n, p) => n + (S.v25 ? p.vitorias || 0 : p.phase || 0), 0), // vitórias em Dungeon de Rank (a Medição não conta)
+    trilhas: Object.fromEntries(Object.entries(S.progress || {}).map(([id, p]) => [id, p.prov ? (id === principalId() ? p.conf ?? 0 : 0) : p.phase || 0])),
     portoes: portoes.length, vermelhos: portoes.filter(p => p.tipo === "vermelho").length,
     sombras: (S.sombras || []).length, comandantes: (S.sombras || []).filter(s => s.cmd).length,
     cavaleiros: (S.sombras || []).filter(s => s.grau === "cavaleiro").length, cmdD: (S.sombras || []).some(s => s.cmd === "D"),
@@ -171,6 +185,16 @@ export const TITULOS = [
   { id: "transcendeu", nome: "Aquele que Transcendeu", rar: "mitico", desc: "Chegar ao nível 100.", prog: c => [c.nivel, 100] },
   { id: "monarca-sombras", nome: "Monarca das Sombras", rar: "mitico", classe: "necromante", desc: "Rank S como Necromante.", cond: c => c.classe === "necromante" && c.rankIdx >= 5 },
 ];
+// Títulos das trilhas (2.5): um por rank confirmado em cada trilha (vencido em Dungeon de Rank ou degrau da principal;
+// o rank provisório da Medição não conta). Aparecem os das trilhas ativas, e os já conquistados.
+const NOME_TRILHA = { calistenia: "Calistênico", corrida: "Corredor", academia: "Atleta de Academia", ciclismo: "Ciclista", natacao: "Nadador", hibrido: "Híbrido" };
+const RAR_RANK = { D: "comum", C: "raro", B: "epico", A: "lendario", S: "mitico" };
+for (const tr of TRACKS.filter(t => t.phases)) for (const r of ["D", "C", "B", "A", "S"]) {
+  const i = RANKS.indexOf(r);
+  TITULOS.push({ id: `trilha-${tr.id}-${r}`, nome: `${NOME_TRILHA[tr.id] || tr.nome} rank ${r}`, rar: RAR_RANK[r], trilha: tr.id,
+    desc: `Rank ${r} confirmado na trilha ${tr.nome}.`, cond: c => (c.trilhas[tr.id] || 0) >= i });
+}
+export const tituloVisivel = (t, tem = S.conquistas || {}) => (!t.classe || t.classe === S.classe || tem[t.id]) && (!t.trilha || ativas().includes(t.trilha) || tem[t.id]);
 export const tituloPorId = id => TITULOS.find(t => t.id === id) || null;
 const cumpre = (t, c) => t.cond ? t.cond(c) : (([a, m]) => a >= m)(t.prog(c));
 export const tituloAtual = () => tituloPorId(S.titulo) || null;
@@ -180,7 +204,7 @@ export function checarConquistas() {
   const c = contexto(), novos = [];
   S.conquistas ||= {};
   for (const t of TITULOS) {
-    if (S.conquistas[t.id] || (t.classe && t.classe !== S.classe) || !cumpre(t, c)) continue;
+    if (S.conquistas[t.id] || (t.classe && t.classe !== S.classe) || (t.trilha && !ativas().includes(t.trilha)) || !cumpre(t, c)) continue;
     S.conquistas[t.id] = today();
     novos.push(t);
   }

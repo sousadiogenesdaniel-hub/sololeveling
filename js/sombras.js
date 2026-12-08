@@ -5,6 +5,7 @@ import { S } from "./store.js";
 import { today, uid, addDays } from "./util.js";
 import { GRAUS, novoCorpo } from "./feitos.js";
 import { weekStart, levelInfo, RANK_ORDER } from "./game.js";
+import { rankJogador } from "./rank.js";
 import { bonus, darItem, arsenalMarechal, equipado } from "./premios.js";
 
 // Todo mundo começa como Humano; a classe é o prêmio do rank D. Só o Necromante está pronto: as outras
@@ -18,7 +19,7 @@ export const CLASSES = [
 ];
 export const classeAtual = () => CLASSES.find(c => c.id === S.classe) || null;
 export const necromante = () => S.classe === "necromante";
-// Já tem rank D (em qualquer trilha) e ainda não escolheu a classe
+// Já tem rank D (na trilha principal) e ainda não escolheu a classe
 export const precisaEscolherClasse = () => !S.classe && levelInfo().rank !== "E";
 
 // ---- graus e comandantes -----------------------------------------------------------------
@@ -80,7 +81,8 @@ export const nomeSombra = s => s.cmd ? s.nome : s.grau === "cavaleiro" ? `Cavale
 export const temComandante = cmd => sombras().some(s => s.cmd === cmd) || corpos().some(c => c.cmd === cmd);
 
 // O chefe da Dungeon de Rank vencido vira corpo de Comandante (o do S é o Marechal).
-// Se o comandante daquele rank já é seu (ex.: venceu o D em outra trilha), vira um Cavaleiro.
+// Se o comandante daquele rank já é seu (ex.: veio com a troca de principal), vira um Cavaleiro.
+// Só a trilha principal chama isto (2.5): numa secundária o chefe cai, mas não deixa corpo.
 export function derrotarChefe(rank) {
   const corpo = temComandante(rank)
     ? novoCorpo({ grau: "cavaleiro", origem: `Chefe do rank ${rank} (de novo)` })
@@ -113,7 +115,7 @@ export function chanceExtracao(c) {
   return Math.min(.95, GRAU[c.grau].chance + bonus().extracao / 100);
 }
 const novaSombra = (cat, c) => {
-  const s = { id: uid(), cat: cat.id, nome: cat.nome, grau: cat.grau, cmd: cat.cmd || null, origem: c.origem, d: today(), xp: 0 };
+  const s = { id: uid(), cat: cat.id, nome: cat.nome, grau: cat.grau, cmd: cat.cmd || null, origem: c.origem, d: today(), xp: 0, rk: c.rk || rankJogador() };
   sombras().push(s);
   return s;
 };

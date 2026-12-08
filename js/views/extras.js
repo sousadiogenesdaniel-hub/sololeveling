@@ -98,6 +98,11 @@ function somaPeriodo(de, ate) {
   for (let d = de; d <= ate; d = addDays(d, 1)) { const x = resumoDia(d); if (!x.ex.length) continue; r.dias++; r.kcal += x.kcal; r.min += x.min; r.km += x.km; r.passos += x.passos; r.xp += x.xp; }
   return r;
 }
+// Segundo treino do dia (2.5): já entra nas faixas; a mesma sessão não deve ser registrada de novo aqui
+function treino2Hoje(t) {
+  const w = S.days[t]?.treino2; if (!w?.done) return "";
+  return `<p class="small ok" style="margin:0 0 6px">Segundo treino da Missão (${esc(w.plano.titulo)}): ~${fmt(w.kcal)} kcal já contam aqui. Não registre essa mesma sessão de novo.</p>`;
+}
 // Barra do dia até as faixas de 250, 500 e 700 kcal (com as calorias que contam: à mão, metade)
 function faixasHoje(t) {
   const k = kcalFaixas(t), real = extrasKcal(t, { campo: false }), max = Math.max(ATIV.at(-1).kcal * 1.15, k), pct = v => Math.min(100, v / max * 100);
@@ -155,7 +160,7 @@ views.extras = () => {
       <button class="btn primary block" data-act="newExtra">+ Registrar atividade</button>
       ${tr ? "" : `<button class="btn block" style="margin-top:8px" data-act="startTrack">📍 Rastrear agora com GPS</button>`}`)}
     ${bonusPanel()}
-    ${panel("Hoje", `${faixasHoje(t)}${hoje.length ? `<ul class="list">${hoje.map(e => item(t, e)).join("")}</ul>` : `<p class="muted small" style="margin-bottom:0">Nenhuma atividade hoje.</p>`}`,
+    ${panel("Hoje", `${faixasHoje(t)}${treino2Hoje(t)}${hoje.length ? `<ul class="list">${hoje.map(e => item(t, e)).join("")}</ul>` : `<p class="muted small" style="margin-bottom:0">Nenhuma atividade hoje.</p>`}`,
       "", hoje.length ? `<span class="num small muted">~${fmt(extrasKcal(t))} kcal</span>` : "")}
     ${diario(t, dias, item)}</div>`;
 };

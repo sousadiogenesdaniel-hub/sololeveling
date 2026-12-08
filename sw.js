@@ -1,15 +1,15 @@
 // Service worker: deixa o app funcionar offline.
 // Estratégia: responde do cache e atualiza em segundo plano. A versão nova chega ao abrir o app ou ao voltar
 // para ele (app.js pede a busca), e a página recarrega uma vez sozinha.
-const CACHE = "sistema-v89";
+const CACHE = "sistema-v90";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/styles.css", "vendor/chart.umd.js", "data/taco.json",
   "icons/icon.svg", "icons/icon-192.png",
   "js/app.js", "js/core.js", "js/util.js", "js/store.js", "js/game.js", "js/tracks.js", "js/ui.js", "js/ocr.js", "js/fx.js", "js/native.js",
-  "js/feitos.js", "js/premios.js", "js/arte-itens.js", "js/ritual.js", "js/abertura.js", "js/proporcoes.js", "js/sombras.js", "js/conquistas.js", "js/portoes.js", "js/recompensas.js", "js/cartao.js",
+  "js/feitos.js", "js/rank.js", "js/principal.js", "js/premios.js", "js/arte-itens.js", "js/ritual.js", "js/abertura.js", "js/proporcoes.js", "js/sombras.js", "js/conquistas.js", "js/portoes.js", "js/recompensas.js", "js/cartao.js",
   "js/views/home.js", "js/views/treino.js", "js/views/comida.js", "js/views/outros.js",
   "js/views/evolucao.js", "js/views/assiduidade.js", "js/views/condicao.js", "js/views/bloqueio.js", "js/views/avaliacao.js", "js/views/extras.js", "js/views/penalidade.js", "js/views/perfil.js",
-  "js/views/recompensas-ui.js", "js/views/exercito.js", "js/views/titulos.js", "js/views/portao.js", "js/views/arsenal.js", "js/views/porque.js", "js/views/dungeons.js", "js/views/contadores.js", "js/views/doenca.js", "js/views/diario.js",
+  "js/views/recompensas-ui.js", "js/views/exercito.js", "js/views/titulos.js", "js/views/portao.js", "js/views/arsenal.js", "js/views/porque.js", "js/views/dungeons.js", "js/views/contadores.js", "js/views/doenca.js", "js/views/diario.js", "js/views/principal-ui.js",
 ];
 
 self.addEventListener("install", e => {

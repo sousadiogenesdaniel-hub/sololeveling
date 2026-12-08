@@ -88,17 +88,38 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   na 1ª semana) e desacelera (cada nível pede 16 XP a mais que o anterior); jogando perfeito, nível ~29 em 2 meses,
   ~77 em 1 ano e 100 em ~20 meses, sem teto. O **rank** mede o que o corpo faz: vem só da Dungeon de Rank. Venceu,
   sobe na hora, em qualquer nível, e a trilha já passa para a fase seguinte. Com várias trilhas, cada uma tem o seu
-  rank e o do jogador é o melhor deles.
+  rank e o do jogador é o da **trilha principal**.
 - **Meta de calorias automática** (opcional, no Perfil): toda semana recalcula gasto − déficit pelo peso de tendência;
   depois de ~5 semanas, também pelo que você comeu e emagreceu de fato. Muda no máximo 100 kcal por semana,
   respeita um piso e, perto da meta, reduz o déficit até virar manutenção.
 - **Comemorações:** subir de nível tem uma animação curta e subir de rank, uma mais longa, com som (desligável no Perfil).
-- **Trocar de trilha** não mexe em XP, nível, rank, Ouro nem sequência; as Dungeons de Rank já vencidas continuam valendo.
-- **Várias trilhas (opcional):** no Perfil, "Iniciar outra trilha" mantém a atual. Com 2+ trilhas, a missão do dia
-  continua uma só e qualquer trilha ativa vale; a Missão sugere a que está há mais tempo sem treino (e evita emendar
-  dois treinos pesados de pernas). XP, nível, Ouro, sequência e penalidade são do jogador; fase, etapa, fila,
-  máximos, Avaliação e rank são de cada trilha. Uma trilha nova abre o **Nivelamento**: a Dungeon de Rank já abre desde
-  a etapa 1 (média de 2 entradas) até o primeiro treino normal dela. Com uma trilha só, nada disso aparece.
+- **Trocar de trilha** não mexe em XP, nível, Ouro nem sequência; as Dungeons de Rank já vencidas continuam valendo
+  (trocar a trilha principal por uma de rank menor tem regra própria, abaixo).
+- **Várias trilhas (opcional, versão 2.5):** no Perfil, "Iniciar outra trilha" mantém a atual. XP, nível, Ouro,
+  sequência e penalidade são do jogador; fase, etapa, fila, máximos, Avaliação e rank são de cada trilha. Com uma
+  trilha só, nada disso aparece.
+  - **Principal e secundárias.** Uma trilha é a **principal** (★): só ela dá o rank do jogador, a escolha da classe
+    (no D), os Comandantes, os corpos de feitos (recordes e marcos) e os itens do Arsenal. As secundárias valem a
+    missão, XP, Ouro e sequência, e têm rank e títulos próprios (ex.: "Corredor rank C"). Dungeon de Rank vencida
+    numa secundária: +250 XP e +150 Ouro, sem comandante. Recorde ou marco de uma prova que só a secundária tem
+    guarda o corpo **retido** (Exército → Corpos retidos) até ela virar a principal.
+  - **Promoção.** Quando uma secundária chega ao rank da principal ou passa dele, o Sistema pergunta se ela vira a
+    principal (dá para recusar e trocar depois no Perfil). Trocar não tira nada: a nova principal recebe o que teria
+    ganho como principal desde o começo (classe no D, comandantes que faltam, corpos retidos).
+  - **Rank medido (provisório)** sobe em degraus: entra 1 rank acima da principal antiga (nunca acima do medido) e,
+    a cada 14 dias, uma **Dungeon de Confirmação** sobe mais 1 (+500 XP e +300 Ouro, e os prêmios daquele rank).
+  - **Trocar para uma trilha de rank menor** (no Perfil) avisa antes e tira o que foi ganho acima do rank dela
+    (comandantes, corpos, itens, Manto/HP; no E, tudo, inclusive a classe: volta a Humano). A principal antiga é
+    encerrada e zerada; para treiná-la de novo, ela recomeça pela Medição de Rank.
+  - **Mínimo semanal da principal:** 4 treinos dela por semana abaixo do C, 2 no C, nenhum do B em diante. Quando
+    os dias de missão que restam na semana são só os que faltam, só a principal vale a missão.
+  - **Medição de Rank:** é a primeira missão de toda trilha nova (substitui o antigo Nivelamento). Tem as provas de
+    todos os ranks da trilha e vale a média de 2 entradas (a 2ª de 2 a 7 dias depois da 1ª); o resultado é um
+    rank provisório. Trilhas antigas que nunca mediram podem fazer a Medição ou pular.
+  - **Segundo treino no dia:** depois da missão (ou no dia de descanso), dá para treinar outra trilha. Não é a
+    missão (sem XP, Ouro nem baú da missão): as calorias entram nas faixas das atividades extras do dia, a fila e
+    a etapa da trilha andam e, se for a principal, conta para o mínimo semanal. Uma sessão por vez, uma por trilha
+    no dia.
 - **Trilhas:** Calistenia e Corrida, cada uma com 5 fases (uma por rank). O S da calistenia exige 100 flexões,
   50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos; o da corrida, uma maratona. Barra fixa só
   entra a partir do rank D. O volume sobe a cada 6 treinos com todas as séries no alvo (série tocada 2× = abaixo
@@ -329,6 +350,7 @@ js/app.js, core.js                        inicialização, rotas e eventos
 js/store.js                               estado e fotos no IndexedDB
 js/game.js                                XP, nível, rank, Ouro, fechamento dos dias, penalidades
 js/tracks.js                              trilhas, fases, exercícios e progressão de carga
+js/rank.js, principal.js                  trilha principal, rank do jogador, promoção, Medição e mínimo semanal
 js/ocr.js                                 leitura dos comprovantes de PIX (Tesseract.js, no aparelho)
 js/views/                                 telas
 data/taco.json                            Tabela TACO (NEPA/UNICAMP)

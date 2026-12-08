@@ -10,6 +10,7 @@ import { necromante, precisaEscolherClasse, classeAtual, sombras, corpos, GRAU, 
   poderTotal, levantar, chanceExtracao, invocar, podeInvocar, invocouNaSemana, invocacaoHoje, statusMarechal, podeInvocarTodos,
   CATALOGO, catBase, RANKS_REG, destinoCorpo, NIVEL, EVOLUI } from "../sombras.js";
 import { checarConquistas } from "../conquistas.js";
+import { trackById } from "../tracks.js";
 import { mostrarTitulos, escolhaDeClasse, listaClasses, mostrarCrescimento } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
 
@@ -124,8 +125,16 @@ actions.fichaSombra = ({ id }) => {
     ${botaoCompartilhar("sombra", { nome: nomeSombra(s), grau: GRAU[s.grau].nome, cor, arte: arteSombra(s, { tam: 200 }) }, "Compartilhar")}`);
 };
 
+// Corpos retidos nas trilhas secundárias (2.5): feitos delas só vão para o Exército se ela virar a principal
+function retidosPanel() {
+  const l = Object.entries(S.retidos || {}).filter(([, cs]) => cs.length);
+  if (!l.length) return "";
+  return panel("Corpos retidos", `<ul class="list small">${l.map(([id, cs]) => `<li><span class="grow">${esc(trackById(id)?.nome || id)}</span><b class="num">${cs.length}</b></li>`).join("")}</ul>
+    <p class="small muted" style="margin-bottom:0">Recordes e marcos de exercícios que só uma trilha secundária tem. Os corpos ficam nela e vêm para o Exército se ela virar a principal.</p>`);
+}
+
 views.exercito = () => `${header()}<div class="stack">
-  ${necromante() ? `${exercitoPanel()}${corposPanel()}${invocacaoPanel()}${comandantesPanel()}${registroPanel()}` : bloqueado()}
+  ${necromante() ? `${exercitoPanel()}${corposPanel()}${retidosPanel()}${invocacaoPanel()}${comandantesPanel()}${registroPanel()}` : bloqueado() + retidosPanel()}
   ${necromante() ? equipamentoPanel() : ""}</div>`;
 
 actions.abrirClasse = () => escolhaDeClasse();

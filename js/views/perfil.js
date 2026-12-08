@@ -8,7 +8,9 @@ import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, pendingDe
 import { janelaStatus } from "./titulos.js";
 import { trilhaFx, missaoAberturaFx } from "../fx.js";
 import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
-import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress, nomeDungeonRank } from "../tracks.js";
+import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress, nomeDungeonRank, confirmacaoStatus } from "../tracks.js";
+import { principalId, rotuloRank, precisaEscolherPrincipal, MINIMO, minimoSemanal } from "../principal.js";
+import "./principal-ui.js"; // ações tornarPrincipal e escolherPrincipal
 
 function profileForm(p = {}, first = false) {
   const f = (name, label, attrs = "", val = p[name]) => `<div class="field"><label for="pf-${name}">${label}</label>
@@ -117,10 +119,10 @@ views.perfil = () => {
     ${panel("Janela de Status", `${janelaStatus()}<div class="grid3" style="margin-top:10px">
       ${stat("Rank", li.rank)}${stat("Nível", li.level)}${stat("XP total", fmt(S.game.xp))}</div>
       ${multi() ? `<div class="tile" style="margin-top:8px"><div class="lbl">Rank por trilha</div>
-        <div class="small">${ativas().map(id => `${trackById(id).icone} ${trackById(id).nome}: <b class="glow">${rankDe(id)}</b>`).join(" · ")}</div></div>` : ""}
+        <div class="small">${ativas().map(id => `${trackById(id).icone} ${trackById(id).nome}${id === principalId() ? " ★" : ""}: <b class="glow">${rotuloRank(id)}</b>`).join(" · ")}</div></div>` : ""}
       ${nr ? `<div class="tile" style="margin-top:8px"><div class="lbl">Para o rank ${nr.rank}</div>
-        <div class="small">○ Vencer a Dungeon de Rank ${nr.rank} (${nomeDungeonRank(nr.rank)})${multi() ? " em qualquer trilha" : ""}</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
-      <p class="small muted">O rank vem da Dungeon de Rank: venceu, sobe na hora, em qualquer nível${multi() ? " (o seu rank é o melhor entre as trilhas)" : ""}. O nível mede a sua constância.
+        <div class="small">○ ${confirmacaoStatus(principalId()) ? `Vencer a Dungeon de Rank ${nr.rank} de confirmação (um degrau a cada 14 dias)` : `Vencer a Dungeon de Rank ${nr.rank} (${nomeDungeonRank(nr.rank)})${multi() ? " na trilha principal" : ""}`}</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
+      <p class="small muted">O rank vem da Dungeon de Rank: venceu, sobe na hora, em qualquer nível${multi() ? " (o seu rank é o da trilha principal ★)" : ""}. O nível mede a sua constância.
       <br>Metabolismo de repouso estimado: ${fmt(tmb())} kcal/dia (peso ${fmt(weightOn(), 1)} kg).</p>`)}
     ${panel("Casa (para o ponto)", `<p>${p.home?.acc ? `Casa cadastrada <span class="ok">✔</span> <span class="small muted num">(precisão ±${p.home.acc} m)</span>`
       : p.home ? `<span class="warn">Recadastre a casa: o cadastro antigo não tinha checagem de precisão do GPS.</span>` : `<span class="warn">Casa ainda não cadastrada.</span>`}</p>
@@ -177,24 +179,28 @@ actions.setHome = async () => {
   } catch (e) { $("#toast")?.remove(); sysMessage("Casa não cadastrada", `<p>${esc(e.message)}</p>`); }
 };
 
-// Trilhas: com uma só, "Trocar" funciona como sempre. "Iniciar outra trilha" mantém a atual e soma a nova.
+// Trilhas (2.5): uma é a principal (★), as outras são secundárias. Para mudar de trilha, inicie a nova como secundária
+// e torne-a principal (promoção, ou troca com perdas se o rank dela for menor).
 function trilhaPanel(t) {
   const outras = TRACKS.filter(x => !x.building && !ativas().includes(x.id));
-  if (!multi()) {
-    return panel("Trilha", `<p>${t ? `${t.icone} <b>${t.nome}</b>` : "Nenhuma trilha escolhida."}</p>
-      <button class="btn ghost block" data-act="changeTrack">${t ? "Trocar de trilha" : "Escolher trilha"}</button>
-      ${t && outras.length ? `<button class="btn block" style="margin-top:8px" data-act="novaTrilha">+ Iniciar outra trilha</button>` : ""}
-      <p class="small muted">Trocar de trilha não mexe em XP, nível, rank, Ouro nem sequência, e o progresso de cada trilha fica guardado. A missão diária continua sendo cobrada enquanto você escolhe a nova.
-      ${t && outras.length ? "<br>Iniciar outra trilha mantém a atual: a cada dia você escolhe qual treinar, e qualquer uma vale a missão." : ""}</p>`);
+  if (!t && !ativas().length) {
+    return panel("Trilha", `<p>Nenhuma trilha escolhida.</p><button class="btn ghost block" data-act="changeTrack">Escolher trilha</button>
+      <p class="small muted">A missão diária continua sendo cobrada enquanto você escolhe.</p>`);
   }
-  return panel("Trilhas", `<ul class="list">${ativas().map(id => {
-      const tr = trackById(id);
-      return `<li><span style="font-size:1.4rem">${tr.icone}</span><span class="grow"><b>${tr.nome}</b> · rank ${rankDe(id)}</span>
-        <button class="btn sm ghost" data-act="encerrarTrilha" data-id="${id}">Encerrar</button></li>`;
+  const pri = principalId(), escolher = precisaEscolherPrincipal(), min = minimoSemanal();
+  return panel(multi() ? "Trilhas" : "Trilha", `${escolher ? `<p class="warn small">Escolha qual trilha é a principal.</p><button class="btn primary block" data-act="escolherPrincipal">Escolher a trilha principal</button>` : ""}
+    <ul class="list">${ativas().map(id => {
+      const tr = trackById(id), eh = id === pri && !escolher;
+      return `<li><span style="font-size:1.4rem">${tr.icone}</span><span class="grow"><b>${tr.nome}</b> · rank ${rotuloRank(id)}<br>
+        <span class="small ${eh ? "glow" : "muted"}">${eh ? "★ Principal" : multi() ? "Secundária" : ""}</span></span>
+        ${eh || !multi() ? "" : `<span class="row" style="gap:6px"><button class="btn sm" data-act="tornarPrincipal" data-id="${id}">Tornar principal</button>
+          <button class="btn sm ghost" data-act="encerrarTrilha" data-id="${id}">Encerrar</button></span>`}</li>`;
     }).join("")}</ul>
-    ${outras.length ? `<button class="btn block" data-act="novaTrilha">+ Iniciar outra trilha</button>` : ""}
-    <p class="small muted">A missão do dia é uma só: qualquer trilha vale, e a Missão sugere a que está há mais tempo sem treino.
-      Encerrar tira a trilha da lista; o progresso e o rank dela ficam guardados e voltam se você a iniciar de novo.</p>`);
+    ${outras.length ? `<button class="btn block" data-act="novaTrilha">+ Iniciar outra trilha${ativas().length ? " (secundária)" : ""}</button>` : ""}
+    <p class="small muted">Só a principal dá o rank do jogador, a classe, os comandantes, os corpos de feitos e os itens. A secundária vale a missão, dá XP, Ouro, sequência, o rank e os títulos dela${multi() ? `; a cada dia você escolhe qual treinar` : ""}.
+      ${multi() ? `<br>Mínimo de treinos da principal por semana: ${MINIMO[0]} abaixo do rank C, ${MINIMO[2]} no C, nenhum do B em diante${min ? ` (nesta semana: ${min.feitos}/${min.min})` : ""}.` : ""}
+      <br>Para mudar de trilha: inicie a nova como secundária. Quando ela alcançar o rank da principal, o Sistema pergunta se você quer trocar, sem perder nada. Tornar principal uma trilha de rank menor faz perder o que foi ganho acima do rank dela, e a principal antiga é encerrada.
+      ${multi() ? "<br>Encerrar uma secundária tira ela da lista; o progresso e o rank dela ficam guardados e voltam se você a iniciar de novo." : ""}</p>`);
 }
 
 actions.changeTrack = async () => {
@@ -205,17 +211,16 @@ actions.changeTrack = async () => {
 actions.novaTrilha = () => {
   const outras = TRACKS.filter(x => !x.building && !ativas().includes(x.id));
   modal(`<div class="ptitle"><h2>Iniciar outra trilha</h2><button class="btn sm ghost" data-close aria-label="Fechar">✕</button></div>
-    <p class="small muted">A trilha atual continua. A cada dia você escolhe qual treinar; qualquer uma vale a missão. XP, nível, Ouro e penalidade continuam os mesmos.</p>
+    <p class="small muted">Ela entra como secundária; a principal continua. A cada dia você escolhe qual treinar, e qualquer uma vale a missão (respeitando o mínimo semanal da principal). A primeira missão dela é a Medição de Rank.</p>
     <ul class="list">${outras.map(x => `<li><span style="font-size:1.6rem">${x.icone}</span>
       <span class="grow"><b>${x.nome}</b><br><span class="small muted">${x.resumo}</span></span>
       <button class="btn sm primary" data-act="iniciarTrilha" data-id="${x.id}">Iniciar</button></li>`).join("")}</ul>`);
 };
 
 actions.iniciarTrilha = async ({ id }) => {
-  const nova = !S.progress[id] || !Object.values(S.days).some(d => d.workout?.done && d.workout.trackId === id);
   const p = progress(id);
   p.inicio ??= today();
-  if (nova && !p.phase) p.nivelamento = true; // nunca treinou nela: pode provar o nível antes de começar
+  if (!p.phase && !p.medicao?.feito) p.medicao = { ...(p.medicao || {}), pendente: true }; // 1ª missão: Medição de Rank
   S.ativas = [...new Set([...ativas(), id])];
   const w = S.days[today()]?.workout;
   if (!w?.in && !w?.done) { S.focoDia = { d: today(), id }; setFoco(id); if (S.days[today()]?.modo) delete S.days[today()].modo; }
@@ -223,18 +228,19 @@ actions.iniciarTrilha = async ({ id }) => {
   const tr = trackById(id), ph = tr.phases[Math.min(p.phase, tr.phases.length - 1)];
   await trilhaFx({ id, nome: tr.nome, icone: tr.icone, fase: ph.nome, rank: ph.rank });
   sysMessage("Trilha iniciada", `<p class="mid glow">${tr.icone} ${tr.nome}</p>
-    <p>Fase <b>${ph.nome}</b>, rumo ao rank ${ph.rank}. Sua outra trilha continua de onde está.</p>
-    ${p.nivelamento ? `<p class="small">Já tem condicionamento nela? Faça o <b>Nivelamento</b> na Missão: a Dungeon de Rank ${ph.rank} pela média de 2 entradas. Passando, pula de fase (e pode nivelar de novo). Vale até o seu primeiro treino normal desta trilha.</p>` : ""}
+    <p>Trilha secundária, na fase <b>${ph.nome}</b>, rumo ao rank ${ph.rank}. A principal continua de onde está.</p>
+    ${p.medicao?.pendente ? `<p class="small">A primeira missão dela é a <b>Medição de Rank</b>: as provas de todos os ranks, pela média de 2 medições. Ela vai direto para o rank medido (provisório); se ficar igual ou acima da principal, o Sistema pergunta se você quer trocar.</p>` : ""}
     <p class="small muted">${w?.in || w?.done ? "O treino de hoje já foi de outra trilha; a nova entra na escolha a partir de amanhã." : "Ela já é a trilha de hoje; dá para trocar na Missão."}</p>`, { onClose: () => go("treino") });
 };
 
 actions.encerrarTrilha = async ({ id }) => {
   const tr = trackById(id);
+  if (id === principalId() && !precisaEscolherPrincipal()) return toast("A principal não se encerra: torne outra trilha a principal antes.", 4500);
   if (!await confirmBox(`Encerrar ${tr.nome}`, "A trilha sai da sua lista. O progresso e o rank dela ficam guardados e voltam se você a iniciar de novo.", "Encerrar")) return;
   S.ativas = ativas().filter(x => x !== id);
   if (S.focoDia?.id === id) delete S.focoDia;
   const w = S.days[today()]?.workout;
-  if (S.track?.id === id && !(w?.in && w.trackId === id)) setFoco(S.ativas[0]);
+  if (S.track?.id === id && !(w?.in && w.trackId === id)) setFoco(principalId() || S.ativas[0]);
   save(); refresh();
 };
 

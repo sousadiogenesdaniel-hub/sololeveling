@@ -5,27 +5,28 @@ import { esc, fmt, fmtDate, addDays, signed } from "../util.js";
 import { header, panel, toast } from "../ui.js";
 import { weekStart } from "../game.js";
 import { RAR, ORDEM_RAR } from "../premios.js";
-import { TITULOS, tituloAtual, contexto, atributos, relatorio, CONTADORES, totais } from "../conquistas.js";
+import { TITULOS, tituloAtual, contexto, atributos, relatorio, CONTADORES, totais, tituloVisivel } from "../conquistas.js";
 import { classeAtual } from "../sombras.js";
 import { botaoCompartilhar } from "../cartao.js";
 
 views.titulos = () => {
   const c = contexto(), tem = S.conquistas || {}, atual = tituloAtual();
-  const porRar = [...ORDEM_RAR].reverse().map(r => [r, TITULOS.filter(t => t.rar === r && (!t.classe || t.classe === S.classe || tem[t.id]))]).filter(([, l]) => l.length);
+  const visiveis = TITULOS.filter(t => tituloVisivel(t, tem));
+  const porRar = [...ORDEM_RAR].reverse().map(r => [r, visiveis.filter(t => t.rar === r)]).filter(([, l]) => l.length);
   const item = t => {
     const ok = !!tem[t.id], cor = RAR[t.rar].cor;
     if (!ok && t.secreto) return `<li><span class="grow"><b class="muted">???</b><br><span class="small muted">Título secreto</span></span></li>`;
     const [a, m] = t.prog ? t.prog(c) : [ok ? 1 : 0, 1];
     return `<li style="display:block"><div class="row between"><span class="grow"><b style="color:${ok ? cor : "var(--muted)"}">${esc(t.nome)}</b>
-        ${t.classe ? `<span class="small muted"> · ${t.classe === "necromante" ? "Necromante" : t.classe}</span>` : ""}</span>
+        ${t.classe ? `<span class="small muted"> · ${t.classe === "necromante" ? "Necromante" : t.classe}</span>` : ""}${t.trilha ? `<span class="small muted"> · trilha</span>` : ""}</span>
         ${ok ? (atual?.id === t.id ? `<span class="chip" style="color:${cor}">Em uso</span>` : `<button class="btn sm" data-act="usarTitulo" data-id="${t.id}">Usar</button>`) : ""}</div>
       <div class="small muted">${esc(t.desc)}${ok ? ` · conquistado em ${fmtDate(tem[t.id])}` : ""}</div>
       ${!ok && t.prog && m > 1 ? `<div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.min(100, a / m * 100)}%"></i></div><div class="small muted num">${fmt(Math.min(a, m), m < 50 ? 0 : 0)} / ${fmt(m)}</div>` : ""}</li>`;
   };
-  const n = TITULOS.filter(t => tem[t.id]).length;
+  const n = visiveis.filter(t => tem[t.id]).length;
   return `${header()}<div class="stack">
     ${panel("Sala dos Títulos", `<p style="margin-top:0">Título em uso: ${atual ? `<b style="color:${RAR[atual.rar].cor}">${esc(atual.nome)}</b>` : "nenhum"}</p>
-      <p class="small muted" style="margin-bottom:0">${n} de ${TITULOS.length} títulos. Os secretos só aparecem quando você conquista. Toque em "Usar" para exibir um título embaixo do seu nome.</p>`)}
+      <p class="small muted" style="margin-bottom:0">${n} de ${visiveis.length} títulos. Os secretos só aparecem quando você conquista. Toque em "Usar" para exibir um título embaixo do seu nome.</p>`)}
     ${porRar.map(([r, l]) => panel(RAR[r].nome, `<ul class="list">${l.map(item).join("")}</ul>`, "", `<span class="raro-chip" style="color:${RAR[r].cor}">${l.filter(t => tem[t.id]).length}/${l.length}</span>`)).join("")}</div>`;
 };
 actions.usarTitulo = ({ id }) => { if (S.conquistas?.[id]) { S.titulo = id; save(); refresh(); toast("Título trocado."); } };
