@@ -4,7 +4,7 @@ import { views, actions, refresh, go } from "../core.js";
 import { S, save, resetAll, replaceState } from "../store.js";
 import { today, addDays, esc, fmt, num, fmtDate, WEEKDAYS, getPreciseFix, $ } from "../util.js";
 import { header, panel, toast, sysMessage, confirmBox, modal, closeModal } from "../ui.js";
-import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
+import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemDia, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
 import { janelaStatus } from "./titulos.js";
 import { trilhaFx, missaoAberturaFx } from "../fx.js";
 import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
@@ -99,7 +99,8 @@ actions.saveProfile = d => {
 function kcalPanel(c, em) {
   const fase = { emagrecer: "Emagrecendo", faixa: "Na faixa da meta: déficit pela metade", manter: "No alvo: manutenção" }[c.fase];
   return panel("Meta de calorias automática", `<p class="mid glow num" style="margin:0">${fmt(S.profile.metaKcal)} kcal/dia</p>
-    <p class="small muted" style="margin-top:2px">${fase} · próxima revisão em ${fmtDate(addDays(em, KCAL_AUTO.intervalo))}</p>
+    <p class="small muted" style="margin-top:2px">${fase} · ${emViagemDia() ? "revisões pausadas no modo viagem: voltam quando você encerrar"
+      : `próxima revisão em ${fmtDate(addDays(em, KCAL_AUTO.intervalo))}`}${c.ate && c.ate < em ? ` · conta feita com os dados até ${fmtDate(c.ate)}, véspera da viagem` : ""}</p>
     <table class="t">
       <tr><td>Peso de tendência</td><td class="num">${fmt(c.peso, 1)} kg</td></tr>
       <tr><td>Gasto pela fórmula</td><td class="num">${fmt(c.formula)} kcal</td></tr>

@@ -90,6 +90,9 @@ export function grant(xp, gold, motivo, date = today()) {
 // Dia em modo viagem (ativado na Missão; o dia em que você volta já é normal). Na viagem a comida não começa com a
 // dieta padrão: o dia começa vazio e você anota o que comer (rancho, restaurante). As medidas são só com a fita.
 export const emViagemDia = (d = today()) => (!!S.viagem && d >= S.viagem.inicio) || (S.viagens || []).some(v => d >= v.inicio && d < v.fim);
+// Início da viagem em que o dia cai (null fora de viagem)
+export const inicioViagem = (d = today()) => S.viagem && d >= S.viagem.inicio ? S.viagem.inicio
+  : (S.viagens || []).find(v => d >= v.inicio && d < v.fim)?.inicio || null;
 const refeicoesVazias = () => S.diet.meals.map(m => ({ ...m, itens: [] }));
 export function mealsOf(date = today()) { return S.days[date]?.meals || (emViagemDia(date) ? refeicoesVazias() : S.diet.meals); }
 export function totals(meals) {
@@ -532,18 +535,22 @@ export function autoKcal(date = today()) {
   else if (goal && peso <= goal.teto) { deficit = Math.round(deficit / 2); fase = "faixa"; }
   const piso = p.kcalPiso ?? KCAL_AUTO.piso;
   const meta = Math.max(piso, Math.round((gasto - deficit) / 10) * 10);
-  return { meta, gasto, formula, real, deficit, piso, peso: Math.round(peso * 10) / 10, fase, base };
+  return { meta, gasto, formula, real, deficit, piso, peso: Math.round(peso * 10) / 10, fase, base, ate: date };
 }
 
 // Aplica o ajuste no máximo uma vez a cada 7 dias e com passo de até 100 kcal. Devolve a mudança, se houve.
+// A primeira conta (ao ligar o automático ou mudar déficit/piso) vale inteira, sem limite de passo.
+// Na viagem, as revisões semanais ficam pausadas (sem balança e com outra comida, ajustaria com dado errado); ligar
+// o automático durante a viagem faz a primeira conta com os dados até a véspera dela.
 export function applyAutoKcal(force = false, date = today()) {
   const p = S.profile;
   if (!p?.kcalAuto) return null;
-  if (emViagemDia(date)) return null; // na viagem fica pausada: sem balança e com outra comida, ajustaria com dado errado
-  if (!force && p.kcalAutoEm && daysBetween(p.kcalAutoEm, date) < KCAL_AUTO.intervalo) return null;
-  const calc = autoKcal(date), antes = p.metaKcal;
+  const primeira = force || !p.kcalAutoEm, viagem = inicioViagem(date);
+  if (!primeira && viagem) return null;
+  if (!primeira && daysBetween(p.kcalAutoEm, date) < KCAL_AUTO.intervalo) return null;
+  const calc = autoKcal(viagem ? addDays(viagem, -1) : date), antes = p.metaKcal;
   let nova = calc.meta;
-  if (!force && antes) nova = antes + Math.max(-KCAL_AUTO.passoMax, Math.min(KCAL_AUTO.passoMax, nova - antes));
+  if (!primeira && antes) nova = antes + Math.max(-KCAL_AUTO.passoMax, Math.min(KCAL_AUTO.passoMax, nova - antes));
   p.kcalAutoEm = date;
   p.kcalAutoCalc = calc;
   if (nova === antes) { save(); return null; }

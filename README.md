@@ -104,7 +104,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   rank e o do jogador é o da **trilha principal**.
 - **Meta de calorias automática** (opcional, no Perfil): toda semana recalcula gasto − déficit pelo peso de tendência;
   depois de ~5 semanas, também pelo que você comeu e emagreceu de fato. Muda no máximo 100 kcal por semana,
-  respeita um piso e, perto da meta, reduz o déficit até virar manutenção.
+  respeita um piso e, perto da meta, reduz o déficit até virar manutenção. A primeira conta (ao ligar) vale inteira.
 - **Comemorações:** subir de nível tem uma animação curta e subir de rank, uma mais longa, com som (desligável no Perfil).
 - **Trocar de trilha** não mexe em XP, nível, Ouro nem sequência; as Dungeons de Rank já vencidas continuam valendo
   (trocar a trilha principal por uma de rank menor tem regra própria, abaixo).
@@ -350,7 +350,8 @@ vale). O dia de estrada é um dia normal: sem treino, é falta (a folga de 100 H
 Na viagem, a **Comida** não começa com a dieta padrão: o dia começa vazio e você anota o que comer (rancho,
 restaurante); o Sistema confere a meta no dia seguinte como sempre (dia sem nada anotado não conta). As **Medidas** são
 só com a fita: o abdômen sozinho vale os +5 XP do dia (sem balança, o peso fica em branco), e as semanais seguem
-normais. A meta automática de calorias fica pausada. Ao voltar (o modo acaba), tudo volta ao normal.
+normais. As revisões da meta automática de calorias ficam pausadas; se você ligar o automático durante a viagem, a
+primeira conta sai na hora, com os dados até a véspera dela. Ao voltar (o modo acaba), tudo volta ao normal.
 
 **Sem aparelhos hoje** (na viagem ou em dia de chuva forte, antes ou durante o treino): troca o que precisa de barra,
 paralela ou banco por exercícios no chão ou com a mochila carregada, que trabalham os mesmos músculos (mergulho →
