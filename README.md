@@ -59,7 +59,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   desmarcar: clique). Fechar todas as séries de um exercício toca um acorde; fechar o treino inteiro, uma fanfarra.
 - **Missão concluída:** ao bater o ponto de saída, antes das comemorações de nível e rank, um selo animado:
   "Missão perfeita" (verde, com faíscas) com todas as séries no alvo, ou "Missão concluída" (âmbar) com séries
-  abaixo do alvo ou sem marcar.
+  abaixo do alvo ou sem marcar (o selo diz se ela contou para a etapa pela regra dos 80%).
 - **A cada 7 treinos seguidos:** +50 Ouro.
 - **Faltou ao treino:** −150 XP, −50 Ouro e **Zona de Penalidade** (o app fica vermelho e a Loja tranca).
 - **Doente de verdade** (febre, dor no corpo), sem treinar: com comprovante, o dia vale como falta (−150 XP, −50 Ouro,
@@ -146,8 +146,9 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
     no dia.
 - **Trilhas:** Calistenia, Corrida e Academia, cada uma com 5 fases (uma por rank). O S da calistenia exige 100 flexões,
   50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos; o da corrida, uma maratona. Barra fixa só
-  entra a partir do rank D. O volume sobe a cada 6 treinos com todas as séries no alvo (série tocada 2× = abaixo
-  do alvo, não sobe a carga), com semana leve a cada 4 etapas. Só a meta atual fica visível.
+  entra a partir do rank D. O volume sobe a cada 6 treinos **no alvo**, com semana leve a cada 4 etapas. Um treino
+  está no alvo com todas as séries feitas e **pelo menos 80% dos exercícios com todas as séries verdes** (série
+  tocada 2× = abaixo do alvo); com 4 exercícios ou menos, isso quer dizer todos. Só a meta atual fica visível.
 - **Academia (2.6; foco no V desde a 2.6.2):** 6 treinos por semana em fila, Empurrar, Puxar e Pernas 2× cada, com
   barra, halteres e máquinas, pensados para o V: deltoide lateral 3× por semana (elevação lateral: 9 séries por
   semana no D, 12 a 18 do C em diante), dorsal com barra fixa e puxadas nos 2 dias de puxar, supino inclinado

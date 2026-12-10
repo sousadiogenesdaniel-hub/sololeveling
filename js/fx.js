@@ -502,7 +502,7 @@ export function missaoFx(w) {
   const s = w.series || {}, especial = !!w.plano?.modo, perfeita = !!w.hit;
   const sub = especial ? `${w.plano.titulo} concluído`
     : perfeita ? `Todas as ${s.total} séries no alvo · a carga sobe`
-    : s.feitas >= s.total ? `${s.baixas} série${s.baixas > 1 ? "s" : ""} abaixo do alvo · a carga se mantém`
+    : s.feitas >= s.total ? `${s.baixas} série${s.baixas > 1 ? "s" : ""} abaixo do alvo · ${w.etapa ? `${w.exAlvo.verdes} de ${w.exAlvo.total} exercícios no alvo: conta para a etapa` : "a carga se mantém"}`
     : `${s.feitas || 0} de ${s.total} séries marcadas`;
   const cor = perfeita ? "var(--ok)" : especial ? "var(--glow)" : "var(--warn)";
   navigator.vibrate?.(perfeita ? [40, 60, 40, 60, 160] : [40, 80, 120]);

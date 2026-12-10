@@ -123,7 +123,8 @@ function trailCard() {
   const pct = ((stage - 1) * SESSIONS_PER_STAGE + (p.week > ph.stages ? 0 : p.sessions)) / (ph.stages * SESSIONS_PER_STAGE) * 100;
   return panel(`Trilha: ${t.nome}`, `
     <div class="row between small"><span>Etapa <b class="glow">${stage}</b> de ${ph.stages}</span>
-      <span class="muted">${p.week > ph.stages ? `Dungeon de Rank ${ph.rank} aberta` : `${p.sessions}/${SESSIONS_PER_STAGE} treinos completos para subir a carga`}</span></div>
+      <span class="muted">${p.week > ph.stages ? `Dungeon de Rank ${ph.rank} aberta` : `${p.sessions}/${SESSIONS_PER_STAGE} treinos no alvo para subir a carga`}</span></div>
+    ${p.week <= ph.stages ? `<p class="small muted" style="margin:4px 0 0">Conta o treino com todas as séries feitas e pelo menos 80% dos exercícios no alvo (todas as séries verdes).</p>` : ""}
     ${p.week < Math.ceil(ph.stages / 2) + 1 ? `<p class="small muted" style="margin:4px 0 0">Entrada antecipada na Dungeon de Rank a partir da etapa ${Math.ceil(ph.stages / 2) + 1}.</p>` : ""}
     ${p.prov ? `<p class="small warn" style="margin:4px 0 0">Rank ${RANK_ORDER[p.phase]} provisório (da Medição de Rank): vira confirmado quando a trilha vencer a Dungeon de Rank ${ph.rank}${p.conf != null ? " ou subir os degraus de confirmação" : ""}.</p>` : ""}
     <div class="bar" style="margin:6px 0 12px"><i style="width:${p.week > ph.stages ? 100 : pct}%"></i></div>
@@ -468,10 +469,10 @@ function feitoCard(w, seg = false) {
     <div class="grid3">
       <div class="tile"><div class="lbl">Duração</div><div class="val num">${w.durMin} min</div></div>
       <div class="tile"><div class="lbl">Gasto</div><div class="val num">~${w.kcal} kcal</div></div>
-      <div class="tile"><div class="lbl">${w.plano.modo ? "Tipo" : "Séries"}</div><div class="val">${w.plano.modo ? MODOS[w.plano.modo].icone : w.hit ? "No alvo" : w.full ? "Abaixo" : "Parcial"}</div></div></div>
+      <div class="tile"><div class="lbl">${w.plano.modo ? "Tipo" : "Séries"}</div><div class="val">${w.plano.modo ? MODOS[w.plano.modo].icone : w.hit ? "No alvo" : w.etapa ? `${w.exAlvo.verdes}/${w.exAlvo.total} no alvo` : w.full ? "Abaixo" : "Parcial"}</div></div></div>
     <p class="small muted">${w.indoor ? "Treino indoor validado pelo clima." : `Ponto: entrada ${fmtTime(w.in.t)} (${fmt(w.in.dist / 1000, 1)} km de casa) · saída ${fmtTime(w.out.t)} (${fmt(w.out.dist / 1000, 1)} km)`}
     ${seg ? "<br>Não é a missão: as calorias entraram nas atividades extras do dia." : ""}
-    ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.full ? "<br>Algumas séries ficaram abaixo do alvo: a carga se mantém e esse treino não conta para a etapa." : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga, e o gasto conta só as marcadas."}</p>`, "good");
+    ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.etapa ? `<br>Algumas séries ficaram abaixo do alvo, mas ${w.exAlvo.verdes} de ${w.exAlvo.total} exercícios ficaram no alvo (80% ou mais): o treino conta para a etapa.` : w.full ? `<br>Séries abaixo do alvo em mais de 20% dos exercícios: a carga se mantém e esse treino não conta para a etapa.` : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga, e o gasto conta só as marcadas."}</p>`, "good");
 }
 
 // Treino em andamento (missão ou segundo treino)

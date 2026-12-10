@@ -1,5 +1,6 @@
 // Trilhas de treino. Cada trilha tem 5 fases, uma por rank (D, C, B, A, S).
-// Cada fase tem N etapas; uma etapa avança a cada 6 treinos com todas as séries no alvo.
+// Cada fase tem N etapas; uma etapa avança a cada 6 treinos com pelo menos 80% dos exercícios no alvo (todas as séries
+// feitas; um exercício está no alvo quando todas as séries dele ficaram verdes).
 // Progressão: o VOLUME (séries × reps) cresce de forma contínua do início ao fim da fase; quando entra
 // uma série nova, as reps se redistribuem (sem salto de volume). A cada 4 etapas há uma semana leve (−30%).
 // No fim da fase, a Dungeon de Rank libera o rank seguinte e revela a próxima meta.
@@ -10,6 +11,7 @@ import { registrarRecorde } from "./feitos.js";
 import { situacao } from "./proporcoes.js";
 
 export const SESSIONS_PER_STAGE = 6;
+export const ETAPA_ALVO = 0.8; // parte dos exercícios no alvo para o treino contar na etapa
 export const DELOAD_EVERY = 4, DELOAD_FACTOR = 0.7;
 
 // exercício: [nome, sériesIni, repsIni, sériesFim, repsFim, unidade, dica]

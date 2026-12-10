@@ -1,7 +1,7 @@
 // Regras do Sistema: XP, nível, rank, Ouro, fechamento dos dias, Zona de Penalidade.
 import { S, day, save } from "./store.js";
 import { today, addDays, weekday, daysBetween, fmt, fmtDate, parseDay } from "./util.js";
-import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, trackById } from "./tracks.js";
+import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById } from "./tracks.js";
 import { RANK_ORDER, rankJogadorIdx, principalId } from "./rank.js";
 export { RANK_ORDER };
 
@@ -388,10 +388,21 @@ function contarSeries(w) {
   w.series = { total: totalSets, feitas: doneSets, baixas: lowSets }; // para a animação de missão concluída
   const especial = !!w.plano?.modo;        // Dia de Avaliação / Dungeon de Rank / Medição: vale a sessão, não a carga
   w.full = !especial && doneSets >= totalSets;  // todas as séries feitas (mesmo abaixo do alvo)
-  w.hit = w.full && lowSets === 0;              // todas no alvo: conta para subir a carga
-  return { especial, lowSets };
+  w.hit = w.full && lowSets === 0;              // todas no alvo: missão perfeita
+  // exercícios no alvo (todas as séries verdes); com todas as séries feitas e 80% dos exercícios no alvo, conta na etapa
+  const itens = w.plano.itens || [];
+  const verdes = itens.filter((it, e) => Array.from({ length: it.series }, (_, i) => w.sets?.[e]?.[i] === true).every(Boolean)).length;
+  w.exAlvo = { verdes, total: itens.length };
+  w.etapa = w.full && itens.length > 0 && verdes >= Math.ceil(itens.length * ETAPA_ALVO - 1e-9);
+  return { especial, lowSets, verdes, n: itens.length };
 }
-// Treino com todas as séries no alvo: soma na etapa da trilha dele
+// Aviso quando sobrou série abaixo do alvo: conta ou não para a etapa
+function avisoAlvo(w, lowSets, verdes, n) {
+  const series = `${lowSets} série${lowSets > 1 ? "s" : ""} abaixo do alvo`;
+  return { motivo: w.etapa ? `${series}, mas ${verdes} de ${n} exercícios no alvo: conta para a etapa`
+    : `${series} e só ${verdes} de ${n} exercícios no alvo (precisa de ${Math.ceil(n * ETAPA_ALVO - 1e-9)}): a carga não sobe neste treino`, xp: 0, gold: 0 };
+}
+// Treino com 80% dos exercícios no alvo: soma na etapa da trilha dele
 function avancarEtapa(trackId, events) {
   const t = trackById(trackId), p = S.progress?.[trackId];
   if (!t?.phases || !p || p.phase >= t.phases.length) return;
@@ -405,11 +416,33 @@ function avancarEtapa(trackId, events) {
     if (p.week === earlyFrom(ph)) events.push({ motivo: `Metade da fase concluída${nome}: entrada antecipada na Dungeon de Rank ${ph.rank} liberada (opcional)`, xp: 0, gold: 0 });
   }
 }
+// 2.6.8: o treino passa a contar na etapa com 80% dos exercícios no alvo (antes, só com todas as séries no alvo). Os
+// treinos da etapa atual de cada trilha que já cumpriam a regra nova e não contaram entram agora, uma vez.
+export function migrarEtapa80() {
+  if (S.etapa80) return false;
+  S.etapa80 = true;
+  const desde = addDays(today(), -60);
+  for (const d of Object.keys(S.days || {}).filter(d => d >= desde).sort()) {
+    for (const k of ["workout", "treino2"]) {
+      const w = S.days[d][k];
+      if (!w?.done || w.plano?.modo || !w.plano?.itens || w.hit || w.etapa !== undefined) continue;
+      const id = w.trackId || S.track?.id, p = S.progress?.[id], t = trackById(id), ph = t?.phases?.[p?.phase];
+      if (!ph || w.plano.stage !== p.week || w.plano.stages !== ph.stages) continue; // só a etapa atual
+      contarSeries(w);
+      if (w.hit || !w.etapa) continue; // perfeito já contou pela regra antiga
+      const ev = [];
+      avancarEtapa(id, ev);
+      grant(0, 0, `Regra dos 80%: o treino de ${fmtDate(d)} (${t.nome}) passou a contar na etapa`);
+      for (const e of ev) grant(0, 0, e.motivo);
+    }
+  }
+  return true;
+}
 export function completeWorkout(date = today()) {
   const d = day(date), w = d.workout, events = [];
   w.done = true;
   advanceQueue(w);
-  const { especial, lowSets } = contarSeries(w);
+  const { especial, lowSets, verdes, n } = contarSeries(w);
   events.push(grant(R.treinoXp, R.treinoOuro, especial ? `Missão diária concluída: ${w.plano.titulo}` : "Missão diária concluída", date));
   if (especial) events.push({ motivo: "O treino da fila fica para amanhã", xp: 0, gold: 0 });
   if (w.full) events.push(grant(R.completoXp, 0, "Todas as séries concluídas", date));
@@ -420,8 +453,8 @@ export function completeWorkout(date = today()) {
   if (g.needsWorkout) { g.needsWorkout = false; events.push({ motivo: "Treino de redenção cumprido", xp: 0, gold: 0 }); }
   const bonus = checkGpsBonus(date); // atividade longa feita antes da missão: o bônus entra agora
   if (bonus) events.push(bonus);
-  if (w.full && !w.hit) events.push({ motivo: `${lowSets} série${lowSets > 1 ? "s" : ""} abaixo do alvo: a carga não sobe neste treino`, xp: 0, gold: 0 });
-  if (w.hit) avancarEtapa(w.trackId || S.track?.id, events);
+  if (w.full && !w.hit) events.push(avisoAlvo(w, lowSets, verdes, n));
+  if (w.etapa) avancarEtapa(w.trackId || S.track?.id, events);
   save();
   return events;
 }
@@ -450,13 +483,13 @@ export function completeTreino2(date = today()) {
   const d = day(date), w = d.treino2, events = [];
   w.done = true;
   advanceQueue(w);
-  const { especial, lowSets } = contarSeries(w);
+  const { especial, lowSets, verdes, n } = contarSeries(w);
   const tr = trackById(w.trackId);
   events.push({ motivo: `Segundo treino concluído${tr ? ` (${tr.nome})` : ""}: ~${w.kcal} kcal nas atividades extras do dia`, xp: 0, gold: 0 });
   if (especial) events.push({ motivo: "Dia especial: o treino da fila desta trilha fica para a próxima", xp: 0, gold: 0 });
   fimDaMedicaoPadrao(w, especial);
-  if (w.full && !w.hit) events.push({ motivo: `${lowSets} série${lowSets > 1 ? "s" : ""} abaixo do alvo: a carga não sobe neste treino`, xp: 0, gold: 0 });
-  if (w.hit) avancarEtapa(w.trackId, events);
+  if (w.full && !w.hit) events.push(avisoAlvo(w, lowSets, verdes, n));
+  if (w.etapa) avancarEtapa(w.trackId, events);
   save();
   return events;
 }
