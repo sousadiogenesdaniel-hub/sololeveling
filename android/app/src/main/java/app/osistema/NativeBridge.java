@@ -87,6 +87,19 @@ final class NativeBridge {
         } catch (Exception e) { return "{}"; }
     }
 
+    /** Lista de datas "aaaa-mm-dd" do sync, separadas por vírgula (só as bem formadas) */
+    static String juntar(org.json.JSONArray a) {
+        if (a == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < a.length() && i < 400; i++) {
+            String s = a.optString(i, "");
+            if (!s.matches("\\d{4}-\\d{2}-\\d{2}")) continue;
+            if (b.length() > 0) b.append(',');
+            b.append(s);
+        }
+        return b.toString();
+    }
+
     /** O app web informa o estado do jogo; o nativo guarda e decide se bloqueia. */
     @JavascriptInterface
     public void sync(String json) {
@@ -95,6 +108,8 @@ final class NativeBridge {
             SharedPreferences.Editor ed = Prefs.sp(a).edit()
                 .putBoolean("penalty", o.optBoolean("penalty", false))
                 .putInt("restDay", o.optInt("restDay", -1))
+                .putString("restDates", juntar(o.optJSONArray("restDates")))
+                .putString("workDates", juntar(o.optJSONArray("workDates")))
                 .putString("obligatedFrom", o.optString("obligatedFrom", ""))
                 .putString("lastDone", o.optString("lastDone", ""))
                 .putString("lastSync", LocalDate.now().toString());

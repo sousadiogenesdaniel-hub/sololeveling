@@ -256,7 +256,48 @@ export function diaDeMedirHoje(t = today()) {
 // ---- obrigação de treino ---------------------------------------------------------------
 // Dia de folga (comprado com 100 HP do Manto): conta como descanso, sem missão e sem penalidade
 export const isFolga = date => (S.folgas || []).includes(date) || (S.diasNomeados || []).includes(date); // folga ou dia de Portão nomeado
-export const isRestDay = date => weekday(date) === (S.profile?.restDay ?? 0) || isFolga(date);
+export const isRestDay = date => { const x = trocaDoDia(date); return (x ? x.para === date : weekday(date) === (S.profile?.restDay ?? 0)) || isFolga(date); };
+
+// ---- troca do descanso de uma semana ----------------------------------------------------------
+// Uma vez por mês (o mês do novo descanso), o descanso de uma semana do jogo vai para outro dia da mesma semana: o
+// novo dia vira descanso e o descanso de sempre (o último dia da semana) vira dia de missão. A semana do jogo não
+// muda, então a dungeon semanal, os bônus e as métricas seguem certos. Só de hoje em diante, para a semana atual ou a
+// próxima. Dá para desfazer até a véspera do novo descanso (aí a troca do mês volta).
+const trocas = () => S.trocasDescanso || [];
+export const trocaDoDia = d => trocas().find(x => x.de === d || x.para === d) || null;
+export const trocaNoMes = mes => trocas().find(x => x.para.slice(0, 7) === mes) || null;
+export const podeDesfazerTroca = (x, t = today()) => t < x.para;
+export function opcoesTroca(t = today()) {
+  if (!S.track) return { motivo: "Escolha uma trilha primeiro: sem trilha não há missão para trocar." };
+  const hojeOcupado = ["workout", "treino2"].some(k => S.days[t]?.[k]?.done || S.days[t]?.[k]?.in);
+  return { semanas: [0, 7].map(n => {
+    const ws = addDays(weekStart(t), n), de = addDays(ws, 6), feita = trocas().find(x => x.de === de) || null;
+    const dias = feita ? [] : [...Array(6)].map((_, i) => addDays(ws, i))
+      .filter(d => d >= t && !isRestDay(d) && !trocaNoMes(d.slice(0, 7)) && !(d === t && hojeOcupado));
+    return { ws, de, dias, feita };
+  }) };
+}
+export function trocarDescanso(para, t = today()) {
+  const s = opcoesTroca(t).semanas?.find(s => s.dias.includes(para));
+  if (!s) return null;
+  const x = { de: s.de, para, em: t };
+  const p = S.portoes?.[s.ws]; // a dungeon semanal escondida nesse dia passa para o dia que virou de missão
+  if (p?.status === "oculto" && p.dia === para) { p.dia = s.de; x.portao = true; }
+  (S.trocasDescanso ||= []).push(x);
+  grant(0, 0, `Descanso trocado: ${fmtDate(para)} no lugar de ${fmtDate(s.de)}`, t);
+  save();
+  return x;
+}
+export function desfazerTroca(de, t = today()) {
+  const i = trocas().findIndex(x => x.de === de), x = trocas()[i];
+  if (!x || !podeDesfazerTroca(x, t)) return false;
+  const p = x.portao && S.portoes?.[weekStart(x.de)];
+  if (p?.status === "oculto" && p.dia === x.de) p.dia = x.para;
+  S.trocasDescanso.splice(i, 1);
+  grant(0, 0, `Troca do descanso desfeita (${fmtDate(x.para)})`, t);
+  save();
+  return true;
+}
 export function isObligated(date) {
   const desde = S.trackSince || S.track?.startDate; // vale mesmo no intervalo entre trocar de trilha e escolher outra
   return !!desde && date >= desde && !isRestDay(date) && !todasConcluidas();

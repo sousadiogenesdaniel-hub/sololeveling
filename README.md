@@ -97,6 +97,12 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   dentro da meta de calorias, +150 (só em semana sem falta). Nada na Zona de Penalidade; até 300 de Ouro de bônus por
   semana. A semana do jogo começa no dia seguinte ao descanso (descanso na sexta → sábado a sexta). O rastreamento
   tem pausa (o tempo parado não conta).
+- **Trocar o descanso de uma semana** (Perfil): o descanso de uma semana do jogo (a atual ou a próxima) vai para outro
+  dia da mesma semana, e o descanso de sempre daquela semana vira dia de missão. **Uma troca por mês** (o mês do novo
+  descanso), só de hoje em diante; dá para desfazer até a véspera do novo descanso. A troca fica guardada por data:
+  a semana do jogo, a dungeon semanal (se ela caía no novo descanso, passa para o dia que virou de missão), os bônus,
+  a Disciplina e o histórico continuam certos. Para mudar de vez, use o campo Dia de descanso (trocas que ainda não
+  começaram caem).
 - **Nível e rank são separados.** O **nível** mede a constância: vem do XP, começa rápido (~1 nível por missão
   na 1ª semana) e desacelera (cada nível pede 16 XP a mais que o anterior); jogando perfeito, nível ~29 em 2 meses,
   ~77 em 1 ano e 100 em ~20 meses, sem teto. O **rank** mede o que o corpo faz: vem só da Dungeon de Rank. Venceu,
@@ -384,7 +390,8 @@ Depois abra `http://localhost:8000`.
 
 Em **Mais → App Android** há o instalador (`download/o-sistema.apk`, menos de 1 MB, fora da Play Store).
 É o mesmo app, com o **bloqueio de WhatsApp, Gmail, redes sociais (Instagram, TikTok, YouTube, Facebook, X) e streaming na Zona de Penalidade** (mesmo sem abrir o app),
-lembrete da missão e dados a salvo de "limpar dados do navegador". Detalhes, permissões e build em
+lembrete da missão e dados a salvo de "limpar dados do navegador". A partir do 2.5, o bloqueio e o lembrete respeitam
+a troca do descanso de uma semana. Detalhes, permissões e build em
 [`android/README.md`](android/README.md).
 
 ## Backup

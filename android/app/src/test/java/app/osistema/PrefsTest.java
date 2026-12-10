@@ -38,4 +38,21 @@ public class PrefsTest {
         assertTrue(Prefs.jsWeekday(d("2026-11-22")) == 0); // domingo
         assertTrue(Prefs.jsWeekday(d("2026-11-20")) == 5); // sexta
     }
+
+    // troca do descanso de uma semana (2.5): descanso na terça 24/11 em vez da sexta 27/11
+    static final java.util.Set<String> TER = java.util.Set.of("2026-11-24"), SEX = java.util.Set.of("2026-11-27");
+    @Test public void descansoTrocado_naoEFalta() {
+        assertFalse(Prefs.missed(d("2026-11-01"), d("2026-11-23"), d("2026-11-23"), SEXTA, d("2026-11-25"), TER, SEX));
+        assertTrue(Prefs.missed(d("2026-11-01"), d("2026-11-23"), d("2026-11-23"), SEXTA, d("2026-11-25")));
+    }
+    @Test public void sextaQueVirouMissao_eFalta() {
+        assertTrue(Prefs.missed(d("2026-11-01"), d("2026-11-26"), d("2026-11-26"), SEXTA, d("2026-11-28"), TER, SEX));
+        assertFalse(Prefs.missed(d("2026-11-01"), d("2026-11-26"), d("2026-11-26"), SEXTA, d("2026-11-28")));
+    }
+    @Test public void isRest_trocas() {
+        assertTrue(Prefs.isRest(d("2026-11-24"), SEXTA, TER, SEX));
+        assertFalse(Prefs.isRest(d("2026-11-27"), SEXTA, TER, SEX));
+        assertTrue(Prefs.isRest(d("2026-11-20"), SEXTA, TER, SEX));
+        assertFalse(Prefs.isRest(d("2026-11-23"), SEXTA, TER, SEX));
+    }
 }

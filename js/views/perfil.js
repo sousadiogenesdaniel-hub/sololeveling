@@ -2,9 +2,9 @@
 import { nativo, saveFile, copyText } from "../native.js";
 import { views, actions, refresh, go } from "../core.js";
 import { S, save, resetAll, replaceState } from "../store.js";
-import { today, addDays, esc, fmt, num, fmtDate, WEEKDAYS, getPreciseFix, $ } from "../util.js";
+import { today, addDays, esc, fmt, num, fmtDate, WEEKDAYS, weekday, getPreciseFix, $ } from "../util.js";
 import { header, panel, toast, sysMessage, confirmBox, modal, closeModal } from "../ui.js";
-import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemDia, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
+import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemDia, opcoesTroca, trocarDescanso, desfazerTroca, podeDesfazerTroca, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
 import { janelaStatus } from "./titulos.js";
 import { trilhaFx, missaoAberturaFx } from "../fx.js";
 import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
@@ -28,7 +28,8 @@ function profileForm(p = {}, first = false) {
       ${f("metaAbdomen", "Meta de abdômen (cm)", 'inputmode="decimal"')}
       ${f("metaKcal", "Meta de calorias por dia", `inputmode="numeric" ${p.kcalAuto ? "readonly" : ""}`)}
       <div class="field"><label for="pf-rest">Dia de descanso</label><select id="pf-rest" name="restDay">
-        ${WEEKDAYS.map((d, i) => `<option value="${i}" ${(p.restDay ?? 0) === i ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+        ${WEEKDAYS.map((d, i) => `<option value="${i}" ${(p.restDay ?? 0) === i ? "selected" : ""}>${d}</option>`).join("")}</select>
+        ${first ? "" : `<span class="small muted">Só por uma semana? Use "Trocar o descanso de uma semana", acima.</span>`}</div>
       ${f("multa", `Multa por falta (R$ por pessoa, mín. ${MULTA_MIN})`, 'inputmode="numeric"', Math.max(MULTA_MIN, p.multa ?? 10))}
       ${first ? "" : f("minDist", "Distância mínima de casa (m, mín. 1000)", 'inputmode="numeric"', Math.max(1000, p.minDist ?? 1000))}
       ${first ? "" : f("minMin", "Tempo mínimo de treino (min, mín. 30)", 'inputmode="numeric"', Math.max(30, p.minMin ?? 30))}
@@ -78,6 +79,8 @@ actions.saveProfile = d => {
   // multa mudou com penalidade pendente: vale para as pendentes, e fica registrado
   const multaAntes = S.profile?.multa ?? 10;
   if (!first && p.multa !== multaAntes && pendingDebts().length) grant(0, 0, `Multa alterada de R$ ${multaAntes} para R$ ${p.multa} com penalidade pendente`);
+  // mudou o descanso fixo: as trocas de semana que ainda não começaram caem (eram sobre o descanso antigo)
+  if (!first && S.profile.restDay !== p.restDay && S.trocasDescanso?.length) S.trocasDescanso = S.trocasDescanso.filter(x => x.para <= today());
   S.profile = p;
   revalidateDebts();
   // ligou o automático ou mudou déficit/piso: aplica na hora, sem limite de passo
@@ -94,6 +97,34 @@ actions.saveProfile = d => {
     toast(multaDigitada < MULTA_MIN ? `Perfil salvo. A multa mínima é R$ ${MULTA_MIN}.` : auto ? `Perfil salvo. Meta de calorias: ${auto.nova} kcal.` : "Perfil salvo.", 4000);
     refresh();
   }
+};
+
+// ---- troca do descanso de uma semana -------------------------------------------------------------
+const diaNome = d => WEEKDAYS[weekday(d)].toLowerCase();
+const noDia = d => `${weekday(d) % 6 ? "na" : "no"} ${diaNome(d)} ${fmtDate(d, { day: "2-digit", month: "2-digit" })}`;
+const mesNome = d => fmtDate(d, { month: "long" });
+function trocaPanel() {
+  const t = today(), op = opcoesTroca(t);
+  const marcadas = (S.trocasDescanso || []).filter(x => x.de >= t).map(x => `<div class="tile" style="margin-bottom:8px">
+    <div>Descanso <b>${noDia(x.para)}</b>; ${noDia(x.de)} é dia de missão.</div>
+    ${podeDesfazerTroca(x, t) ? `<button class="btn sm ghost" style="margin-top:6px" data-act="desfazerTroca" data-de="${x.de}">Desfazer a troca</button>` : ""}</div>`).join("");
+  const semanas = (op.semanas || []).filter(s => !s.feita).map(s => `<div class="lbl" style="margin-top:8px">Semana de ${fmtDate(s.ws, { day: "2-digit", month: "2-digit" })} a ${fmtDate(s.de, { day: "2-digit", month: "2-digit" })}: descansar em vez ${s.de && weekday(s.de) % 6 ? "da" : "do"} ${diaNome(s.de)}</div>
+    ${s.dias.length ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${s.dias.map(d => `<button class="btn sm" data-act="trocarDescanso" data-para="${d}">${WEEKDAYS[weekday(d)].slice(0, 3)} ${fmtDate(d, { day: "2-digit", month: "2-digit" })}</button>`).join("")}</div>`
+      : `<p class="small muted" style="margin:4px 0 0">Nenhum dia livre: ${[...new Set([0, 1, 2, 3, 4, 5].map(i => addDays(s.ws, i)).filter(d => d >= t).map(d => d.slice(0, 7)))].some(m => (S.trocasDescanso || []).some(x => x.para.slice(0, 7) === m)) ? "a troca do mês já foi usada" : "a semana já está no fim"}.</p>`}`).join("");
+  return panel("Trocar o descanso de uma semana", `<p class="small muted" style="margin-top:0">O descanso de uma semana vai para outro dia da mesma semana, e o descanso de sempre daquela semana vira dia de missão. <b>Uma troca por mês</b>, só de hoje em diante; dá para desfazer até a véspera do novo descanso. A semana do jogo, a dungeon semanal, os bônus e as métricas não mudam.</p>
+    ${marcadas}${op.motivo ? `<p class="small warn">${op.motivo}</p>` : semanas}`);
+}
+actions.trocarDescanso = async ({ para }) => {
+  const s = opcoesTroca().semanas?.find(s => s.dias.includes(para));
+  if (!s) { toast("Esse dia não pode mais virar descanso."); return refresh(); }
+  if (!await confirmBox("Trocar o descanso", `Descanso ${noDia(para)}, e ${noDia(s.de)} vira dia de missão. É a troca de ${mesNome(para)} (uma por mês). Dá para desfazer até a véspera.`, "Trocar")) return;
+  if (trocarDescanso(para)) toast(`Descanso trocado: ${noDia(para)}.`, 4000);
+  refresh();
+};
+actions.desfazerTroca = async ({ de }) => {
+  if (!await confirmBox("Desfazer a troca", `O descanso volta para ${noDia(de)}, e a troca do mês fica livre de novo.`, "Desfazer")) return;
+  toast(desfazerTroca(de) ? "Troca desfeita." : "Não dá mais para desfazer: o novo descanso já chegou.", 4000);
+  refresh();
 };
 
 function kcalPanel(c, em) {
@@ -131,6 +162,7 @@ views.perfil = () => {
       <button class="btn block" data-act="setHome">${p.home?.acc ? "Atualizar: estou em casa agora" : "Definir: estou em casa agora"}</button>`)}
     ${trilhaPanel(t)}
     ${p.kcalAuto && p.kcalAutoCalc ? kcalPanel(p.kcalAutoCalc, p.kcalAutoEm) : ""}
+    ${trocaPanel()}
     ${aberturaPanel()}
     ${panel("Dados do jogador", profileForm(p))}
     ${panel("Backup", `<p class="small muted" style="margin-top:0">Seus dados ficam só neste aparelho. Baixe um backup de vez em quando (as fotos não entram no arquivo).</p>

@@ -23,7 +23,9 @@ export function nativeStatus() {
 // achar que foi falta.
 function lastDone() {
   // dia de doença comprovado também não é falta para o bloqueio (a falta dele não leva à Zona de Penalidade)
-  return [...Object.keys(S.days).filter(d => S.days[d].workout?.done), ...(S.folgas || []), ...(S.doencas || []).map(x => x.d)].sort().pop() || "";
+  // o descanso trocado (já chegado) também: o app Android antigo (até 2.4) só conhece o dia de descanso fixo
+  const trocados = (S.trocasDescanso || []).map(x => x.para).filter(d => d <= today());
+  return [...Object.keys(S.days).filter(d => S.days[d].workout?.done), ...(S.folgas || []), ...(S.doencas || []).map(x => x.d), ...trocados].sort().pop() || "";
 }
 
 // Informa ao Android o estado do jogo. Chamado a cada atualização da tela (é barato).
@@ -34,6 +36,8 @@ export function syncNative() {
   const payload = {
     penalty: inPenalty(),
     restDay: S.profile.restDay ?? 0,
+    // troca do descanso de uma semana (app 2.5+): dias que viraram descanso e descansos que viraram dia de missão
+    restDates: (S.trocasDescanso || []).map(x => x.para), workDates: (S.trocasDescanso || []).map(x => x.de),
     obligatedFrom: todasConcluidas() ? "" : (S.trackSince || S.track?.startDate || ""),
     lastDone: lastDone(),
     today: today(),

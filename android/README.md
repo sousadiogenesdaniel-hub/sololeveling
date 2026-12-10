@@ -28,6 +28,8 @@ num WebView preso a esse endereço e adiciona o que o navegador não faz:
   pagar Ouro e XP (15 min, preço dobrando por noite; mesma lista da penalidade; regras em `Toque`, cobertas por `ToqueTest`), vencer o impulso
   ou sair. As cobranças ficam guardadas e o app web as lança no jogo (`toqueCobrancas`/`toqueConfirmar`). Alarmes às
   20h e às 8h; o vigia dorme com a tela apagada.
+- **Troca do descanso** (2.5): o sync manda `restDates` (dias que viraram descanso) e `workDates` (descansos fixos que
+  viraram dia de missão); a falta deduzida e o lembrete usam `Prefs.isRest` (testada em `PrefsTest`).
 - **X** (2.4): o X (antigo Twitter) e o X Lite entram na lista fixa, na Zona de Penalidade e no toque de recolher.
 - **Escrever em vez de abrir** (2.3): a tela do toque de recolher abre o Diário do app web (rota `diario`), com PIN.
 - **Meu porquê** (2.0): o app web manda no sync (`frases`) as mensagens curtas (até 90 caracteres) que o jogador

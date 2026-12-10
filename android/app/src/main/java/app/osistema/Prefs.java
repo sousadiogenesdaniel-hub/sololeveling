@@ -59,24 +59,51 @@ final class Prefs {
         try { return s == null || s.isEmpty() ? null : LocalDate.parse(s); } catch (Exception e) { return null; }
     }
 
+    /** Datas guardadas como "2026-12-15,2026-12-22" */
+    static Set<String> datas(String s) {
+        return s == null || s.isEmpty() ? Collections.emptySet() : new HashSet<>(Arrays.asList(s.split(",")));
+    }
+
+    /**
+     * Dia de descanso? O descanso fixo da semana, com a troca de uma semana (2.5): `restDates` são os dias que
+     * viraram descanso e `workDates`, os descansos fixos que viraram dia de missão.
+     */
+    static boolean isRest(LocalDate d, int rest, Set<String> restDates, Set<String> workDates) {
+        String k = d.toString();
+        if (restDates.contains(k)) return true;
+        if (workDates.contains(k)) return false;
+        return jsWeekday(d) == rest;
+    }
+
+    static boolean isRest(Context c, LocalDate d) {
+        SharedPreferences p = sp(c);
+        return isRest(d, p.getInt("restDay", -1), datas(p.getString("restDates", "")), datas(p.getString("workDates", "")));
+    }
+
     /** Houve algum dia cobrado, depois da última vez que o app web conferiu, sem missão concluída? */
     static boolean inferredMiss(Context c) {
         SharedPreferences p = sp(c);
         return missed(parse(p.getString("obligatedFrom", null)), parse(p.getString("lastSync", null)),
-            parse(p.getString("lastDone", null)), p.getInt("restDay", -1), LocalDate.now());
+            parse(p.getString("lastDone", null)), p.getInt("restDay", -1), LocalDate.now(),
+            datas(p.getString("restDates", "")), datas(p.getString("workDates", "")));
+    }
+
+    static boolean missed(LocalDate from, LocalDate sync, LocalDate done, int rest, LocalDate today) {
+        return missed(from, sync, done, rest, today, Collections.emptySet(), Collections.emptySet());
     }
 
     /**
      * Regra pura (testada em PrefsTest): entre a última conferência do app web (sync) e ontem, houve algum
-     * dia cobrado (a partir de `from`, fora do dia de descanso) depois do último treino concluído (`done`)?
+     * dia cobrado (a partir de `from`, fora do descanso) depois do último treino concluído (`done`)?
      */
-    static boolean missed(LocalDate from, LocalDate sync, LocalDate done, int rest, LocalDate today) {
+    static boolean missed(LocalDate from, LocalDate sync, LocalDate done, int rest, LocalDate today,
+                          Set<String> restDates, Set<String> workDates) {
         if (from == null || sync == null) return false;
         LocalDate start = sync;
         if (from.isAfter(start)) start = from;
         if (done != null && !done.isBefore(start)) start = done.plusDays(1);
         for (LocalDate d = start; d.isBefore(today); d = d.plusDays(1)) {
-            if (jsWeekday(d) != rest) return true;
+            if (!isRest(d, rest, restDates, workDates)) return true;
         }
         return false;
     }
@@ -121,7 +148,7 @@ final class Prefs {
         SharedPreferences p = sp(c);
         LocalDate from = parse(p.getString("obligatedFrom", null)), today = LocalDate.now();
         if (from == null || today.isBefore(from)) return false;
-        if (jsWeekday(today) == p.getInt("restDay", -1)) return false;
+        if (isRest(c, today)) return false;
         return !today.toString().equals(p.getString("lastDone", ""));
     }
 

@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "2.4",
-  "sha256": "58c794f5091b29c6dd5df62ac8f2f5480872c15b3077aaf79729c69f4def0e48",
-  "novidades": "O X (antigo Twitter) e o X Lite agora são bloqueados na Zona de Penalidade e no toque de recolher."
+  "versionCode": 16,
+  "versionName": "2.5",
+  "sha256": "1f5fe9f11d1607d8dc7455949d6308ee3bb2cef08232e01b18ab00ebb869d8b3",
+  "novidades": "Troca do descanso de uma semana: o bloqueio e o lembrete respeitam o novo dia de descanso e o dia que virou de missão."
 }

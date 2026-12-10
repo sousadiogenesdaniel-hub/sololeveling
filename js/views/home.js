@@ -2,9 +2,9 @@
 import { nativeStatus, atualizacao } from "../native.js";
 import { views, actions, refresh } from "../core.js";
 import { S } from "../store.js";
-import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate } from "../util.js";
+import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate, fmtShort } from "../util.js";
 import { header, panel } from "../ui.js";
-import { mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, diaMedidas, ultimaSemanal, semanalDaXp, diaDeMedirHoje } from "../game.js";
+import { trocaDoDia, mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, diaMedidas, ultimaSemanal, semanalDaXp, diaDeMedirHoje } from "../game.js";
 import { workoutFor, currentTrack, dungeonRankAberta } from "../tracks.js";
 import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
@@ -75,7 +75,7 @@ function questCard() {
   if (w?.done) return panel("Missão diária", `<p class="mid ok">✔ Concluída</p>
     <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin} min · ~${w.kcal} kcal</p>`, "good");
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
-    <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.</p>`);
+    <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>`);
   const plan = w?.in ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Dungeon de Rank", modo: true } : workoutFor(t);
   const estado = w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
   const aviso = isObligated(t)
@@ -85,6 +85,7 @@ function questCard() {
     <p class="mid">${esc(plan.titulo)}</p>
     <p class="muted small">${currentTrack().nome} · ${plan.modo ? "dia especial" : `etapa ${plan.stage}/${plan.stages} · ${plan.itens.length} exercícios`} · +${R.treinoXp} XP · +${R.treinoOuro} Ouro</p>
     <p class="small ${isObligated(t) ? "warn" : "muted"}">${aviso}</p>
+    ${trocaDoDia(t)?.de === t ? `<p class="small muted">O descanso desta semana foi trocado para ${fmtShort(trocaDoDia(t).para)}: hoje é dia de missão.</p>` : ""}
     <a class="btn primary block" href="#/treino">${w?.in ? "Continuar treino" : "Ir para a missão"}</a>`, "", estado);
 }
 
