@@ -5,7 +5,8 @@ missões diárias, XP, níveis, ranks (E a S), Ouro e Zona de Penalidade.
 
 É um PWA: um site que se instala na tela inicial do celular e funciona offline. A versão nova chega ao abrir o
 jogo ou ao voltar para ele (de 10 em 10 minutos, no máximo), e a página recarrega uma vez sozinha; se você estiver
-com uma janela aberta ou digitando, ela espera o app ir para o fundo.
+com uma janela aberta ou digitando, ela espera o app ir para o fundo (ou voltar dele, no app Android). Em **Mais**,
+no fim da lista, aparece a versão do jogo em uso (ex.: v101) e o botão **Procurar atualização**, que busca na hora.
 Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedDB).
 
 ## O que tem

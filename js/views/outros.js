@@ -9,6 +9,7 @@ import { grant, R, inPenalty, daysToShop, pendingDebts, monthDebt, BONUS, campoX
 
 // ---- Mais -----------------------------------------------------------------------
 views.mais = () => {
+  mostrarVersao();
   const item = (rota, ic, nome, desc, extra = "") => `<li><span style="font-size:1.4rem">${ic}</span>
     <a class="grow" href="#/${rota}" style="text-decoration:none;color:inherit"><b>${nome}</b><br><span class="small muted">${desc}</span></a>${extra}<span class="muted">›</span></li>`;
   const pend = pendingDebts().length;
@@ -32,7 +33,26 @@ views.mais = () => {
     ${item("historico", "📜", "Registro do Sistema", "Histórico de XP e Ouro")}
     ${item("bloqueio", "🔒", nativo ? "Bloqueio de apps" : "App Android", nativo ? "Zona de Penalidade e toque de recolher (20h às 8h)" : "Bloqueio de apps na Zona de Penalidade e lembretes")}
     ${item("perfil", "👤", "Perfil e ajustes", "Status, metas, casa, trilha e backup")}
-  </ul>`)}</div>`;
+  </ul>
+  <div class="row between small muted" style="margin-top:10px"><span>Versão do jogo: <b id="versao-jogo">…</b></span>
+    <button class="btn sm ghost" data-act="buscarAtualizacao">Procurar atualização</button></div>`)}</div>`;
+};
+// A versão em uso é a do cache do service worker ("sistema-v100" → v100)
+const mostrarVersao = () => setTimeout(async () => {
+  const el = document.getElementById("versao-jogo"); if (!el) return;
+  try { const k = (await caches.keys()).find(x => x.startsWith("sistema-")); el.textContent = k ? k.replace("sistema-", "") : "sem cache"; }
+  catch { el.textContent = "?"; }
+}, 0);
+actions.buscarAtualizacao = async () => {
+  const r = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
+  if (!r) return toast("Este navegador não tem atualização automática: recarregue a página.");
+  toast("Procurando atualização…");
+  try { await r.update(); } catch { return toast("Sem internet agora. Tente de novo mais tarde."); }
+  const nova = r.installing || r.waiting;
+  if (!nova) return toast("Você já está na versão mais recente.");
+  toast("Versão nova encontrada: o app vai recarregar.", 6000);
+  nova.addEventListener("statechange", () => { if (nova.state === "activated") location.reload(); });
+  if (nova.state === "activated") location.reload();
 };
 
 views.historico = () => {

@@ -167,7 +167,7 @@ document.addEventListener("click", e => {
 // Versão nova do jogo: o navegador só procura sozinho quando a página abre do zero, e o app Android fica dias
 // aberto em segundo plano sem recarregar. Então, ao voltar para o app, procura (no máximo a cada 10 min).
 // Nunca na volta do seletor de arquivos (recarregar ali perderia o arquivo escolhido).
-let ultimaBusca = 0;
+let ultimaBusca = 0, recarregarAoVoltar = false;
 function procurarAtualizacao() {
   if (Date.now() - arquivoEm < 2 * 60000 || Date.now() - ultimaBusca < 10 * 60000) return;
   ultimaBusca = Date.now();
@@ -194,6 +194,7 @@ async function boot() {
     // voltou do seletor de arquivos: NÃO redesenhar, senão o campo que está recebendo o arquivo é trocado
     // e o arquivo escolhido se perde (backup, foto, comprovante PIX)
     if (escolhendoArquivo) { escolhendoArquivo = false; return; }
+    if (recarregarAoVoltar) return location.reload(); // versão nova chegou enquanto você estava no meio de algo
     procurarAtualizacao();
     aoAbrir(true, voltouAgora());
   };
@@ -209,6 +210,7 @@ async function boot() {
       if (!eraAtualizacao || recarregou) return;
       recarregou = true;
       if (!ocupado()) return location.reload();
+      recarregarAoVoltar = true; // o app Android nem sempre avisa que foi para o fundo: recarrega também na volta
       document.addEventListener("visibilitychange", () => { if (document.hidden) location.reload(); });
     });
     navigator.serviceWorker.register("sw.js").catch(() => {});
