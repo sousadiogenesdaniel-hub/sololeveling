@@ -1,8 +1,8 @@
 // Contadores da vida inteira, marcos, títulos (conquistas) com raridade, atributos da Janela de Status e o
 // relatório semanal do Sistema.
 import { S } from "./store.js";
-import { today, addDays, fmt, iso } from "./util.js";
-import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart } from "./game.js";
+import { today, addDays, daysBetween, fmt, iso } from "./util.js";
+import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart, V_ANDA } from "./game.js";
 import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas } from "./tracks.js";
 import { principalId, reconhecido, RANK_ORDER as RANKS } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
@@ -237,23 +237,28 @@ export function atributos() {
   const fasesG = trackById("academia")?.phases || [], provasS = fasesG.at(-1)?.tests || [];
   const gym = media(provasS.map(([n, m], i) => { const b = .6 * fasesG[0].tests[i][1]; return Math.max(0, Math.min(1, ((pr(TEST_KEY[n]) || 0) - b) / (m - b))); }));
   const forca = Math.max(cal, gym);
-  const kmGps = Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && e.gps.tipo !== "bike").map(e => e.gps.km || 0));
+  // só corrida (a maratona é corrida): caminhada e trilha não contam, nem uma "corrida" em ritmo de caminhada (até 5 km/h)
+  const ehCorrida = e => e.gps?.tipo === "corrida" && !(e.dados?.tempo > 0 && (e.gps.km || 0) * 1000 / e.dados.tempo <= V_ANDA);
+  const kmGps = Object.values(S.days).flatMap(r => (r.extras || []).filter(ehCorrida).map(e => e.gps.km || 0));
   const kmMax = Math.max(pr("corrida") || 0, ...kmGps, 0);
   const p0 = S.profile?.pesoInicial, meta = weightGoal()?.alvo, pa = weightOn(t);
   const vit = p0 && meta && p0 !== meta ? (p0 - pa) / (p0 - meta) : 0;
   const ult = n => [...Array(n)].map((_, i) => addDays(t, -i - 1));
   const per = ult(30).filter(d => S.days[d]?.peso || S.days[d]?.abdomen).length / 30; // na viagem não tem balança: a fita conta
   const metaK = S.profile?.metaKcal;
-  const intel = metaK ? ult(30).filter(d => { const k = totalDieta(S.days[d]?.meals || mealsOf(d)).kcal; return k > 0 && k <= metaK + cotaKcal(d); }).length / 30 : 0;
-  const obrig = ult(60).filter(d => isObligated(d));
+  // dieta: últimos 60 dias (ou desde o começo do jogo), cada dia com a meta que valia nele
+  const nInt = Math.max(1, Math.min(60, S.profile?.criado ? daysBetween(S.profile.criado, t) : 60));
+  const intel = metaK ? ult(nInt).filter(d => { const k = totalDieta(S.days[d]?.meals || mealsOf(d)).kcal;
+    return k > 0 && k <= (S.days[d]?.dietaMeta ?? metaK) + cotaKcal(d); }).length / nInt : 0;
+  const obrig = ult(90).filter(d => isObligated(d));
   const dis = obrig.length ? obrig.filter(d => S.days[d]?.workout?.done).length / obrig.length : 0;
   return [
     { id: "FOR", nome: "Força", v: escala(forca), como: "Seus máximos de calistenia ou de academia (vale o maior) comparados às metas do rank S." },
-    { id: "AGI", nome: "Agilidade", v: escala(kmMax / 42), como: `Maior distância corrida sem parar (${fmt(kmMax, 1)} km) rumo à maratona.` },
+    { id: "AGI", nome: "Agilidade", v: escala(kmMax / 42), como: `Maior distância corrida sem parar (${fmt(kmMax, 1)} km) rumo à maratona. Só corrida: caminhada e trilha não contam.` },
+    { id: "INT", nome: "Inteligência", v: escala(intel), como: `Dias dentro da meta de calorias nos últimos ${nInt < 60 ? `${nInt} (desde o começo; a conta vai até 60)` : 60}, cada um com a meta que valia nele.` },
     { id: "VIT", nome: "Vitalidade", v: escala(vit), como: meta ? "Quanto do caminho até o seu peso-meta você já percorreu." : "Defina um peso-meta no Perfil." },
     { id: "PER", nome: "Percepção", v: escala(per), como: "Dias com peso registrado nos últimos 30." },
-    { id: "INT", nome: "Inteligência", v: escala(intel), como: "Dias dentro da meta de calorias nos últimos 30." },
-    { id: "DIS", nome: "Disciplina", v: escala(dis), como: "Missões cumpridas nos dias cobrados dos últimos 60." },
+    { id: "DIS", nome: "Disciplina", v: escala(dis), como: "Missões cumpridas nos dias cobrados dos últimos 90." },
   ];
 }
 

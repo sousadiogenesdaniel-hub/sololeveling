@@ -200,9 +200,11 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Recordes e marcos:** superar o melhor histórico numa prova (Avaliação ou Dungeon de Rank) mostra "Novo recorde!".
   Contadores da vida inteira (flexões, agachamentos, abdominais, barras, mergulhos, remadas, prancha, km) têm marcos
   (100, 500, 1.000…). **Relatório semanal** ao abrir o app no começo da semana do jogo, comparando com a anterior.
-- **Janela de Status:** atributos de 10 a 100 tirados dos dados reais: Força (máximos × metas do rank S), Agilidade
-  (maior distância corrida sem parar × maratona), Vitalidade (caminho até o peso-meta), Percepção (dias com peso
-  registrado), Inteligência (dias na meta de calorias) e Disciplina (missões nos dias cobrados).
+- **Janela de Status:** atributos de 10 a 100 tirados dos dados reais, nesta ordem: Força (máximos × metas do rank S),
+  Agilidade (maior distância corrida sem parar × maratona; só corrida pelo GPS ou a prova de corrida: caminhada,
+  trilha e "corrida" em ritmo de caminhada, até 5 km/h, não contam), Inteligência (dias na meta de calorias nos últimos
+  60, ou desde o começo, cada dia com a meta que valia nele), Vitalidade (caminho até o peso-meta), Percepção (dias com
+  peso registrado nos últimos 30) e Disciplina (missões nos dias cobrados dos últimos 90).
 - **Títulos** com raridade (Comum, Raro, Épico, Lendário, Mítico), alguns secretos, na Sala dos Títulos. O título
   escolhido aparece embaixo do nome; um título novo mais raro entra sozinho.
 - **Classe e Exército das Sombras:** todo mundo começa como Humano; vencer o chefe do rank D libera a mudança de

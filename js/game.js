@@ -200,7 +200,7 @@ export function kcalForca(date, itens = [], feitos = [], minutos = 0) {
 // Caminhada, corrida e trilha com distância: equações do ACSM pela velocidade média (m/min). Na corrida, média abaixo
 // de 8 km/h é corrida com caminhada no meio: o tempo se divide entre correr a 8 km/h e caminhar a 5 km/h (o que dá a
 // mesma média), e cada parte paga o seu custo (correr custa o dobro de caminhar a mesma distância).
-const V_CORRE = 134, V_ANDA = 83;
+export const V_CORRE = 134, V_ANDA = 83;
 export function metPercurso(tipo, v, grade = 0) {
   const corre = u => 0.2 * u + 0.9 * u * grade, anda = u => 0.1 * u + 1.8 * u * grade;
   let vo2, correndo;
