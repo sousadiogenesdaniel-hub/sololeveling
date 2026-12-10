@@ -1,7 +1,7 @@
 // Service worker: deixa o app funcionar offline.
 // Estratégia: responde do cache e atualiza em segundo plano. A versão nova chega ao abrir o app ou ao voltar
 // para ele (app.js pede a busca), e a página recarrega uma vez sozinha.
-const CACHE = "sistema-v99";
+const CACHE = "sistema-v100";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/styles.css", "vendor/chart.umd.js", "data/taco.json",
   "icons/icon.svg", "icons/icon-192.png",

@@ -293,14 +293,18 @@ function medicaoCard() {
     return panel("Medição de Rank · 2ª medição", `<p style="margin-top:0">A 1ª foi em ${fmtDate(st.t1.d)} (por ela, rank <b>${r1}</b>). Vale até ${fmtDate(st.ate)}. O rank sai da <b>média das duas</b>, prova a prova.</p>
       ${lista}<p class="small">${regra}</p>${form()}`, "good", `<span class="chip">📏</span>`);
   }
-  return panel("Medição de Rank", `<p style="margin-top:0">${st.padrao ? `Trilha nova: a primeira missão da <b>${t.nome}</b> é medir o seu rank, como o teste de despertar dos caçadores.`
-      : `A <b>${t.nome}</b> ainda está na primeira fase e nunca foi medida. Se você já tem condicionamento, meça o seu rank.`}</p>
-    <p class="small">Faça cada prova descansado (3 a 5 min entre elas) e registre o seu máximo. Vale a <b>média de 2 medições em dias diferentes</b> (a 2ª de ${JANELA_2A.de} a ${JANELA_2A.ate} dias depois da 1ª).</p>
+  const como = `<p class="small">Faça cada prova descansado (3 a 5 min entre elas) e registre o seu máximo. Vale a <b>média de 2 medições em dias diferentes</b> (a 2ª de ${JANELA_2A.de} a ${JANELA_2A.ate} dias depois da 1ª).</p>
     ${lista}<p class="small muted">Metas de cada rank. O rank medido é o maior em que você bate todas as provas dele e dos ranks de baixo.</p>${vLinhaMedicao(id)}
-    <p class="small">${regra}</p>
-    ${st.expirou ? `<p class="small warn">A 1ª medição de ${fmtDate(st.expirou)} venceu sem a 2ª. Comece de novo.</p>` : ""}
+    <p class="small">${regra}</p>`;
+  const venceu = st.expirou ? `A 1ª medição, de ${fmtDate(st.expirou)}, venceu: a 2ª não veio até ${fmtDate(addDays(st.expirou, JANELA_2A.ate))}.` : "";
+  if (st.padrao) return panel("Medição de Rank", `<p style="margin-top:0">Trilha nova: a primeira missão da <b>${t.nome}</b> é medir o seu rank, como o teste de despertar dos caçadores.</p>
+    ${como}${venceu ? `<p class="small warn">${venceu} Comece de novo.</p>` : ""}
     <details><summary class="btn block" style="list-style:none">Registrar a 1ª medição</summary><div style="margin-top:12px">${form()}</div></details>
-    ${st.padrao ? `<button class="btn ghost sm block" style="margin-top:8px" data-act="pularMedicao">Começar do rank E sem medir</button>` : ""}`, st.padrao ? "good" : "", `<span class="chip">📏</span>`);
+    <button class="btn ghost sm block" style="margin-top:8px" data-act="pularMedicao">Começar do rank E sem medir</button>`, "good", `<span class="chip">📏</span>`);
+  // opcional (trilha na 1ª fase que nunca mediu): compacta, com tudo dentro do "Ver as provas"
+  return panel("Medição de Rank (opcional)", `<p style="margin-top:0">${venceu ? `${venceu} ` : `A <b>${t.nome}</b> ainda está na primeira fase e nunca foi medida. `}Se você acha que já está acima do rank E nela, dá para medir e pular etapas. Se não, é só seguir os treinos: o rank sobe pelas Dungeons de Rank.</p>
+    <details><summary class="btn block" style="list-style:none">Ver as provas e medir</summary><div style="margin-top:12px">${como}${form()}</div></details>
+    <button class="btn ghost sm block" style="margin-top:8px" data-act="pularMedicao" data-opcional="1">Não vou medir: esconder</button>`, "", `<span class="chip">📏</span>`);
 }
 
 actions.submitMedicao = async data => {
@@ -335,9 +339,11 @@ actions.submitMedicao = async data => {
   else if (res.subiu && podePromover(id)) await perguntarPromocao(id);
 };
 
-actions.pularMedicao = async () => {
+actions.pularMedicao = async ({ opcional }) => {
   const id = S.track.id;
-  if (!await confirmBox("Começar sem medir", `A ${nomeTrilha(id)} começa do rank E, na primeira fase. Enquanto ela estiver na primeira fase, dá para medir depois.`, "Começar do E")) return;
+  if (!await (opcional
+    ? confirmBox("Não medir", `A Medição de Rank da ${nomeTrilha(id)} some de vez e ela segue o caminho normal: o rank sobe pelas Dungeons de Rank.`, "Não medir")
+    : confirmBox("Começar sem medir", `A ${nomeTrilha(id)} começa do rank E, na primeira fase, e a Medição de Rank fecha: o rank sobe pelas Dungeons de Rank.`, "Começar do E"))) return;
   pularMedicao(id);
   const d = day(); if (d.modo === "medicao") delete d.modo;
   save(); refresh();
