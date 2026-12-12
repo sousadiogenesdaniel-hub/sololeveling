@@ -119,6 +119,8 @@ final class NativeBridge {
             if (o.has("xp")) ed.putInt("saldoXp", o.optInt("xp", 0));
             // Meu porquê (2.0): frases curtas para as telas de bloqueio
             if (o.has("frases")) ed.putString("frases", o.optJSONObject("frases") != null ? o.optJSONObject("frases").toString() : "{}");
+            // Passe de viagem (2.6): o Toque confere se cada passe novo chegou com 2 h de antecedência
+            if (o.has("passes")) Toque.receberPasses(a, o.optJSONArray("passes"));
             // "blocked" é ignorado de propósito: a lista é fixa e a página não consegue tirar apps dela
             ed.remove("blocked").apply();
             Scheduler.evaluate(a);

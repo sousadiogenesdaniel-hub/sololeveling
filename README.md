@@ -271,6 +271,11 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   saldo, não libera. A tela do bloqueio oferece "Vencer o impulso" no lugar de pagar. Depois das 5h, abrir O Sistema
   pergunta se quer liberar a manhã (uma vez por dia), e o botão "Liberar a manhã" fica em Mais → Bloqueio até as 8h. As cobranças entram no Registro na próxima abertura do app. Na Zona de
   Penalidade vale o bloqueio total. Desligar leva 24 h.
+- **Passe de viagem** (app Android 2.6, Mais → Bloqueio de apps): para viagem de madrugada, libera só Netflix,
+  Crunchyroll e Prime Video numa janela de até 10 h dentro das 20h às 8h (os outros apps seguem no toque de recolher).
+  Precisa ser agendado pelo menos 2 h antes de começar (o Android confere com o próprio relógio e recusa o que chega em
+  cima da hora). Até 2 por mês; dá para cancelar antes de começar. Na Zona de Penalidade não vale. Prova: modo viagem
+  ativo em algum dia entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra 200 XP e 200 Ouro.
 - **Conteúdo das dungeons:** cada dungeon sorteia calistenia, corrida ou as duas, pela trilha principal (Calistenia:
   55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha, como a Academia: 45/30/25). A corrida é feita
   rastreando pelo GPS em Atividades depois de entrar, dentro do tempo da dungeon. A distância vem da corrida mais

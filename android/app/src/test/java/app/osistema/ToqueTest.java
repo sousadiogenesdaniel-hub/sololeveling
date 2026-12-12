@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.junit.Test;
 
@@ -41,5 +42,37 @@ public class ToqueTest {
         assertEquals(t("2026-11-24T08:00"), Toque.fim(t("2026-11-24T06:00")));
         assertEquals(t("2026-11-23T20:00"), Toque.proximoInicio(t("2026-11-23T09:00")));
         assertEquals(t("2026-11-24T20:00"), Toque.proximoInicio(t("2026-11-23T20:00")));
+    }
+
+    // ---- passe de viagem (2.6) ----
+    static final LocalDate NOITE = LocalDate.parse("2026-12-12");
+    @Test public void passeSoComAntecedencia() {
+        assertTrue(Toque.passeAceito(NOITE, t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T21:00")));
+        assertTrue(Toque.passeAceito(NOITE, t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T21:05"))); // folga do envio
+        assertFalse(Toque.passeAceito(NOITE, t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T21:06")));
+        assertFalse(Toque.passeAceito(NOITE, t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T23:30")));
+        assertTrue(Toque.passeAceito(NOITE, t("2026-12-13T02:00"), t("2026-12-13T08:00"), t("2026-12-12T23:50"))); // de madrugada, mesma noite
+        assertTrue(Toque.passeAceito(NOITE, t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-11T10:00")));
+    }
+    @Test public void passeDentroDaNoiteEAte10h() {
+        assertTrue(Toque.passeAceito(NOITE, t("2026-12-12T20:00"), t("2026-12-13T06:00"), t("2026-12-12T12:00")));
+        assertFalse(Toque.passeAceito(NOITE, t("2026-12-12T20:00"), t("2026-12-13T06:01"), t("2026-12-12T12:00")));
+        assertFalse(Toque.passeAceito(NOITE, t("2026-12-12T19:00"), t("2026-12-13T02:00"), t("2026-12-12T12:00")));
+        assertFalse(Toque.passeAceito(NOITE, t("2026-12-13T02:00"), t("2026-12-13T08:30"), t("2026-12-12T12:00")));
+        assertFalse(Toque.passeAceito(NOITE, t("2026-12-13T03:00"), t("2026-12-13T02:00"), t("2026-12-12T12:00")));
+        assertFalse(Toque.passeAceito(null, t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T12:00")));
+    }
+    @Test public void passeValeSoNaJanela() {
+        assertFalse(Toque.dentroDoPasse(t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T22:59")));
+        assertTrue(Toque.dentroDoPasse(t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-12T23:00")));
+        assertTrue(Toque.dentroDoPasse(t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-13T03:00")));
+        assertFalse(Toque.dentroDoPasse(t("2026-12-12T23:00"), t("2026-12-13T06:00"), t("2026-12-13T06:00")));
+    }
+    @Test public void passeSoLiberaVideo() {
+        assertTrue(Toque.PASSE_APPS.contains("com.netflix.mediaclient"));
+        assertTrue(Toque.PASSE_APPS.contains("com.crunchyroll.crunchyroid"));
+        assertFalse(Toque.PASSE_APPS.contains("com.instagram.android"));
+        assertFalse(Toque.PASSE_APPS.contains("com.android.chrome"));
+        assertTrue(Toque.APPS.containsAll(Toque.PASSE_APPS));
     }
 }

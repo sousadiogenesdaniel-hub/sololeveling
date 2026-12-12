@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -20,6 +23,10 @@ import java.util.Set;
  * Desligar só vale 24 h depois do pedido. Na Zona de Penalidade, o bloqueio total vence (não dá para pagar).
  *
  * As cobranças ficam guardadas aqui e entram no jogo (XP e Ouro) da próxima vez que O Sistema abrir.
+ *
+ * Passe de viagem (2.6): libera só os apps de vídeo (Netflix, Crunchyroll, Prime Video) numa janela de até 10 h
+ * dentro de uma noite. Só vale se chegou ao aparelho pelo menos 2 h antes de começar (nada de criar no impulso).
+ * A Zona de Penalidade continua vencendo. O jogo cobra se não houver modo viagem naqueles dias.
  */
 final class Toque {
     private Toque() {}
@@ -33,6 +40,20 @@ final class Toque {
         s.add("com.android.chrome");
         APPS = Collections.unmodifiableSet(s);
     }
+    /** Apps que o passe de viagem libera: só vídeo para a estrada. */
+    static final Set<String> PASSE_APPS;
+    static {
+        Set<String> s = new HashSet<>();
+        s.add("com.netflix.mediaclient");
+        s.add("com.crunchyroll.crunchyroid");
+        s.add("com.amazon.avod.thirdpartyclient");
+        PASSE_APPS = Collections.unmodifiableSet(s);
+    }
+    static final long PASSE_MAX_MS = 10L * 60 * 60 * 1000;
+    static final int PASSES_MAX = 4;
+    /** Antecedência mínima: o jogo pede 2 h; aqui aceita 1h55 para cobrir o atraso do envio. */
+    static final long PASSE_ANTECEDENCIA_MIN = 115;
+
     static String nome(String pkg) { return "com.android.chrome".equals(pkg) ? "Chrome" : Prefs.BLOQUEAVEIS.getOrDefault(pkg, "Este app"); }
 
     // ---- regras puras (testadas em ToqueTest) ----
@@ -50,6 +71,20 @@ final class Toque {
     static LocalDateTime proximoInicio(LocalDateTime t) { LocalDateTime i = t.toLocalDate().atTime(INICIO_H, 0); return t.isBefore(i) ? i : i.plusDays(1); }
 
     static long ms(LocalDateTime t) { return t.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); }
+    static LocalDateTime hora(long ms) { return LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), ZoneId.systemDefault()); }
+
+    /**
+     * O passe da noite que começa em `noite` (às 20h) pode ser aceito? A janela fica dentro das 20h às 8h, tem no
+     * máximo 10 h, e o aparelho precisa ter recebido o passe com antecedência (2 h, com folga de 5 min).
+     */
+    static boolean passeAceito(LocalDate noite, LocalDateTime de, LocalDateTime ate, LocalDateTime recebido) {
+        if (noite == null || de == null || ate == null || recebido == null) return false;
+        LocalDateTime ini = noite.atTime(INICIO_H, 0), fim = noite.plusDays(1).atTime(FIM_H, 0);
+        return !de.isBefore(ini) && !ate.isAfter(fim) && de.isBefore(ate)
+            && Duration.between(de, ate).toMillis() <= PASSE_MAX_MS && !recebido.plusMinutes(PASSE_ANTECEDENCIA_MIN).isAfter(de);
+    }
+    /** O horário t está dentro do passe [de, ate)? */
+    static boolean dentroDoPasse(LocalDateTime de, LocalDateTime ate, LocalDateTime t) { return !t.isBefore(de) && t.isBefore(ate); }
 
     // ---- estado no aparelho ----
     private static SharedPreferences sp(Context c) { return Prefs.sp(c); }
@@ -136,6 +171,49 @@ final class Toque {
     static void cancelarDesligar(Context c) { sp(c).edit().putLong("toqueDesligarEm", 0).apply(); }
     static void ligar(Context c) { sp(c).edit().putBoolean("toqueLigado", true).putLong("toqueDesligarEm", 0).apply(); }
 
+    // ---- passe de viagem ----
+    static JSONArray passes(Context c) {
+        try { return new JSONArray(sp(c).getString("toquePasses", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+    private static String chave(JSONObject o) { return o.optString("id") + "|" + o.optLong("de") + "|" + o.optLong("ate"); }
+
+    /**
+     * O jogo manda a lista de passes agendados (só os que ainda não acabaram). Um passe já aceito continua;
+     * um novo (ou alterado) só entra se chegou com a antecedência. O que sumiu da lista foi cancelado.
+     */
+    static synchronized void receberPasses(Context c, JSONArray in) {
+        if (in == null) return;
+        JSONArray velhos = passes(c), novos = new JSONArray();
+        Set<String> aceitos = new HashSet<>();
+        for (int i = 0; i < velhos.length(); i++) { JSONObject o = velhos.optJSONObject(i); if (o != null) aceitos.add(chave(o)); }
+        long agora = System.currentTimeMillis();
+        LocalDateTime t = hora(agora);
+        for (int i = 0; i < in.length() && novos.length() < PASSES_MAX; i++) {
+            JSONObject o = in.optJSONObject(i); if (o == null) continue;
+            long de = o.optLong("de"), ate = o.optLong("ate");
+            if (ate <= agora) continue;
+            LocalDate noite = Prefs.parse(o.optString("noite", ""));
+            boolean ok = aceitos.contains(chave(o)) || passeAceito(noite, hora(de), hora(ate), t);
+            if (!ok) continue;
+            try { novos.put(new JSONObject().put("id", o.optString("id")).put("noite", String.valueOf(noite)).put("de", de).put("ate", ate)); }
+            catch (Exception ignored) {}
+        }
+        sp(c).edit().putString("toquePasses", novos.toString()).apply();
+    }
+
+    /** Fim do passe que vale agora (0 = nenhum) */
+    static long passeAte(Context c) {
+        JSONArray a = passes(c);
+        long agora = System.currentTimeMillis();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i); if (o == null) continue;
+            if (dentroDoPasse(hora(o.optLong("de")), hora(o.optLong("ate")), hora(agora))) return o.optLong("ate");
+        }
+        return 0;
+    }
+    /** O passe de viagem libera este app agora? */
+    static boolean passeLibera(Context c, String pkg) { return pkg != null && PASSE_APPS.contains(pkg) && passeAte(c) > 0; }
+
     static JSONObject status(Context c) throws Exception {
         SharedPreferences p = sp(c);
         LocalDateTime t = LocalDateTime.now();
@@ -143,6 +221,7 @@ final class Toque {
         return new JSONObject().put("ligado", ligado(c)).put("janela", janela(t)).put("ativo", ativo(c)).put("cobrindo", cobrindo(c))
             .put("liberadoAte", liberadoAte(c)).put("manha", manha(t)).put("manhaLiberada", ativo(c) && manhaLiberada(c))
             .put("desligarEm", p.getLong("toqueDesligarEm", 0)).put("usos", usos(c)).put("preco", precoAgora(c))
-            .put("saldoOuro", s[0]).put("saldoXp", s[1]).put("pendentes", cobrancas(c).length());
+            .put("saldoOuro", s[0]).put("saldoXp", s[1]).put("pendentes", cobrancas(c).length())
+            .put("passes", passes(c)).put("passeAte", passeAte(c));
     }
 }

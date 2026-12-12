@@ -1,10 +1,11 @@
 // Bloqueio de apps (só no app Android) e página de download do app Android (no navegador)
 import { views, actions, refresh } from "../core.js";
 import { S, save } from "../store.js";
-import { esc, fmtTime, fmtDate, iso, today } from "../util.js";
+import { esc, fmtTime, fmtDate, fmtShort, iso, today, addDays, parseDay, WEEKDAYS } from "../util.js";
 import { header, panel, toast, confirmBox, sysMessage } from "../ui.js";
 import { inPenalty, grant } from "../game.js";
 import { nativo, nativeStatus, syncNative, ultimoSync, atualizacao } from "../native.js";
+import { PASSE, HORAS, agendarPasse, cancelarPasse, noitesDisponiveis, passesVisiveis, primeiroInicio } from "../passe.js";
 
 export const EMERG = { xp: 100, ouro: 100, min: 15, espera: 10 };
 // Versão do app Android com a emergência nova (espera de 10 min, 1 por dia) e a lista ampliada de apps
@@ -85,6 +86,7 @@ function painel(st) {
       <p class="small muted" style="margin-bottom:0">A lista é fixa de propósito: nenhum app pode ser tirado dela pelo O Sistema. Bancos, telefone e Ajustes nunca entram.</p>`)}
     ${st.blockingNow || st.unlockUntil > Date.now() ? emergenciaPanel(st) : ""}
     ${toquePanel(st)}
+    ${passePanel(st)}
     ${panel("Lembrete da missão", `<p class="small muted" style="margin-top:0">Notificação se a missão do dia ainda não foi feita.</p>
       <select data-chg="nativeReminder" aria-label="Horário do lembrete">${[-1, 17, 18, 19, 20, 21, 22].map(h => `<option value="${h}" ${(cfg.lembreteHora ?? st.reminderHour) === h ? "selected" : ""}>${h < 0 ? "Desligado" : h + ":00"}</option>`).join("")}</select>`)}
     ${panel("Desligar", desligar)}
@@ -127,6 +129,56 @@ function toquePanel(st) {
     ${!st.usageAccess || !st.overlay ? `<p class="small bad">Sem as permissões acima, o toque de recolher não funciona.</p>` : ""}
     ${des}<p class="small muted" style="margin-bottom:0">Desligar só vale 24 horas depois do pedido.</p>`);
 }
+
+// Passe de viagem (app Android 2.6): agendado com 2 h de antecedência, libera só os apps de vídeo naquela noite
+const nomeNoite = n => (n === today() && new Date().getHours() >= 20) || n === addDays(today(), -1) ? `Esta noite (${fmtShort(n)})`
+  : n === today() ? `Hoje à noite (${fmtShort(n)})` : n === addDays(today(), 1) ? `Amanhã à noite (${fmtShort(n)})`
+  : `${WEEKDAYS[parseDay(n).getDay()]} à noite (${fmtShort(n)})`;
+function passePanel(st) {
+  const t = st.toque;
+  if (!t) return "";
+  if (!Array.isArray(t.passes)) return panel("Passe de viagem", `<p class="small warn" style="margin:0">Libera ${PASSE.apps} numa noite de viagem. Precisa do app Android 2.6. <a href="${APK}">Baixar</a></p>`);
+  const agora = Date.now(), noAndroid = new Set(t.passes.map(p => p.id));
+  const itens = passesVisiveis().map(p => {
+    const janela = `${fmtTime(p.de)} → ${fmtTime(p.ate)}`;
+    const chip = p.status === "ok" ? `<span class="chip cd-ok">✔ viagem confirmada</span>`
+      : p.status === "cobrado" ? `<span class="chip cd-bad">sem viagem: multa cobrada</span>`
+      : !noAndroid.has(p.id) && p.ate > agora ? (agora - p.criado > 5000 ? `<span class="chip cd-bad">✖ o Android não aceitou</span>` : `<span class="chip cd-warn">enviando ao Android…</span>`)
+      : agora >= p.de && agora < p.ate ? `<span class="chip cd-ok">valendo até ${fmtTime(p.ate)}</span>`
+      : agora >= p.ate ? `<span class="chip cd-warn">aguardando o modo viagem</span>`
+      : `<span class="chip cd-ok">✔ confirmado no Android</span>`;
+    const cancelar = p.status === "agendado" && agora < p.de ? `<button class="btn ghost" data-act="cancelarPasse" data-id="${esc(p.id)}">Cancelar</button>` : "";
+    return `<li><span class="grow">Noite de ${fmtShort(p.noite)} · ${janela}<br>${chip}</span>${cancelar}</li>`;
+  }).join("");
+  const noites = noitesDisponiveis();
+  const opt = (lista, sel) => lista.map(h => `<option ${h === sel ? "selected" : ""}>${h}</option>`).join("");
+  const p0 = noites.length ? primeiroInicio(noites[0]) : null; // padrão: 22:00, ou o primeiro horário possível
+  const deIni = p0 && HORAS.indexOf(p0) > HORAS.indexOf("22:00") ? p0 : "22:00";
+  const form = noites.length ? `<form data-act="agendarPasse" class="stack" style="gap:8px">
+      <select name="noite" aria-label="Noite do passe">${noites.map(n => `<option value="${n}">${nomeNoite(n)}</option>`).join("")}</select>
+      <div class="row" style="gap:8px"><label class="grow small">Das <select name="de" aria-label="Início">${opt(HORAS.slice(0, -1), deIni)}</select></label>
+      <label class="grow small">até <select name="ate" aria-label="Fim">${opt(HORAS.slice(1), "08:00")}</select></label></div>
+      ${p0 && p0 !== "20:00" ? `<p class="small muted" style="margin:0">${esc(nomeNoite(noites[0]))}: início a partir das ${p0}.</p>` : ""}
+      <button class="btn primary block">Agendar passe de viagem</button></form>`
+    : `<p class="small muted">Nenhuma noite disponível agora (limite de ${PASSE.porMes} por mês).</p>`;
+  return panel("Passe de viagem", `<p class="small" style="margin-top:0">Para viagem de madrugada: libera <b>só ${PASSE.apps}</b> durante a janela que você escolher (até ${PASSE.maxHoras} h, dentro das 20h às 8h). Os outros apps continuam no toque de recolher.</p>
+    ${itens ? `<ul class="list">${itens}</ul>` : ""}${form}
+    <p class="small muted" style="margin-bottom:0">Agende <b>pelo menos ${PASSE.antecedenciaH} h antes</b> do início: em cima da hora o Android recusa. Até ${PASSE.porMes} por mês. Na Zona de Penalidade não vale. Ative o modo viagem (na Missão) entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra ${PASSE.multaXp} XP e ${PASSE.multaOuro} Ouro.</p>`);
+}
+actions.agendarPasse = async ({ noite, de, ate }) => {
+  const r = agendarPasse(noite, de, ate);
+  if (r.erro) return toast(r.erro, 4000);
+  if (inPenalty()) toast("Atenção: na Zona de Penalidade o passe não vale.", 4000);
+  grant(0, 0, `Agendou um passe de viagem (noite de ${fmtShort(noite)}, ${de} às ${ate})`);
+  save(); syncNative(); refresh();
+  if (!inPenalty()) toast(`Passe agendado: ${PASSE.apps} livres das ${de} às ${ate}.`, 4000);
+};
+actions.cancelarPasse = async ({ id }) => {
+  if (!await confirmBox("Cancelar o passe", "O passe deixa de valer e não conta no limite do mês.", "Cancelar o passe")) return;
+  if (!cancelarPasse(id)) return toast("O passe já começou: não dá mais para cancelar.");
+  grant(0, 0, "Cancelou o passe de viagem");
+  save(); syncNative(); refresh(); toast("Passe cancelado.");
+};
 
 actions.toqueDesligar = async () => {
   if (!await confirmBox("Desligar o toque de recolher", "O pedido só vale daqui a 24 horas. Até lá, continua valendo.", "Pedir")) return;

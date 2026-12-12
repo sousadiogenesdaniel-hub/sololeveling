@@ -28,6 +28,11 @@ num WebView preso a esse endereço e adiciona o que o navegador não faz:
   pagar Ouro e XP (15 min, preço dobrando por noite; mesma lista da penalidade; regras em `Toque`, cobertas por `ToqueTest`), vencer o impulso
   ou sair. As cobranças ficam guardadas e o app web as lança no jogo (`toqueCobrancas`/`toqueConfirmar`). Alarmes às
   20h e às 8h; o vigia dorme com a tela apagada.
+- **Passe de viagem** (2.6): o sync manda `passes` (`id`, `noite`, `de`, `ate`) e `Toque.receberPasses` só aceita um
+  passe novo que chegou pelo menos 1h55 antes do início (o jogo pede 2 h), com a janela dentro das 20h às 8h e no máximo
+  10 h (`Toque.passeAceito`, testada em `ToqueTest`). Passe já aceito continua; o que some da lista foi cancelado.
+  Durante o passe, o vigia não cobre `Toque.PASSE_APPS` (Netflix, Crunchyroll, Prime Video). Na Zona de Penalidade o
+  bloqueio total vence. O status devolve `toque.passes` e `toque.passeAte`.
 - **Troca do descanso** (2.5): o sync manda `restDates` (dias que viraram descanso) e `workDates` (descansos fixos que
   viraram dia de missão); a falta deduzida e o lembrete usam `Prefs.isRest` (testada em `PrefsTest`).
 - **X** (2.4): o X (antigo Twitter) e o X Lite entram na lista fixa, na Zona de Penalidade e no toque de recolher.

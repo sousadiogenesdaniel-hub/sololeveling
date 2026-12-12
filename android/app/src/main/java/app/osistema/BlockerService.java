@@ -118,7 +118,8 @@ public class BlockerService extends Service {
             if (fg != null) lastPkg = fg;
             boolean pen = "pen".equals(modo);
             boolean cobrir = lastPkg != null && Settings.canDrawOverlays(BlockerService.this)
-                && (pen ? Prefs.blocked(BlockerService.this).contains(lastPkg) : Toque.APPS.contains(lastPkg) && Toque.cobrindo(BlockerService.this));
+                && (pen ? Prefs.blocked(BlockerService.this).contains(lastPkg) : Toque.APPS.contains(lastPkg) && Toque.cobrindo(BlockerService.this)
+                    && !Toque.passeLibera(BlockerService.this, lastPkg)); // passe de viagem: só os apps de vídeo
             if (cobrir) show(lastPkg, modo); else hide();
             h.postDelayed(this, 700);
         }
