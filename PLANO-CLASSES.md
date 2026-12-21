@@ -1,0 +1,79 @@
+# Plano: personagens e classes
+
+Decidido em conversa em dezembro de 2026. **Ainda não implementado.** Quando for feito, cada parte sai daqui e vira
+regra no README e no Manual. As decisões que ainda faltam estão no fim.
+
+## 1. A classe é o plano de treino
+
+- Cada classe tem o seu próprio plano de treino, que pode misturar modalidades (calistenia, corrida, academia).
+- Isso substitui o modelo de trilha principal + secundárias. Saem: promoção de secundária, troca de principal,
+  perdas acima do rank e corpos retidos.
+- **Rank E:** o jogador é **"Aprendiz de [classe]"**. Não existe mais "Humano". No rank D acontece a mudança de
+  classe (ex.: Aprendiz de Necromante → Necromante).
+
+| Classe | Plano |
+|---|---|
+| **Assassino** | Corrida de tiros (velocidade, não maratona) + calistenia básica. Ágil e preciso nos golpes. |
+| **Necromante** | Calistenia de resistência: número de repetições, não carga. (Exército = volume.) |
+| **Tanque** | Academia com foco em carga (volume de peso). |
+| **Guerreiro** | Academia com foco no formato do corpo (V) + corrida de resistência curta. **Rank S da corrida: 10 km.** |
+| **Ranger** | Calistenia com foco no formato do corpo (V), mais força/carga do que muitas repetições + corrida de resistência longa. **Rank S da corrida: meia maratona.** Maratona completa dá uma premiação específica (a definir). |
+
+- O Mago sai (pode voltar um dia com um plano próprio).
+- O jogador provavelmente vai para o **Ranger**.
+
+## 2. Personagens
+
+- Cada personagem tem uma classe e começa **do zero** (coleção, nível, Ouro). O jogador pode ter vários.
+- Tela de **Seleção de personagem**, como num MMO, sem senha (é a mesma pessoa no mesmo celular). O app abre no
+  personagem logado; trocar fica em Mais → Personagens.
+- **Sempre há um personagem logado.** A missão do dia é a dele.
+- **Troca:** quando quiser, mas o pedido vale até as 23:59 e a troca só acontece **no dia seguinte**.
+- Personagem deslogado: sem missão, sem penalidade, não perde nada.
+
+| É da pessoa (igual em todos os personagens) | É do personagem |
+|---|---|
+| Peso, medidas, fotos, dieta e calorias, modo viagem, dia de descanso, Zona de Penalidade, toque de recolher, diário e ritual | Classe e plano de treino, rank, etapas, XP e nível, Ouro, sequência, títulos, coleção da classe, Arsenal, dungeons |
+
+- **Zona de Penalidade:** é da pessoa e vale em qualquer personagem, seja qual for o que falhou. Com penalidade
+  ativa, **não dá para trocar de personagem** até cumprir o treino da Zona do personagem que sofreu a penalidade.
+
+## 3. Medição de Rank e os prêmios dos ranks pulados
+
+- Personagem novo faz a **Medição de Rank** para o treino começar na dificuldade certa. O rank medido vale na hora.
+- **O rank provisório sai do jogo** (o que subia um degrau a cada 14 dias).
+- **Item que define a classe** (o Manto, no Necromante; cada classe terá o seu): vem na mudança de classe, ao chegar
+  no D treinando, ou **logo depois da Medição** se ela puser o personagem no D ou acima (mesmo no B).
+- **Comandantes dos ranks pulados:** cada um vem numa luta de chefe no formato da Dungeon de Rank, logo depois da
+  Medição, em ordem (D, depois C, depois B…), uma por semana. As lutas usam as provas do rank em que o personagem
+  entrou, então também **confirmam a Medição**.
+- **Prêmios atrasados** (itens do Arsenal e vagas do Registro dos ranks pulados): não vêm de imediato.
+  - Cada dungeon do rank novo traz, além do prêmio normal, **um prêmio garantido dos atrasados**, do rank mais
+    baixo para o mais alto.
+  - O ritmo é calculado para zerar os atrasados dentro do rank atual. O que não couber passa para o próximo rank.
+    Tudo tem que dar para fechar até o S.
+  - Para as vagas atrasadas do Registro, as dungeons trazem corpos extras (os corpos também continuam vindo dos
+    feitos: recordes e marcos).
+
+## 4. Princípios para criar cada classe
+
+- Toda classe é **colecionável**, como o Necromante coleciona sombras.
+- As 4 peças de cada classe: **combustível** (o esforço real que alimenta), **coleção**, **poderes** (só mais
+  recompensa ou escolha; nunca treino mais leve nem penalidade menor) e **escada de títulos** própria.
+- Cada classe tem: item que define a classe, cores, prêmio de cada rank (o equivalente dos comandantes), corpos
+  colecionáveis e artefatos.
+
+## 5. Falta decidir
+
+- O conteúdo de cada classe: plano e provas por rank, item da classe, coleção, prêmio de cada rank, cores, títulos e
+  poderes.
+- Prêmios do rank E, agora que o Aprendiz já tem classe.
+- A premiação da maratona completa do Ranger.
+- Migração do save atual: ele vira o primeiro personagem, sem perder nada. Falta decidir para onde vai o progresso
+  de corrida e academia (hoje secundárias) e se o personagem atual vira Ranger.
+- Em aberto: o passe de viagem valer também na Zona de Penalidade (só Netflix, Crunchyroll e Prime). Precisa de app
+  Android novo.
+- **Chave do app Android:** ficou na máquina antiga e se perdeu. Na primeira mudança no Android: gerar uma chave nova,
+  entregar ao jogador para guardar num lugar privado e reinstalar o app uma vez (backup → desinstalar → instalar →
+  restaurar o backup).
+- A lista de outras alterações que o jogador vai mandar (numerada, com [decidido] ou [discutir]).

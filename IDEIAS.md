@@ -12,21 +12,8 @@ Gastar Ouro em coisas fora da comida: equipamento (tênis, roupa, barra), experi
   no D, roupa de treino no C, relógio GPS no B). Fica trancado e abre com animação quando ele sobe de rank. Não
   usa Ouro.
 
-### Outras classes (em espera)
-Na escolha de classe do rank D aparecem **Mago, Guerreiro, Assassino e Tanque** como "Em construção". Só o
-Necromante está pronto.
-- **Princípio (Daniel):** cada classe tem que ser **colecionável**, como o Necromante coleciona sombras (o exército
-  com cavaleiros e, um dia, o Marechal). Falta definir o que Mago, Guerreiro, Assassino e Tanque colecionam. O
-  Daniel vai pensar.
-- **As 4 peças de cada classe:** combustível (o esforço real que alimenta), coleção, poderes (só mais recompensa ou
-  escolha; nunca treino mais leve nem penalidade menor) e escada de títulos própria.
-- **Pilares que foram propostos (rascunho, não aprovado):** Mago = constância (missões seguidas, impulsos) e
-  mana; Guerreiro = volume (repetições) e forja; Assassino = corrida (km e ritmo) e marcas de caça; Tanque =
-  resistência e corpo (prancha, séries longas, dias na meta de calorias) e armadura.
-- **Troca de classe (decidido):** liberada depois de X níveis (sugestão: 20) desde a última escolha; custa 1
-  nível; a classe nova começa do zero; dá para alternar, e a anterior fica guardada com os seus soldados e
-  conquistas; os títulos exibidos refletem a classe atual.
-- **A decidir:** o valor de X. Os equipamentos passam a ser da classe (ver "Arsenal do Necromante").
+### Outras classes
+Substituído pelo plano de personagens e classes, decidido em dezembro de 2026: ver **PLANO-CLASSES.md**.
 
 ### Grandes Recompensas por rank (próxima conversa)
 Além do Comandante e dos títulos, uma única **mega recompensa** a cada rank, para cada subida ter a empolgação
