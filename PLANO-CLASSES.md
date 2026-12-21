@@ -63,6 +63,32 @@ regra no README e no Manual. As decisões que ainda faltam estão no fim.
 - Cada classe tem: item que define a classe, cores, prêmio de cada rank (o equivalente dos comandantes), corpos
   colecionáveis e artefatos.
 
+### Checklist de cada classe (entre parênteses, o Necromante de hoje)
+
+**Identidade:** 1. Nome da classe e do Aprendiz · 2. Descrição em uma linha · 3. Cores · 4. Cena da mudança de
+classe no rank D
+
+**Treino:** 5. Modalidades e o peso de cada uma · 6. Meta de cada rank, do D ao S · 7. Prazo de cada rank ·
+8. Treinos da semana em cada rank (exercícios, séries, repetições, cargas, distâncias) · 9. Como a carga progride ·
+10. Provas da Dungeon de Rank (inclui critérios de corpo, como o V) · 11. Provas da Medição de Rank · 12. Mínimo de
+treinos por semana · 13. Exercícios das dungeons semanais
+
+**Coleção:** 14. O que se coleciona (sombras) · 15. Combustível: quais feitos geram peças (recordes, marcos,
+dungeons) · 16. Como se obtém (extração com chance) · 17. Graus e quantidade por rank (100: 65 Soldados, 20 Elites,
+10 Cavaleiros, 4 Comandantes, 1 Marechal) · 18. Nomes · 19. Evolução das peças (Soldado → Elite → Cavaleiro) ·
+20. Peça final e como se ganha (Marechal)
+
+**Prêmios:** 21. Item que define a classe e o poder dele (Manto: HP e dia de folga) · 22. Prêmio de cada rank: nome,
+cor e poder (comandantes) · 23. Prêmios do rank E · 24. Prêmios especiais (Ranger: maratona completa)
+
+**Arsenal:** 25. Tipos de item e o poder de cada tipo (armas: Ouro; anéis: XP; livros: extração) · 26. Quantos por
+rank e raridade (21 itens) · 27. Nomes
+
+**Poderes:** 28. Bônus passivos da coleção (Soldados: Ouro; Elites: sorte no baú) · 29. Poder ativo (invocar
+comandante)
+
+**Títulos e arte:** 30. Escada de títulos · 31. Visual da coleção, do item da classe e dos chefes
+
 ## 5. Falta decidir
 
 - O conteúdo de cada classe: plano e provas por rank, item da classe, coleção, prêmio de cada rank, cores, títulos e
