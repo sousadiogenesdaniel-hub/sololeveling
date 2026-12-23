@@ -27,7 +27,7 @@ function instalar() {
     ${panel("Antes de instalar: leve seus dados", `<ol class="small" style="padding-left:18px;margin:0">
       <li>Aqui no navegador: <b>Perfil → Baixar backup</b>.</li>
       <li>No app Android: <b>Perfil → Restaurar</b> e escolha o arquivo baixado.</li></ol>
-      <p class="small muted" style="margin-bottom:0">O app Android guarda os dados separado do navegador. As fotos não vão no backup: adicione de novo as que quiser manter.</p>`)}
+      <p class="small muted" style="margin-bottom:0">O app Android guarda os dados separado do navegador. As fotos não vão no backup: use <b>Perfil → Baixar fotos</b> e, no app, <b>Restaurar fotos</b>.</p>`)}
     ${panel("O que o app pode e não pode fazer", `<ul class="small" style="padding-left:18px;margin:0">
       <li><b>Acesso ao uso:</b> sabe <i>qual</i> app está aberto, para cobrir WhatsApp e Gmail. Não vê o conteúdo de nenhum app.</li>
       <li><b>Sobrepor a outros apps:</b> desenha a tela da Zona de Penalidade por cima dos apps bloqueados. Nunca por cima de banco.</li>

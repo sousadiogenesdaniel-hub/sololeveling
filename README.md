@@ -322,7 +322,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   Dungeons).
 - **Abertura da Missão:** ao entrar na aba Missão, o personagem da classe aparece com "MISSÃO DIÁRIA" e o treino do
   dia; completa na primeira vez do dia, curta nas outras. A imagem é a que você escolhe em Perfil e ajustes →
-  Abertura da Missão: fica só no aparelho (não vai para o repositório nem para o backup). Ao escolher, o fundo claro
+  Abertura da Missão: fica só no aparelho (não vai para o repositório nem para o backup; só para o arquivo do Baixar fotos). Ao escolher, o fundo claro
   (o xadrez "falso" de PNG baixado da internet, ou branco) sai sozinho, se a opção estiver marcada; a imagem é
   recortada no contorno do personagem, preenche a altura da tela e é centralizada pelo personagem, não pelo meio do
   arquivo. Sem imagem escolhida: icons/classes/<classe>.png, se existir; senão, uma silhueta.
@@ -408,6 +408,9 @@ a troca do descanso de uma semana. Detalhes, permissões e build em
 ## Backup
 
 Os dados ficam só no aparelho. Em **Perfil → Baixar backup** sai um arquivo `.json` com tudo, menos as fotos.
+As fotos (progresso, Meu porquê, Abertura da Missão e comprovantes) saem em **Perfil → Baixar fotos**: um ou mais
+arquivos `sistema-fotos-….json` (até ~6 MB cada, com as fotos em base64 e os dados de cada uma). **Restaurar fotos**
+traz de volta, um arquivo de cada vez no app Android, sem duplicar.
 Se você limpar os dados do navegador ou desinstalar o app sem backup, perde o histórico.
 
 ## Estrutura

@@ -46,7 +46,7 @@ function fotosPanel() {
 
 views.porque = () => `${header()}<div class="stack">
   ${panel("Meu porquê", `<p style="margin-top:0">Na primeira abertura de cada dia, antes de qualquer aviso, o Sistema mostra as suas fotos e uma das suas mensagens. O botão <b>Eu lembro</b> só ativa depois de 5 segundos, e você precisa segurá-lo.</p>
-    <p class="small muted">Tudo aqui fica só neste aparelho. As fotos não entram no backup.</p>
+    <p class="small muted">Tudo aqui fica só neste aparelho. As fotos não entram no backup: para guardá-las, Perfil → <b>Baixar fotos</b>.</p>
     <button class="btn primary block" data-act="previaRitual">Ver o ritual agora</button>
     <label class="row" style="gap:10px;margin-top:14px;align-items:flex-start"><input type="checkbox" data-chg="porqueAbertura" ${S.porqueAbertura !== false ? "checked" : ""} style="width:auto;margin-top:4px">
       <span><b>Mensagem ao abrir o jogo</b><br><span class="small muted">Toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma das suas mensagens aparece por uns 2 segundos, sem foto. Um toque pula.</span></span></label>`)}

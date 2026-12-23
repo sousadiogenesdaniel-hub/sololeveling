@@ -217,7 +217,7 @@ views.fotos.after = async () => {
        <div class="compare" id="cmp" style="margin-top:8px"></div><p class="small center" id="cmp-dif" style="margin-bottom:0"></p>
        <p class="small muted center" style="margin:4px 0 0">Toque numa foto para ampliar.</p>`
     : `<p class="muted small" style="margin:0">Compare duas fotos lado a lado, com o peso de cada data. Adicione fotos em pelo menos <b>duas datas diferentes</b> para usar.
-       ${nativo ? "<br>As fotos não vêm no backup: adicione aqui as que quiser manter." : ""}</p>`);
+       ${nativo ? "<br>As fotos não vêm no backup: para guardá-las, Perfil → Baixar fotos." : ""}</p>`);
   area.innerHTML = `<div class="stack">${compare}${dates.length ? dates.map(d => panel(fmtDate(d), `<div class="photos">
     ${photoCache.filter(p => p.date === d).map(p => `<figure><img src="${urlOf(p.blob)}" alt="Foto de ${p.angulo} em ${fmtDate(d)}" loading="lazy" data-act="zoomPhoto" data-id="${p.id}">
       <figcaption class="row between"><span>${esc(p.angulo)}</span><button class="btn sm danger" style="min-height:0;padding:0 6px" data-act="delPhoto" data-id="${p.id}" aria-label="Excluir foto">✕</button></figcaption></figure>`).join("")}</div>`,

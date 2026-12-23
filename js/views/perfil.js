@@ -1,7 +1,7 @@
 // Perfil: despertar (cadastro), status, ajustes, casa, trilha e backup
 import { nativo, saveFile, copyText } from "../native.js";
 import { views, actions, refresh, go } from "../core.js";
-import { S, save, resetAll, replaceState } from "../store.js";
+import { S, save, resetAll, replaceState, photos } from "../store.js";
 import { today, addDays, esc, fmt, num, fmtDate, WEEKDAYS, weekday, getPreciseFix, $ } from "../util.js";
 import { header, panel, toast, sysMessage, confirmBox, modal, closeModal } from "../ui.js";
 import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemDia, opcoesTroca, trocarDescanso, desfazerTroca, podeDesfazerTroca, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
@@ -165,18 +165,20 @@ views.perfil = () => {
     ${trocaPanel()}
     ${aberturaPanel()}
     ${panel("Dados do jogador", profileForm(p))}
-    ${panel("Backup", `<p class="small muted" style="margin-top:0">Seus dados ficam só neste aparelho. Baixe um backup de vez em quando (as fotos não entram no arquivo).</p>
+    ${panel("Backup", `<p class="small muted" style="margin-top:0">Seus dados ficam só neste aparelho. Baixe um backup de vez em quando. As fotos vão num arquivo separado: <b>Baixar fotos</b>.</p>
       <div class="row"><button class="btn grow" data-act="exportData">Baixar backup</button>
       <button class="btn grow" data-act="copyBackup">Copiar backup</button></div>
       <div class="row" style="margin-top:8px"><label class="btn ghost grow">Restaurar do arquivo<input type="file" accept="application/json,.json,text/plain,*/*" class="hidden" data-chg="importData"></label>
       <button class="btn ghost grow" data-act="pasteBackup">Colar backup</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn grow" data-act="exportarFotos">Baixar fotos</button>
+      <label class="btn ghost grow">Restaurar fotos<input type="file" accept="application/json,.json,text/plain,*/*" multiple class="hidden" data-chg="importarFotos"></label></div>
       <button class="btn danger block sm" style="margin-top:10px" data-act="wipe">Apagar tudo e recomeçar</button>`)}</div>`;
 };
 
 // Abertura da aba Missão: a imagem fica só neste aparelho (abertura.js). O fundo claro sai sozinho, se o jogador quiser.
 function aberturaPanel() {
   const img = imagemAbertura();
-  return panel("Abertura da Missão", `<p class="small muted" style="margin-top:0">A imagem que aparece ao entrar na aba Missão. Ela fica só neste aparelho: não vai para o backup nem para a internet.</p>
+  return panel("Abertura da Missão", `<p class="small muted" style="margin-top:0">A imagem que aparece ao entrar na aba Missão. Ela fica só neste aparelho: não vai para a internet (só entra no arquivo do <b>Baixar fotos</b>, que fica com você).</p>
     ${img ? `<div class="ab-prev"><img src="${img}" alt="Imagem atual da abertura"></div>` : `<p class="small">Agora: a silhueta padrão.</p>`}
     <form data-act="aberturaImagem">
       <div class="field"><label for="ab-arq">${img ? "Trocar a imagem" : "Escolher imagem"}</label><input id="ab-arq" type="file" name="foto" accept="image/*" required></div>
@@ -300,6 +302,70 @@ actions.importData = async (_, el) => {
   let text;
   try { text = await file.text(); } catch { return sysMessage("Não consegui abrir o arquivo", `<p>${esc(file.name)} não pôde ser lido. Tente “Colar backup”.</p>`); }
   restoreFromText(text);
+};
+
+// ---- Fotos (2.6.10): ficam num armazém separado do backup. "Baixar fotos" salva um ou mais arquivos .json com as
+// fotos (em base64) e os dados de cada uma (data, ângulo, tipo, peso…); "Restaurar fotos" lê esses arquivos de volta.
+// Cada arquivo tem no máximo ~6 MB de texto, porque o app Android recebe o texto inteiro de uma vez.
+const FOTOS_TIPO = "sistema-fotos", PARTE_MAX = 6e6;
+const blobB64 = blob => new Promise((ok, erro) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => erro(r.error);
+  r.readAsDataURL(blob);
+});
+const b64Blob = (b64, mime) => {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: mime });
+};
+export async function arquivosDeFotos() {
+  const partes = [[]]; let tam = 0;
+  for (const p of await photos.all()) {
+    if (!(p.blob instanceof Blob)) continue;
+    const { blob, ...meta } = p;
+    const item = { ...meta, mime: blob.type || "image/jpeg", data: await blobB64(blob) };
+    if (tam + item.data.length > PARTE_MAX && partes.at(-1).length) { partes.push([]); tam = 0; }
+    partes.at(-1).push(item); tam += item.data.length;
+  }
+  const n = partes.reduce((t, x) => t + x.length, 0);
+  return { n, arquivos: n ? partes.map((fotos, i) => ({
+    nome: `sistema-fotos-${today()}${partes.length > 1 ? `-${i + 1}de${partes.length}` : ""}.json`,
+    texto: JSON.stringify({ tipo: FOTOS_TIPO, v: 1, criado: today(), parte: i + 1, partes: partes.length, fotos }),
+  })) : [] };
+}
+actions.exportarFotos = async () => {
+  toast("Preparando as fotos…", 2500);
+  let r;
+  try { r = await arquivosDeFotos(); } catch (e) { return sysMessage("Não consegui ler as fotos", `<p>${esc(String(e?.message || e))}</p>`); }
+  if (!r.n) return toast("Não há fotos neste aparelho.");
+  let ok = 0;
+  for (const a of r.arquivos) {
+    if (saveFile(a.nome, a.texto)) ok++;
+    if (!nativo) await new Promise(res => setTimeout(res, 500)); // o navegador baixa um de cada vez
+  }
+  const varios = r.arquivos.length > 1, nomes = r.arquivos.map(a => `<li>${esc(a.nome)}</li>`).join("");
+  if (ok < r.arquivos.length) return sysMessage("Fotos não salvas", `<p>Salvei ${ok} de ${r.arquivos.length} arquivo${varios ? "s" : ""}. Tente de novo.</p>`);
+  sysMessage("Fotos salvas", `<p><b>${r.n} foto${r.n === 1 ? "" : "s"}</b> em ${r.arquivos.length} arquivo${varios ? "s" : ""}${nativo ? " na pasta <b>Downloads</b>" : ""}:</p><ul class="small">${nomes}</ul>
+    <p class="small muted">Guarde ${varios ? "todos" : "o arquivo"} junto com o backup, fora do celular (Drive ou e-mail). Para trazer de volta: <b>Restaurar fotos</b>${varios ? ", um arquivo de cada vez" : ""}.</p>`);
+};
+actions.importarFotos = async (_, el) => {
+  const files = [...(el.files || [])]; el.value = "";
+  if (!files.length) return toast("Nenhum arquivo chegou do seletor.", 5000);
+  let n = 0, ruins = 0;
+  for (const f of files) {
+    let o;
+    try { o = JSON.parse(await f.text()); } catch { ruins++; continue; }
+    if (o?.tipo !== FOTOS_TIPO || !Array.isArray(o.fotos)) { ruins++; continue; }
+    toast("Restaurando as fotos…", 2500);
+    for (const { data, mime, ...meta } of o.fotos) {
+      if (!data) continue;
+      await photos.add({ ...meta, blob: b64Blob(data, mime || "image/jpeg") }); // mesmo id: não duplica
+      n++;
+    }
+  }
+  if (!n) return sysMessage("Nenhuma foto restaurada", `<p>${ruins ? "Esse arquivo não é um arquivo de fotos do Sistema (sistema-fotos-….json)." : "O arquivo não tinha fotos."}</p>`);
+  toast(`${n} foto${n === 1 ? "" : "s"} restaurada${n === 1 ? "" : "s"}.`, 4000);
+  setTimeout(() => location.reload(), 1200); // recarrega as fotos da abertura, do ritual e do progresso
 };
 
 actions.copyBackup = async () => {
