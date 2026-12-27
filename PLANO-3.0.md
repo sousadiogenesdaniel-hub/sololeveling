@@ -100,8 +100,8 @@ README e no Manual).
       a trilha do backup são ignoradas.
     - **[decidido]** Para ele: nível, XP e Ouro continuam (como no item 1); saem as três trilhas de hoje (calistenia,
       corrida e academia) e entra **Calistenia + meia maratona**.
-    - **[decidido, proposta sem objeção]** O histórico e os títulos que ainda valem continuam. A parte de calistenia
-      segue na etapa em que está. A de corrida tem escada nova e passa pela Medição. Se a classe escolhida não for
+    - **[decidido, proposta sem objeção]** O histórico e os títulos que ainda valem continuam. A trilha segue na
+      etapa em que a calistenia dele está, e a corrida entra calibrada pelo que ele corre hoje (Avaliação). Se a classe escolhida não for
       Necromante, as sombras ficam guardadas, não apagadas.
 25. **[decidido]** Troca de trilha = personagem novo. Salão de seleção quando houver mais de um. A troca é pedida depois
     da missão do dia e vale no dia seguinte; em dia de descanso ou viagem, o pedido é livre (detalhes no `PLANO-CLASSES.md`, seção 2).
@@ -127,6 +127,7 @@ README e no Manual).
     - **Local:** o jogador atual não tem poste, espaldar nem barra livre onde treina no parque, mas tem mais afastado.
       Então muscle up e human flag ficam juntos em 1 ou 2 dias da semana, marcados como "dia do local com barra alta"
       (o app já aceita até 3 locais de treino); nos outros dias, só o que dá para fazer no local de sempre.
+
 ## Lista de trilhas (27/12/2026)
 
 28. **[decidido]** Trilhas da 3.0 (outras podem entrar no futuro):
@@ -140,36 +141,46 @@ README e no Manual).
     | Corrida meia maratona | | |
     | Corrida maratona (a de hoje) | | |
 
-    - **[decidido]** Rank S: 10 km em ritmo de atleta amador; meia maratona em alta performance.
+    - **[decidido]** Rank S com corrida curta: 10 km em ritmo de atleta amador. Com meia maratona: ver o item 30.
     - **Como construir:** blocos que se combinam (calistenia, calistenia V, academia heavy, academia V, corrida 10 km,
       meia e maratona), não 12 trilhas escritas uma a uma. Corrigir um bloco corrige todas as trilhas que o usam.
     - **Calistenia V shape:** outro foco, sim. Menos séries longas de resistência, mais ombro e dorsal com variações
       difíceis e carga extra (mochila ou colete), 6 a 15 reps, e a proporção ombro ÷ cintura entra na prova de rank,
       como na Academia V.
     - **Academia + corrida** usa o bloco Academia V: a perna pesada do heavy lifting briga mais com a corrida.
-29. **[discutir]** Trilhas combinadas, proposta:
-    - Semana com 3 treinos de força e 3 de corrida, em dias alternados (nada de força e corrida na mesma sessão). A
-      corrida toma o lugar de parte do treino de pernas.
-    - Cada metade tem a própria etapa e avança no seu ritmo; o **rank é o da metade mais atrasada**. A Dungeon de Rank
-      cobra as duas, em dias diferentes.
-    - Provas da força iguais às da trilha pura. Com metade dos treinos por semana, essa metade leva cerca do dobro do
-      tempo (S em ~40 meses em vez de ~20). O segundo treino no dia passa a ser a outra metade e encurta isso.
-      Alternativa: provas da força em ~80% e o mesmo prazo da trilha pura.
-30. **[discutir]** Tempos do rank S na corrida (referência: homem de ~30 anos; o app ajusta por idade e sexo pela
-    tabela de age grade):
+29. **[decidido em 27/12] Trilha combinada é uma trilha só** (corrige a proposta anterior, de 3 dias de força e 3 de
+    corrida com etapas separadas, que foi descartada):
+    - **Todo treino tem calistenia e corrida juntas.** A calistenia é a de hoje inteira, com os exercícios novos (item
+      26). O treino fica mais longo, e tudo bem.
+    - **Um rank só e uma etapa só.** A corrida é um exercício do treino como a flexão: um tiro de 1.000 m é uma linha
+      da lista. Conta nos 80% do alvo e tem que ser feita para o treino valer na etapa. A Dungeon de Rank tem provas
+      dos dois tipos, para um rank único.
+    - O foco é a calistenia: a corrida é leve em vários dias e enxuta, só o bastante para cumprir as provas no prazo.
+    - Vale para todas as trilhas combinadas (calistenia ou academia + corrida).
+    - **Semana da Calistenia + meia maratona (conteúdo a cargo do Claude):**
 
-    | Distância | Trilha combinada (~64%) | Trilha só de corrida (~70%) |
-    |---|---|---|
-    | 10 km | 41 min | não há |
-    | Meia maratona | 1h30 | 1h22 |
-    | Maratona | 3h10 | 2h50 |
+      | Dia da fila | Calistenia | Corrida |
+      |---|---|---|
+      | 1 (depois do descanso) | Empurrar A | Longão |
+      | 2 | Puxar A | Leve |
+      | 3 | Pernas e core A | Trote de ~10 min, como aquecimento |
+      | 4 | Empurrar B | Leve |
+      | 5 | Puxar B | Forte: tiros numa semana, ritmo na outra |
+      | 6 | Pernas e core B | Trote de ~10 min, como aquecimento |
 
-31. **[discutir]** Escada da corrida na meia maratona combinada (3 corridas por semana, prazo contado do zero):
-    D 5 km sem parar (2 meses) · C 10 km (4 meses) · B **21 km sem parar** (6 a 7 meses) · A 21 km em 1h45 (11 a 12
-    meses) · S 21 km em 1h30 (~20 meses).
-    - Objetivo do jogador: meia maratona em ritmo de amador avançado até **dezembro de 2027**. Pela escada, nessa data
-      o alvo realista partindo do zero é 1h45; 1h30 depende do nível de hoje. **Falta saber:** tempo atual dele em 5 ou
-      10 km e a maior distância sem parar.
+    - Volume estimado por semana, do início ao fim de cada fase: D 9 → 14 km · C 14 → 22 · B 22 → 28 · A 28 → 37 ·
+      S 33 → 42. Longão: até 4,5 / 8 / 12 / 18 / 19 km. A semana leve (−30%) vale também para a corrida.
+    - Duração estimada (2,5 s por rep, 75 s de descanso): dias normais de 40 a 65 min no começo e de 65 a 90 min no
+      fim; dia do longão de ~45 min no começo a ~3 h no fim do S.
+    - **[discutir]** Poder dividir o treino do dia em dois horários (ex.: corrida de manhã, calistenia à noite), com
+      ponto nas duas partes. A missão só vale com as duas feitas no mesmo dia.
+30. **Provas de corrida da Calistenia + meia maratona:** D 3 km sem parar · C 5 km · B 10 km · A 21 km sem parar ·
+    **[decidido]** S 21 km em **2h30**. Prazos do zero, os da calistenia: 2, 4, 6 a 7, 11 e 20 meses.
+    - **[discutir]** Proposta: 2h30 já na prova do A (perto de dezembro de 2027, a data do objetivo do jogador) e
+      **2h00 no S**. 2h30 é mais lento que a mediana dos homens (~2h), e sem isso a fase do S quase não teria o que
+      evoluir na corrida.
+31. **[discutir]** Tempos do rank S das outras trilhas com corrida: definir depois do item 30. Referência para as só de
+    corrida (homem de ~30 anos, ~70% de age grade, ajustada por idade e sexo): meia 1h22, maratona 2h50.
 
 ## Dungeons
 
