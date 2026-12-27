@@ -3,24 +3,21 @@
 Decidido em conversa em dezembro de 2026. **Ainda não implementado.** Quando for feito, cada parte sai daqui e vira
 regra no README e no Manual. As decisões que ainda faltam estão no fim.
 
-## 1. A classe é o plano de treino
+## 1. Classe e trilha são coisas separadas (27/12/2026)
 
-- Cada classe tem o seu próprio plano de treino, que pode misturar modalidades (calistenia, corrida, academia).
-- Isso substitui o modelo de trilha principal + secundárias. Saem: promoção de secundária, troca de principal,
-  perdas acima do rank e corpos retidos.
-- **Rank E:** o jogador é **"Aprendiz de [classe]"**. Não existe mais "Humano". No rank D acontece a mudança de
-  classe (ex.: Aprendiz de Necromante → Necromante).
+Substitui a decisão anterior ("a classe é o plano de treino"), que está no histórico do Git.
 
-| Classe | Plano |
-|---|---|
-| **Assassino** | Corrida de tiros (velocidade, não maratona) + calistenia básica. Ágil e preciso nos golpes. |
-| **Necromante** | Calistenia de resistência: número de repetições, não carga. (Exército = volume.) |
-| **Tanque** | Academia com foco em carga (volume de peso). |
-| **Guerreiro** | Academia com foco no formato do corpo (V) + corrida de resistência curta. **Rank S da corrida: 10 km.** |
-| **Ranger** | Calistenia com foco no formato do corpo (V), mais força/carga do que muitas repetições + corrida de resistência longa. **Rank S da corrida: meia maratona.** Maratona completa dá uma premiação específica (a definir). |
-
-- O Mago sai (pode voltar um dia com um plano próprio).
-- O jogador provavelmente vai para o **Ranger**.
+- **[decidido]** **Trilha** = o treino (calistenia, corrida, academia). **Classe** = a identidade: coleção, prêmios,
+  poderes, cores, títulos. Qualquer classe pode ser jogada com qualquer trilha.
+- **[decidido]** Classe + trilha(s) formam o **personagem** e são escolhidas no início. Para mudar de trilha, cria-se
+  outro personagem.
+- **[decidido]** **Rank E:** o jogador é **"Aprendiz de [classe]"** (não existe mais "Humano"). No rank D acontece a
+  mudança de classe.
+- **[decidido]** O conteúdo de cada classe vem num documento do jogador; os campos "A pensar" são decididos juntos.
+- **[discutir]** Consequência: o combustível da coleção de cada classe tem que existir em **qualquer** trilha
+  (missões, recordes, marcos, dungeons, sequência). Se depender de km ou de barras, trava quem escolheu outra trilha.
+- Os alvos por classe da versão anterior (Guerreiro 10 km, Ranger meia maratona com prêmio para a maratona) saem: a
+  distância passa a ser da trilha Corrida.
 
 ## 2. Personagens
 
@@ -28,7 +25,10 @@ regra no README e no Manual. As decisões que ainda faltam estão no fim.
 - Tela de **Seleção de personagem**, como num MMO, sem senha (é a mesma pessoa no mesmo celular). O app abre no
   personagem logado; trocar fica em Mais → Personagens.
 - **Sempre há um personagem logado.** A missão do dia é a dele.
-- **Troca:** quando quiser, mas o pedido vale até as 23:59 e a troca só acontece **no dia seguinte**.
+- **Troca:** só depois de cumprida a **missão do dia** do personagem que começou o dia **[decidido em 27/12]**.
+  - **[discutir]** Proposta: mantém o resto da regra anterior (pedido até as 23:59, troca vale no dia seguinte), e em
+    dia sem missão (descanso, viagem) o pedido é livre.
+- Com mais de um personagem, o app tem um **salão de seleção de personagem** na entrada.
 - Personagem deslogado: sem missão, sem penalidade, não perde nada.
 
 | É da pessoa (igual em todos os personagens) | É do personagem |
@@ -68,7 +68,7 @@ regra no README e no Manual. As decisões que ainda faltam estão no fim.
 **Identidade:** 1. Nome da classe e do Aprendiz · 2. Descrição em uma linha · 3. Cores · 4. Cena da mudança de
 classe no rank D
 
-**Treino:** 5. Modalidades e o peso de cada uma · 6. Meta de cada rank, do D ao S · 7. Prazo de cada rank ·
+**Treino (agora é da trilha, não da classe; 5 a 13 saem do documento de cada classe):** 5. Modalidades e o peso de cada uma · 6. Meta de cada rank, do D ao S · 7. Prazo de cada rank ·
 8. Treinos da semana em cada rank (exercícios, séries, repetições, cargas, distâncias) · 9. Como a carga progride ·
 10. Provas da Dungeon de Rank (inclui critérios de corpo, como o V) · 11. Provas da Medição de Rank · 12. Mínimo de
 treinos por semana · 13. Exercícios das dungeons semanais
@@ -96,9 +96,9 @@ comandante)
 - Prêmios do rank E, agora que o Aprendiz já tem classe.
 - Títulos de cada classe, equivalentes aos do Necromante (sombras, comandantes, Monarca das Sombras). Títulos de
   classe só aparecem para quem é daquela classe; os gerais são iguais para todas.
-- A premiação da maratona completa do Ranger.
-- Migração do save atual: ele vira o primeiro personagem, sem perder nada. Falta decidir para onde vai o progresso
-  de corrida e academia (hoje secundárias) e se o personagem atual vira Ranger.
+- Se os feitos da trilha secundária também alimentam a coleção (hoje o corpo fica retido até ela virar principal, e
+  a troca de principal deixa de existir).
+- Migração do save atual: ver `PLANO-3.0.md`, item 24.
 - Em aberto: o passe de viagem valer também na Zona de Penalidade (só Netflix, Crunchyroll e Prime). Precisa de app
   Android novo.
 - **Chave do app Android:** ficou na máquina antiga e se perdeu. Na primeira mudança no Android: gerar uma chave nova,

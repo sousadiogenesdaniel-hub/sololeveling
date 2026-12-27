@@ -15,7 +15,8 @@ README e no Manual).
    - XP, nível, Ouro e o resto continuam como estavam em 24/12. As perdas das faltas até 24/12 ficam.
    - A sequência recomeça do zero.
    - Feito no app atual (antes da 3.0), no dia em que o jogador avisar.
-2. **[decidido] Classes pausadas.** O plano fica em `PLANO-CLASSES.md` e volta depois da 3.0.
+2. **[decidido em 27/12] Classes voltam para a 3.0** (a pausa foi desfeita: elas estão no motor do jogo). Plano em
+   `PLANO-CLASSES.md`.
 3. **[decidido] Foco da 3.0:** layout e problemas do app.
 4. **[decidido] App Android novo, com chave de assinatura nova** (a antiga se perdeu).
    - O jogador reinstala uma vez, levando o backup e as fotos (Perfil → Baixar backup e Baixar fotos).
@@ -73,10 +74,7 @@ README e no Manual).
 18. **[decidido]** Tirar o que é específico do Necromante quando o jogador não é Necromante: textos e design neutros
     sem classe; com classe, linguagem e design da classe escolhida.
 19. **[decidido]** Remover a parte de **Classes do rank D** do Exército.
-    - **[decidido]** Com as classes pausadas, **fica sem classe** por enquanto (inclusive quem chega no D).
-    - **[discutir]** O jogador atual é Necromante. Sem classe, ficam guardados (não apagados) e escondidos: Exército
-      (sombras, comandantes, invocação), bônus das sombras, novos itens do Arsenal (só caem com classe) e os títulos
-      do Necromante. Continua Necromante até a classe dele existir, ou fica sem classe já?
+    - Superado pelo item 23: todo jogador escolhe a classe no início.
 
 ### Títulos
 
@@ -88,6 +86,44 @@ README e no Manual).
     - **[decidido]** Títulos de classe só aparecem para quem é daquela classe. Os do Necromante continuam (só para
       Necromantes). Os equivalentes das outras classes ficam para quando as classes forem construídas.
     - Falta: a tabela com cada título, a regra de hoje e a proposta nova.
+
+## Início do jogo, trilhas e personagens (27/12/2026)
+
+23. **[decidido]** Ao iniciar o jogo, duas perguntas: **qual classe você será** e **quais trilhas escolhe percorrer**.
+    - **[discutir]** Quantas trilhas e qual dá o rank. Proposta: até **2**, uma principal (dá o rank e os prêmios) e
+      uma secundária, fixas no personagem. Reaproveita o motor de hoje; saem a promoção e a troca de principal.
+    - **[discutir]** Lançar a 3.0 com Necromante e Ranger prontos e as outras classes como "em breve".
+24. **[decidido]** Importar dados: antes das duas perguntas vem **"Continuar com a classe e a trilha?"**. Se sim, elas
+    não aparecem. Classe, trilhas e todos os personagens vão no backup.
+    - **[decidido]** Exceção: na primeira importação do jogador atual, as duas perguntas aparecem sempre, e a classe e
+      a trilha do backup são ignoradas.
+    - **[discutir]** Proposta para ele: nível, XP, Ouro, títulos e histórico continuam. Trilha já treinada continua na
+      etapa em que está; trilha nova passa pela Medição de Rank. Se a classe escolhida não for Necromante, a coleção de
+      sombras fica guardada, não apagada.
+25. **[decidido]** Troca de trilha = personagem novo. Salão de seleção quando houver mais de um. Troca só depois da
+    missão do dia (detalhes no `PLANO-CLASSES.md`, seção 2).
+
+## Trilha Calistenia: muscle up, handstand push up e human flag
+
+26. **[decidido]** Os três passam a ser treinados e a cair nas provas de rank, sem treino deles no rank E. O resto da
+    trilha fica como está. O conteúdo das trilhas é responsabilidade do Claude.
+27. **[discutir]** Escada proposta (linha = rank em que o jogador está; a prova é a do rank seguinte):
+
+    | Está no rank | Muscle up | Handstand push up | Human flag |
+    |---|---|---|---|
+    | E | nada novo (base: mergulho e remada) | nada novo (flexão pike, já existe) | nada novo (prancha lateral, já existe) |
+    | D | base: primeiras barras | sustentar a parada de mão na parede | prancha lateral mais longa |
+    | C | barra explosiva, mergulho na barra reta. **Prova B: 3 barras até o peito** | pike com pés altos, negativa na parede. **Prova B: parada de mão na parede, 45 s** | só preparação: suporte no poste, pernas no chão. Sem prova |
+    | B | negativas e os primeiros. **Prova A: 3 seguidos** | na parede. **Prova A: 5 seguidos** | grupada e depois pernas abertas. **Prova A: pernas abertas, 5 s de cada lado** |
+    | A | volume. **Prova S: 10 seguidos** | na parede. **Prova S: 15 seguidos, cabeça até o chão** | completa. **Prova S: 15 s de cada lado** |
+
+    - Tudo estrito (sem balanço). Entram **no lugar** de exercícios parecidos, no começo do treino, com poucas
+      repetições e longe da falha: tendão, punho e ombro adaptam mais devagar que músculo.
+    - Handstand push up **livre** (sem parede): não entra na prova (equilíbrio e risco de queda); vira título Mítico.
+    - Provas A e S em **2 dias** (dia 1: habilidades e força; dia 2: resistência). A do S passa de 10 para 13 provas.
+    - Falta saber: o jogador tem poste vertical ou espaldar para a human flag, e barra com espaço livre em cima?
+28. **[discutir]** Trilha Corrida continua como está: C 5 km, B 10 km, A 21 km, S 42 km. O "Híbrido" sai da lista
+    (escolher duas trilhas já faz isso).
 
 ## Em aberto, de antes
 
