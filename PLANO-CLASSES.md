@@ -94,6 +94,8 @@ comandante)
 - O conteúdo de cada classe: plano e provas por rank, item da classe, coleção, prêmio de cada rank, cores, títulos e
   poderes.
 - Prêmios do rank E, agora que o Aprendiz já tem classe.
+- Títulos de cada classe, equivalentes aos do Necromante (sombras, comandantes, Monarca das Sombras). Títulos de
+  classe só aparecem para quem é daquela classe; os gerais são iguais para todas.
 - A premiação da maratona completa do Ranger.
 - Migração do save atual: ele vira o primeiro personagem, sem perder nada. Falta decidir para onde vai o progresso
   de corrida e academia (hoje secundárias) e se o personagem atual vira Ranger.
