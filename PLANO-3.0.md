@@ -89,25 +89,28 @@ README e no Manual).
 
 ## Início do jogo, trilhas e personagens (27/12/2026)
 
-23. **[decidido]** Ao iniciar o jogo, duas perguntas: **qual classe você será** e **quais trilhas escolhe percorrer**.
-    - **[discutir]** Quantas trilhas e qual dá o rank. Proposta: até **2**, uma principal (dá o rank e os prêmios) e
-      uma secundária, fixas no personagem. Reaproveita o motor de hoje; saem a promoção e a troca de principal.
-    - **[discutir]** Lançar a 3.0 com Necromante e Ranger prontos e as outras classes como "em breve".
+23. **[decidido]** Ao iniciar o jogo, duas perguntas: **qual classe você será** e **qual trilha escolhe percorrer**.
+    - **[decidido]** **Uma trilha só por personagem.** Para outra trilha, cria-se outro personagem. Quem quer duas
+      modalidades escolhe uma trilha combinada (item 28). Saem do jogo: principal e secundárias, promoção, mínimo
+      semanal da principal e corpos retidos.
+    - **[decidido]** A 3.0 é lançada com **todas as classes** prontas.
 24. **[decidido]** Importar dados: antes das duas perguntas vem **"Continuar com a classe e a trilha?"**. Se sim, elas
     não aparecem. Classe, trilhas e todos os personagens vão no backup.
     - **[decidido]** Exceção: na primeira importação do jogador atual, as duas perguntas aparecem sempre, e a classe e
       a trilha do backup são ignoradas.
-    - **[discutir]** Proposta para ele: nível, XP, Ouro, títulos e histórico continuam. Trilha já treinada continua na
-      etapa em que está; trilha nova passa pela Medição de Rank. Se a classe escolhida não for Necromante, a coleção de
-      sombras fica guardada, não apagada.
-25. **[decidido]** Troca de trilha = personagem novo. Salão de seleção quando houver mais de um. Troca só depois da
-    missão do dia (detalhes no `PLANO-CLASSES.md`, seção 2).
+    - **[decidido]** Para ele: nível, XP e Ouro continuam (como no item 1); saem as três trilhas de hoje (calistenia,
+      corrida e academia) e entra **Calistenia + meia maratona**.
+    - **[decidido, proposta sem objeção]** O histórico e os títulos que ainda valem continuam. A parte de calistenia
+      segue na etapa em que está. A de corrida tem escada nova e passa pela Medição. Se a classe escolhida não for
+      Necromante, as sombras ficam guardadas, não apagadas.
+25. **[decidido]** Troca de trilha = personagem novo. Salão de seleção quando houver mais de um. A troca é pedida depois
+    da missão do dia e vale no dia seguinte; em dia de descanso ou viagem, o pedido é livre (detalhes no `PLANO-CLASSES.md`, seção 2).
 
 ## Trilha Calistenia: muscle up, handstand push up e human flag
 
 26. **[decidido]** Os três passam a ser treinados e a cair nas provas de rank, sem treino deles no rank E. O resto da
     trilha fica como está. O conteúdo das trilhas é responsabilidade do Claude.
-27. **[discutir]** Escada proposta (linha = rank em que o jogador está; a prova é a do rank seguinte):
+27. **[decidido, proposta sem objeção]** Escada (linha = rank em que o jogador está; a prova é a do rank seguinte):
 
     | Está no rank | Muscle up | Handstand push up | Human flag |
     |---|---|---|---|
@@ -121,9 +124,57 @@ README e no Manual).
       repetições e longe da falha: tendão, punho e ombro adaptam mais devagar que músculo.
     - Handstand push up **livre** (sem parede): não entra na prova (equilíbrio e risco de queda); vira título Mítico.
     - Provas A e S em **2 dias** (dia 1: habilidades e força; dia 2: resistência). A do S passa de 10 para 13 provas.
-    - Falta saber: o jogador tem poste vertical ou espaldar para a human flag, e barra com espaço livre em cima?
-28. **[discutir]** Trilha Corrida continua como está: C 5 km, B 10 km, A 21 km, S 42 km. O "Híbrido" sai da lista
-    (escolher duas trilhas já faz isso).
+    - **Local:** o jogador atual não tem poste, espaldar nem barra livre onde treina no parque, mas tem mais afastado.
+      Então muscle up e human flag ficam juntos em 1 ou 2 dias da semana, marcados como "dia do local com barra alta"
+      (o app já aceita até 3 locais de treino); nos outros dias, só o que dá para fazer no local de sempre.
+## Lista de trilhas (27/12/2026)
+
+28. **[decidido]** Trilhas da 3.0 (outras podem entrar no futuro):
+
+    | Só uma modalidade | Calistenia + corrida | Academia + corrida |
+    |---|---|---|
+    | Calistenia (a de hoje, com o item 26) | + corrida curta (10 km) | + corrida curta (10 km) |
+    | Calistenia V shape | + meia maratona | + meia maratona |
+    | Academia heavy lifting | + maratona | + maratona |
+    | Academia V shape (a de hoje) | | |
+    | Corrida meia maratona | | |
+    | Corrida maratona (a de hoje) | | |
+
+    - **[decidido]** Rank S: 10 km em ritmo de atleta amador; meia maratona em alta performance.
+    - **Como construir:** blocos que se combinam (calistenia, calistenia V, academia heavy, academia V, corrida 10 km,
+      meia e maratona), não 12 trilhas escritas uma a uma. Corrigir um bloco corrige todas as trilhas que o usam.
+    - **Calistenia V shape:** outro foco, sim. Menos séries longas de resistência, mais ombro e dorsal com variações
+      difíceis e carga extra (mochila ou colete), 6 a 15 reps, e a proporção ombro ÷ cintura entra na prova de rank,
+      como na Academia V.
+    - **Academia + corrida** usa o bloco Academia V: a perna pesada do heavy lifting briga mais com a corrida.
+29. **[discutir]** Trilhas combinadas, proposta:
+    - Semana com 3 treinos de força e 3 de corrida, em dias alternados (nada de força e corrida na mesma sessão). A
+      corrida toma o lugar de parte do treino de pernas.
+    - Cada metade tem a própria etapa e avança no seu ritmo; o **rank é o da metade mais atrasada**. A Dungeon de Rank
+      cobra as duas, em dias diferentes.
+    - Provas da força iguais às da trilha pura. Com metade dos treinos por semana, essa metade leva cerca do dobro do
+      tempo (S em ~40 meses em vez de ~20). O segundo treino no dia passa a ser a outra metade e encurta isso.
+      Alternativa: provas da força em ~80% e o mesmo prazo da trilha pura.
+30. **[discutir]** Tempos do rank S na corrida (referência: homem de ~30 anos; o app ajusta por idade e sexo pela
+    tabela de age grade):
+
+    | Distância | Trilha combinada (~64%) | Trilha só de corrida (~70%) |
+    |---|---|---|
+    | 10 km | 41 min | não há |
+    | Meia maratona | 1h30 | 1h22 |
+    | Maratona | 3h10 | 2h50 |
+
+31. **[discutir]** Escada da corrida na meia maratona combinada (3 corridas por semana, prazo contado do zero):
+    D 5 km sem parar (2 meses) · C 10 km (4 meses) · B **21 km sem parar** (6 a 7 meses) · A 21 km em 1h45 (11 a 12
+    meses) · S 21 km em 1h30 (~20 meses).
+    - Objetivo do jogador: meia maratona em ritmo de amador avançado até **dezembro de 2027**. Pela escada, nessa data
+      o alvo realista partindo do zero é 1h45; 1h30 depende do nível de hoje. **Falta saber:** tempo atual dele em 5 ou
+      10 km e a maior distância sem parar.
+
+## Dungeons
+
+32. **[decidido]** As dungeons refletem a trilha do personagem e são difíceis para o nível dele, conforme as
+    características de cada dungeon. O motor de geração vai ser definido em conversa própria, depois.
 
 ## Em aberto, de antes
 

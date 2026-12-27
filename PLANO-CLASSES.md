@@ -9,8 +9,9 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
 
 - **[decidido]** **Trilha** = o treino (calistenia, corrida, academia). **Classe** = a identidade: coleção, prêmios,
   poderes, cores, títulos. Qualquer classe pode ser jogada com qualquer trilha.
-- **[decidido]** Classe + trilha(s) formam o **personagem** e são escolhidas no início. Para mudar de trilha, cria-se
-  outro personagem.
+- **[decidido]** Classe + **uma** trilha formam o **personagem** e são escolhidas no início. Para mudar de trilha,
+  cria-se outro personagem. A lista de trilhas está no `PLANO-3.0.md`, item 28.
+- **[decidido]** A 3.0 é lançada com todas as classes.
 - **[decidido]** **Rank E:** o jogador é **"Aprendiz de [classe]"** (não existe mais "Humano"). No rank D acontece a
   mudança de classe.
 - **[decidido]** O conteúdo de cada classe vem num documento do jogador; os campos "A pensar" são decididos juntos.
@@ -26,8 +27,7 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
   personagem logado; trocar fica em Mais → Personagens.
 - **Sempre há um personagem logado.** A missão do dia é a dele.
 - **Troca:** só depois de cumprida a **missão do dia** do personagem que começou o dia **[decidido em 27/12]**.
-  - **[discutir]** Proposta: mantém o resto da regra anterior (pedido até as 23:59, troca vale no dia seguinte), e em
-    dia sem missão (descanso, viagem) o pedido é livre.
+  O pedido vale até as 23:59 e a troca acontece no dia seguinte. Em dia sem missão (descanso, viagem), é livre.
 - Com mais de um personagem, o app tem um **salão de seleção de personagem** na entrada.
 - Personagem deslogado: sem missão, sem penalidade, não perde nada.
 
@@ -96,8 +96,6 @@ comandante)
 - Prêmios do rank E, agora que o Aprendiz já tem classe.
 - Títulos de cada classe, equivalentes aos do Necromante (sombras, comandantes, Monarca das Sombras). Títulos de
   classe só aparecem para quem é daquela classe; os gerais são iguais para todas.
-- Se os feitos da trilha secundária também alimentam a coleção (hoje o corpo fica retido até ela virar principal, e
-  a troca de principal deixa de existir).
 - Migração do save atual: ver `PLANO-3.0.md`, item 24.
 - Em aberto: o passe de viagem valer também na Zona de Penalidade (só Netflix, Crunchyroll e Prime). Precisa de app
   Android novo.
