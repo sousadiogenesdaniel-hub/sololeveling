@@ -57,6 +57,8 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
 
 ## 4. Princípios para criar cada classe
 
+- **Rank S é elite**, bem acima do 1% da humanidade, alguém que as pessoas admiram. Peça final, títulos e prêmios do S
+  têm que passar por essa régua.
 - Toda classe é **colecionável**, como o Necromante coleciona sombras.
 - As 4 peças de cada classe: **combustível** (o esforço real que alimenta), **coleção**, **poderes** (só mais
   recompensa ou escolha; nunca treino mais leve nem penalidade menor) e **escada de títulos** própria.

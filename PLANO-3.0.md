@@ -22,6 +22,10 @@ README e no Manual).
    - O jogador reinstala uma vez, levando o backup e as fotos (Perfil → Baixar backup e Baixar fotos).
    - A chave nova vai para o jogador guardar num lugar privado.
 
+- **[decidido em 27/12] Premissa do rank S:** o rank S é elite, um ponto fora da curva, bem acima do 1% da humanidade;
+  alguém que as pessoas admiram. Toda meta de S (trilhas, títulos, dungeons, classes) tem que passar por essa régua:
+  na dúvida, a mais difícil.
+
 ## Layout e problemas
 
 ### Ritual (primeira abertura do dia) e Meu porquê
@@ -155,7 +159,7 @@ README e no Manual).
     - **Um rank só e uma etapa só.** A corrida é um exercício do treino como a flexão: um tiro de 1.000 m é uma linha
       da lista. Conta nos 80% do alvo e tem que ser feita para o treino valer na etapa. A Dungeon de Rank tem provas
       dos dois tipos, para um rank único.
-    - O foco é a calistenia: a corrida é leve em vários dias e enxuta, só o bastante para cumprir as provas no prazo.
+    - O foco é a calistenia: a corrida é leve em vários dias, com o volume necessário para cumprir as provas no prazo.
     - Vale para todas as trilhas combinadas (calistenia ou academia + corrida).
     - **Semana da Calistenia + meia maratona (conteúdo a cargo do Claude):**
 
@@ -168,19 +172,28 @@ README e no Manual).
       | 5 | Puxar B | Forte: tiros numa semana, ritmo na outra |
       | 6 | Pernas e core B | Trote de ~10 min, como aquecimento |
 
-    - Volume estimado por semana, do início ao fim de cada fase: D 9 → 14 km · C 14 → 22 · B 22 → 28 · A 28 → 37 ·
-      S 33 → 42. Longão: até 4,5 / 8 / 12 / 18 / 19 km. A semana leve (−30%) vale também para a corrida.
-    - Duração estimada (2,5 s por rep, 75 s de descanso): dias normais de 40 a 65 min no começo e de 65 a 90 min no
+    - Volume estimado por semana, do início ao fim de cada fase: D 9 → 14 km · C 14 → 22 · B 22 → 33 · A 33 → 45 ·
+      S 43 → 56. Longão: até 4,5 / 8 / 14 / 19 / 22 km, com trechos em ritmo de prova no A e no S. A semana leve (−30%)
+      vale também para a corrida.
+    - Duração estimada (2,5 s por rep, 75 s de descanso): dias normais de 40 a 65 min no começo e de ~80 a 100 min no
       fim; dia do longão de ~45 min no começo a ~3 h no fim do S.
-    - **[discutir]** Poder dividir o treino do dia em dois horários (ex.: corrida de manhã, calistenia à noite), com
+    - **[decidido, proposta sem objeção]** Poder dividir o treino do dia em dois horários (ex.: corrida de manhã, calistenia à noite), com
       ponto nas duas partes. A missão só vale com as duas feitas no mesmo dia.
-30. **Provas de corrida da Calistenia + meia maratona:** D 3 km sem parar · C 5 km · B 10 km · A 21 km sem parar ·
-    **[decidido]** S 21 km em **2h30**. Prazos do zero, os da calistenia: 2, 4, 6 a 7, 11 e 20 meses.
-    - **[discutir]** Proposta: 2h30 já na prova do A (perto de dezembro de 2027, a data do objetivo do jogador) e
-      **2h00 no S**. 2h30 é mais lento que a mediana dos homens (~2h), e sem isso a fase do S quase não teria o que
-      evoluir na corrida.
-31. **[discutir]** Tempos do rank S das outras trilhas com corrida: definir depois do item 30. Referência para as só de
-    corrida (homem de ~30 anos, ~70% de age grade, ajustada por idade e sexo): meia 1h22, maratona 2h50.
+30. **[decidido em 27/12] Provas de corrida da Calistenia + meia maratona** (as 2h30 citadas antes foram erro de
+    digitação):
+
+    | Rank | Prova | Prazo mínimo, contado do zero |
+    |---|---|---|
+    | D | 3 km sem parar | 2 meses |
+    | C | 5 km sem parar | 4 meses |
+    | B | 10 km sem parar | 6 a 7 meses |
+    | A | 21 km em 1h45 (~4:59/km) | 11 meses (perto do fim de 2027) |
+    | S | **21 km em 1h30** (~4:16/km) | 20 meses |
+
+    - O app ajusta os tempos por idade e sexo (tabela de age grade; referência: homem de ~30 anos).
+    - O prazo é o mínimo: a carga só sobe com 80% do treino no alvo, então a etapa se repete até a corrida acompanhar.
+31. **[discutir]** Rank S das outras trilhas com corrida, no mesmo nível de dificuldade: combinadas, 10 km em 41 min e
+    maratona em 3h10; só corrida, meia em 1h22 e maratona em 2h50.
 
 ## Dungeons
 
