@@ -33,4 +33,4 @@ export function quadro(p, { tam, nome, dentro, aura = .5, classe = "" }) {
     <rect width="100" height="120" fill="url(#${p.id}a)"/>${dentro}</svg>`;
 }
 // número estável tirado do nome: escolhe as variações de cada peça
-export const semente = s => [...String(s)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+export const semente = s => [...String(s)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) & 0x7fffffff, 7);

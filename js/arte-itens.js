@@ -1,5 +1,7 @@
 // Arte dos itens do Arsenal: SVG desenhado aqui mesmo (metal escuro, brilho na cor do item). Os não obtidos viram
 // silhueta escura; os Lendários têm raios dourados girando atrás (CSS .raios).
+import itensClasses from "./arte/itens-classes.js";
+import { retratoEzer } from "./arte/ezer.js";
 let seq = 0;
 const el = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
 const rot = (a, s) => `<g transform="rotate(${a} 50 50)">${s}</g>`;
@@ -275,9 +277,13 @@ const DESENHO = {
 };
 
 // tam = largura em px; bloq = silhueta (item ainda não obtido)
+Object.assign(DESENHO, itensClasses({ adaga, banda, livroFechado, estrela, rot, borda }));
+// Item de classe com formas: o desenho muda com o rank ("beauseant-D"… ). Ezer tem arte própria.
+export const temArte = id => id === "ezer" || !!DESENHO[id] || !!DESENHO[id + "-D"];
 export function arteItem(it, { tam = 96, bloq = false } = {}) {
-  const P = "it" + (++seq) + "-", c = it.cor, lend = it.rar === "lendario";
-  const d = DESENHO[it.id](P, c);
+  if (it.id === "ezer" && !bloq) return retratoEzer(it.forma || "D", tam);
+  const P = "it" + (++seq) + "-", c = it.cor, lend = it.rar === "lendario" && !it.forma;
+  const d = (DESENHO[it.id] || DESENHO[`${it.id}-${it.forma || "D"}`] || DESENHO["coleira-de-corda-trancada"])(P, c);
   let peca = d.peca;
   if (bloq) peca = peca.replace(/fill="(?!none)[^"]*"/g, 'fill="#0b0e16"').replace(/stroke="[^"]*"/g, 'stroke="#2c3446"');
   const raios = lend ? `<g class="raios" opacity="${bloq ? .55 : .9}">${Array.from({ length: 18 }, (_, i) => `<path d="M50 50L48.4 -6H51.6Z" fill="#ffc94d" opacity=".22" transform="rotate(${i * 20} 50 50)"/>`).join("")}</g>
