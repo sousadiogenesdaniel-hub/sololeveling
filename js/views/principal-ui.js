@@ -7,7 +7,7 @@ import { modal, toast, showEvents } from "../ui.js";
 import { RANK_ORDER, reconhecido, rankTrilhaIdx, rankLegadoIdx } from "../rank.js";
 import { trackById, ativas, CONF_DIAS } from "../tracks.js";
 import { principalId, precisaEscolherPrincipal, tornarPrincipal, perdasAcima, rankAoPromover, rotuloRank, nomeTrilha, MINIMO } from "../principal.js";
-import { K, chefeDe, itemClasse } from "../classes.js";
+import { K, chefeDe, itemClasse, noExercito } from "../classes.js";
 import { mostrarClasseSePreciso } from "./recompensas-ui.js";
 
 // Janela de sim/não com HTML no corpo
@@ -21,7 +21,7 @@ const escolher = (titulo, html, sim, nao = "Cancelar") => new Promise(res => {
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export function textoPremios(pr) {
   if (!pr || (!pr.comandantes.length && !pr.corpos)) return "";
-  const l = [pr.comandantes.length ? `${pr.comandantes.map(k => chefeDe(k).nome).join(", ")} no Exército` : "",
+  const l = [pr.comandantes.length ? `${pr.comandantes.map(k => chefeDe(k).nome).join(", ")} ${noExercito()}` : "",
     pr.corpos ? `${K().t.guardado(pr.corpos)} que a trilha guardava` : ""].filter(Boolean);
   return `<p class="small glow">Prêmios da principal: ${l.join(" · ")}.</p>`;
 }

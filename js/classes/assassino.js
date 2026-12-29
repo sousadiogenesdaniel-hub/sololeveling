@@ -126,7 +126,7 @@ export default {
     falhou: "A LUZ SE APAGOU", fim: "OS PAPÉIS QUEIMARAM", fimN: n => `${n} contato${n > 1 ? "s se assustaram e queimaram" : " se assustou e queimou"} os papéis.`,
     entrou: n => `${n} abriu a porta`, naoEntrou: n => `${n} apag${n > 1 ? "aram" : "ou"} a luz`, perdidos: n => `${n} queim${n > 1 ? "aram" : "ou"} os papéis`,
     grupo: "O grupo", obtida: "Recrutado em", nasceu: "Entrou como", chance: "chance de recrutamento", chefeNovo: "Uma sociedade inteira é sua",
-    chefeEspera: "Ele entregou o selo. A sociedade espera por você no Exército.", guardado: n => n === 1 ? "1 informação" : `${n} informações`,
+    chefeEspera: "Ele entregou o selo. A sociedade espera por você nos Fedayeen.", guardado: n => n === 1 ? "1 informação" : `${n} informações`,
     boasVindas: n => `Os seus feitos trouxeram <b>${n === 1 ? "1 informação" : `${n} informações`}</b>. Cada uma leva a uma porta: bata três vezes, no ritmo certo, e diga "Seja meus olhos".`,
     cresceu: n => n > 1 ? `Seus ${n} Fedayeen ganharam experiência` : "Seu Fedai ganhou experiência", ouro: "A rede vendeu o que ouviu",
     passivos: "Informante +1, Infiltrado +3, até +40", sorte: "Agente +1%, até +10%",

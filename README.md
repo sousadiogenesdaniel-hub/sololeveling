@@ -228,6 +228,10 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 
   Por dentro o motor é um só: os graus se chamam sempre soldado, elite, cavaleiro, comandante e marechal, e os espaços,
   arma, livro, anel e manto. Os nomes de cada classe vêm de `js/classes/<classe>.js`.
+- **Nome do menu:** o menu do exército leva o nome dele em cada classe (Exército das Sombras, Exército Selvagem, Fedayeen,
+  Ordem do Templo, Legião de Emet), e os avisos usam o mesmo nome. "Exército" só aparece antes de escolher a classe.
+- **Conversão de classe** (só para quem importa o jogo da versão 2 e escolhe outra classe): cada corpo, sombra e item vira
+  o par dele na classe nova, com o mesmo grau, rank, nível e data (`converterClasse` em `js/colecao.js`). Nada se perde.
 - **Registro:** 100 peças com nome e número (#001–#100): 65 do 1º grau, 20 do 2º, 10 do 3º, 4 chefes e a peça final. Por
   rank: D 20, C 25, B 25, A 20, S 10; uma peça só vem com o jogador no rank dela ou acima, então o Registro só fecha no
   S. As que faltam aparecem como "???". Cada classe mostra o Registro do seu jeito: terras (Ranger), quadro de

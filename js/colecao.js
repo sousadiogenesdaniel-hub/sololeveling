@@ -8,7 +8,7 @@ import { GRAUS, novoCorpo } from "./feitos.js";
 import { weekStart, levelInfo, RANK_ORDER } from "./game.js";
 import { rankJogador } from "./rank.js";
 import { bonus, darItem, arsenalFinal } from "./premios.js";
-import { CLASSES, K, classeDe, classeAtual, desperto, chefeDe, grauDe, itemClasse, poderEquipado, usoLivre, marcarUso, temFormas, formaAtual, RANKS_REG } from "./classes.js";
+import { CLASSES, K, classeDe, classeAtual, desperto, chefeDe, grauDe, itemClasse, poderEquipado, usoLivre, marcarUso, temFormas, formaAtual, itensDe, RANKS_REG } from "./classes.js";
 
 export { GRAUS, RANKS_REG };
 
@@ -27,6 +27,30 @@ export function despertarClasse() {
   if (temFormas()) S.forma = { r: "D", desde: today() };
   darItem(itemClasse().id, "Mudança de classe (rank D)");
   return true;
+}
+// 3.0: o jogador que importa o jogo da versão 2 escolhe a classe de novo, e nada se perde. A coleção e o Arsenal das cinco
+// classes têm a mesma estrutura: a peça nº 12 de uma vira a nº 12 da outra (mesmo rank e grau, com o nível, a data e a
+// origem dela); cada item vira o do mesmo espaço e rank. As pistas (S.corpos) já são iguais em todas. O item da classe
+// começa na primeira forma e avança uma por semana, como em quem entra num rank alto.
+export function converterClasse(id) {
+  const de = classeAtual(), para = classeDe(id);
+  if (!para || !de || de === para) return null;
+  const A = catalogo(de), B = catalogo(para), iA = itensDe(de), iB = itensDe(para), mapa = {};
+  for (const s of S.sombras || []) {
+    const c = B[A.findIndex(x => x.id === s.cat)];
+    if (c) Object.assign(s, { cat: c.id, nome: c.nome });
+  }
+  for (const b of iA) { // o par de cada item: classe com classe, Inferno com Inferno, e o resto por espaço, rank e ordem
+    const igual = x => x.dado === b.dado && x.portao === b.portao && x.slot === b.slot && x.rank === b.rank;
+    mapa[b.id] = iB.filter(igual)[iA.filter(igual).indexOf(b)]?.id;
+  }
+  for (const i of S.itens || []) i.base = mapa[i.base] || i.base;
+  for (const k of Object.keys(S.equip || {})) S.equip[k] = mapa[S.equip[k]] || S.equip[k];
+  S.classe = id;
+  for (const k of ["forma", "invocacao", "poderGuardado", "recado", "usos"]) delete S[k];
+  for (const c of S.corpos || []) delete c.alvos; // o nome previsto era de uma peça da classe antiga
+  if (S.classeEm && temFormas()) S.forma = { r: "D", desde: today() };
+  return { pecas: (S.sombras || []).length, itens: (S.itens || []).length, pistas: (S.corpos || []).length };
 }
 // Jogos de antes da 3.0: quem já tinha a classe continua com ela
 export function migrarClasse() {

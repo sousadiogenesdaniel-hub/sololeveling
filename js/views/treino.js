@@ -14,7 +14,7 @@ import { statusList, avaliacaoLiberada, avaliacaoForm, provasHoje, avaliouHoje }
 import { camposProva, lerProva, metaEmKg, cargaSugerida, registrarCargas } from "../carga.js";
 import { posMissao } from "../recompensas.js";
 import { derrotarChefe, avancarForma } from "../colecao.js";
-import { K, chefeDe, desperto } from "../classes.js";
+import { K, chefeDe, desperto, noExercito, oExercito } from "../classes.js";
 import { arteCol } from "../arte-colecao.js";
 import { telaMissaoConcluida, mostrarRecordes, mostrarClasseSePreciso, mostrarFormaNova } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
@@ -164,15 +164,15 @@ function chefeHtml(ph, st) {
     <div class="grow"><div class="small muted">Chefe da Dungeon de Rank ${ph.rank}</div><b style="color:${k.cor}">${k.nome}</b>
     <div class="hp" style="margin-top:6px"><i style="width:${Math.round(hp * 100)}%"></i></div>
     <div class="small muted">${st.tentativa === 2 ? `A 1ª tentativa causou ${Math.round((1 - hp) * 100)}% de dano. Cada prova é uma parte da vida dele.` : "Cada prova é uma parte da vida dele. Bata todas as metas para derrotá-lo."}</div>
-    ${!pri ? `<div class="small muted" style="margin-top:4px">Trilha secundária: o chefe cai, mas não vai para o Exército. Ele e a classe vêm só da trilha principal.</div>`
-      : ph.rank === "D" && !desperto() ? `<div class="small glow" style="margin-top:4px">Vencer este chefe abre a sua classe: ${S.classe ? K().nome : "escolha uma no Exército"}.</div>` : ""}</div></div>`;
+    ${!pri ? `<div class="small muted" style="margin-top:4px">Trilha secundária: o chefe cai, mas não vai para ${oExercito()}. Ele e a classe vêm só da trilha principal.</div>`
+      : ph.rank === "D" && !desperto() ? `<div class="small glow" style="margin-top:4px">Vencer este chefe abre a sua classe: ${S.classe ? K().nome : `escolha uma ${noExercito()}`}.</div>` : ""}</div></div>`;
 }
 // O que a vitória dá (principal ou secundária)
 function sobreVitoria(ph, st) {
   const t = currentTrack(), pri = S.track.id === principalId();
   if (st.conf) return `<p class="small glow">Venceu: o rank ${ph.rank} passa a ser o seu (degrau confirmado), com +${R.testeXp} XP, +${R.testeOuro} Ouro e os prêmios do rank${ph.rank === "D" && !desperto() ? " (a mudança de classe)" : ""}.</p>`;
   return pri
-    ? `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome} (a principal) e o seu` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP, +${R.testeOuro} Ouro e o chefe do seu lado, no Exército.</p>`
+    ? `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome} (a principal) e o seu` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP, +${R.testeOuro} Ouro e o chefe do seu lado, ${noExercito()}.</p>`
     : `<p class="small glow">Venceu: rank ${ph.rank} na ${t.nome} (secundária). A fase seguinte começa e você ganha +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha.</p>`;
 }
 
@@ -222,9 +222,9 @@ function testCard() {
 
 const textoChefe = (ch, ph, trilha) => {
   const k = chefeDe(ph.rank), t = K().t;
-  return `<p>${ch.corpo.cmd ? `Chefe derrotado: <b style="color:${k.cor}">${esc(k.nome)}</b>. ${!desperto() ? "Ele espera por você no Exército."
-      : ch.corpo.grau === "marechal" ? `${t.final} espera no Exército: exige ${t.finalExige}.` : t.chefeEspera}`
-    : `Chefe derrotado de novo: ${t.pistaGrau.cavaleiro} no Exército.`}</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
+  return `<p>${ch.corpo.cmd ? `Chefe derrotado: <b style="color:${k.cor}">${esc(k.nome)}</b>. ${!desperto() ? `Ele espera por você ${noExercito()}.`
+      : ch.corpo.grau === "marechal" ? `${t.final} espera ${noExercito()}: exige ${t.finalExige}.` : t.chefeEspera}`
+    : `Chefe derrotado de novo: ${t.pistaGrau.cavaleiro} ${noExercito()}.`}</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
 };
 
 actions.submitTest = async data => {
@@ -268,7 +268,7 @@ actions.submitTest = async data => {
   const ch = pri ? derrotarChefe(ph.rank) : null; save();
   const acabou = trackFinished(), prox = currentPhase();
   const chefe = pri ? textoChefe(ch, ph, trilha)
-    : `<p>Chefe derrotado. Como a ${trilha} é secundária, ele não vai para o Exército: chefes e classe vêm só da trilha principal.</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
+    : `<p>Chefe derrotado. Como a ${trilha} é secundária, ele não vai para ${oExercito()}: chefes e classe vêm só da trilha principal.</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
   refresh();
   await showEvents("Meta conquistada", [ev], chefe + (acabou
     ? `<p class="glow">Você concluiu a trilha inteira. O Sistema reconhece um Monarca.</p>`

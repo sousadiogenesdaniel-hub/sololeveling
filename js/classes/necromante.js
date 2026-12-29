@@ -63,7 +63,7 @@ export default {
     falhou: "A EXTRAÇÃO FALHOU", fim: "A SOMBRA VIROU CINZAS", fimN: n => `${n} corpo${n > 1 ? "s viraram" : " virou"} cinzas.`,
     entrou: n => `${n} se levantou`, naoEntrou: n => `${n} não se levant${n > 1 ? "aram" : "ou"}`, perdidos: n => `${n} vir${n > 1 ? "aram" : "ou"} cinzas`,
     grupo: "Esquadrão", obtida: "Extraída em", nasceu: "Nasceu", chance: "chance de extração", chefeNovo: "Comandante extraído",
-    chefeEspera: "O corpo dele aguarda a extração no Exército.", guardado: n => `${n} corpo${n === 1 ? "" : "s"}`,
+    chefeEspera: "O corpo dele aguarda a extração no Exército das Sombras.", guardado: n => `${n} corpo${n === 1 ? "" : "s"}`,
     boasVindas: n => `Os seus feitos deixaram <b>${n} corpo${n === 1 ? "" : "s"}</b> esperando. Diga "Levante-se" e forme o seu exército.`,
     cresceu: n => n > 1 ? `Suas ${n} sombras ganharam experiência` : "Sua sombra ganhou experiência", ouro: "O Exército das Sombras trabalhou por você",
     passivos: "Soldado +1, Cavaleiro +3, até +40", sorte: "Elite +1%, até +10%",

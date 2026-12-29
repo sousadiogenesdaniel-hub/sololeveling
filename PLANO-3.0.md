@@ -46,15 +46,18 @@ README e no Manual).
 ### Menu (Mais)
 
 9. **[decidido]** Ordem: 1 Perfil · 2 Condição · 3 Medidas · 4 Atividades extras · 5 Dungeons · 6 Salão dos Títulos ·
-   7 Exército · 8 Salão dos Artefatos · 9 Diário · 10 Loja · 11 Penalidades · 12 Impulso · 13 Registro do Sistema ·
+   7 Exército (com o nome da classe, item 13) · 8 Salão dos Artefatos · 9 Diário · 10 Loja · 11 Penalidades · 12 Impulso · 13 Registro do Sistema ·
    14 Bloqueio de apps.
    - **[decidido]** O **Meu porquê** (editar a frase e as fotos do ritual) fica dentro do **Perfil**.
 10. **[decidido]** **Fotos** entra em **Medidas**, no fim da tela.
 11. **[decidido]** **Registro de Dungeons** entra em **Dungeons**.
 12. **[decidido]** **Relatório semanal** vai para o fim da aba **Evolução**.
     - **[decidido]** Continua abrindo sozinho, como pop-up, na primeira abertura do app em cada semana.
-13. **[decidido]** Renomear: Sala dos Títulos → **Salão dos Títulos**; Exército das Sombras → **Exército**; Arsenal →
-    **Salão dos Artefatos** (o layout do Arsenal fica como está, em todos os textos que falam dele).
+13. **[decidido]** Renomear: Sala dos Títulos → **Salão dos Títulos**; Arsenal → **Salão dos Artefatos** (o layout do Arsenal
+    fica como está, em todos os textos que falam dele).
+    - **[decidido em 29/12, feito na branch `versao-3`]** O menu Exército leva o nome do exército da classe: Exército das
+      Sombras, Exército Selvagem, Fedayeen, Ordem do Templo ou Legião de Emet. Os avisos que apontam para ele usam o
+      mesmo nome. "Exército" só aparece para quem ainda não escolheu a classe.
 
 ### Condição
 
@@ -76,21 +79,26 @@ README e no Manual).
 
 ### Exército
 
-18. **[decidido]** Tirar o que é específico do Necromante quando o jogador não é Necromante: textos e design neutros
-    sem classe; com classe, linguagem e design da classe escolhida.
+18. **[decidido, corrigido em 29/12, feito na branch `versao-3`]** Tudo segue a classe do jogador: textos, cores e
+    design, como na prévia das classes. Não existe mais versão neutra, porque todo jogador escolhe a classe no início.
 19. **[decidido]** Remover a parte de **Classes do rank D** do Exército.
     - Superado pelo item 23: todo jogador escolhe a classe no início.
 
 ### Títulos
 
-20. **[decidido]** **Mesmos títulos para todas as classes** (a ideia de títulos por classe foi descartada).
-21. **[decidido]** Remover as escadas por trilha ("Calistênico rank X", "Corredor rank Y"…).
-22. **[decidido]** Revisar a dificuldade: título tem que ser um desafio de verdade, dentro do que a jornada até o rank
-    pede. Ex.: **O Incansável** = 211 km de **corrida** (5 maratonas), não 100 km somando caminhada e bike.
-    - **[decidido]** Quem já tem um título que ficou mais difícil **perde** até cumprir a regra nova.
-    - **[decidido]** Títulos de classe só aparecem para quem é daquela classe. Os do Necromante continuam (só para
-      Necromantes). Os equivalentes das outras classes ficam para quando as classes forem construídas.
-    - Falta: a tabela com cada título, a regra de hoje e a proposta nova.
+20. **[decidido, corrigido em 29/12]** Três tipos de título: **para todos**, **de trilha** (dependem da trilha do jogador)
+    e **de classe** (9 por classe, já definidos em `js/classes/`; não mudam). A anotação de que títulos por classe foram
+    descartados estava errada.
+21. **[decidido]** Remover as escadas por trilha ("Calistênico rank X", "Corredor rank Y"…). Os títulos de trilha novos
+    são feitos (reps, km, habilidades), não ranks.
+22. **[decidido]** Revisar a dificuldade: título tem que ser um desafio de verdade, difícil mas possível, dentro do que a
+    jornada até o rank pede. Ex.: **O Incansável** = 211 km de **corrida** (5 maratonas).
+    - **[decidido]** Quem já tem um título que ficou mais difícil **perde** até cumprir a regra nova. O que já foi feito
+      continua contando.
+    - **[decidido]** Títulos de classe só aparecem para quem é daquela classe.
+    - **[aguarda aprovação do jogador, 29/12]** Lista completa no documento "Títulos da 3.0"
+      (https://claude.ai/artifact/KRgjwwKmmDtgzgcMSP7R6x): 24 para todos, 24 de trilha e 45 de classe. Só entra no código
+      depois da aprovação.
 
 ## Início do jogo, trilhas e personagens (27/12/2026)
 
@@ -102,12 +110,14 @@ README e no Manual).
 24. **[decidido]** Importar dados: antes das duas perguntas vem **"Continuar com a classe e a trilha?"**. Se sim, elas
     não aparecem. Classe, trilhas e todos os personagens vão no backup.
     - **[decidido]** Exceção: na primeira importação do jogador atual, as duas perguntas aparecem sempre, e a classe e
-      a trilha do backup são ignoradas.
+      a trilha do backup são ignoradas. **[confirmado em 29/12]** Ele abre a 3.0 como um jogador novo, com as duas
+      perguntas, mesmo com os dados da versão 2 importados.
     - **[decidido]** Para ele: nível, XP e Ouro continuam (como no item 1); saem as três trilhas de hoje (calistenia,
       corrida e academia) e entra **Calistenia + meia maratona**.
     - **[decidido, proposta sem objeção]** O histórico e os títulos que ainda valem continuam. A trilha segue na
       etapa em que a calistenia dele está, e a corrida entra calibrada pelo que ele corre hoje (Avaliação). Se a classe escolhida não for
-      Necromante, as sombras ficam guardadas, não apagadas.
+      Necromante, a coleção **vira a da classe nova** **[decidido em 29/12, motor feito na branch `versao-3`]**: cada
+      corpo guardado, sombra e item vira o par dele (mesmo grau, rank e nível). Nada se perde (`converterClasse`).
 25. **[decidido]** Troca de trilha = personagem novo. Salão de seleção quando houver mais de um. A troca é pedida depois
     da missão do dia e vale no dia seguinte; em dia de descanso ou viagem, o pedido é livre (detalhes no `PLANO-CLASSES.md`, seção 2).
 

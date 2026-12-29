@@ -9,7 +9,7 @@ import { cenaFx, critFx, reliquiaFx } from "../fx-classe.js";
 import { arteItem } from "../arte-itens.js";
 import { levelInfo, grant, R, diaDeMedirHoje, semanalDaXp } from "../game.js";
 import { RAR, slotNome, migrarArsenal, possui, HP } from "../premios.js";
-import { CLASSES, K, classeDe, chefeDe, grauDe, desperto, itemClasse, formaAtual, nomeForma, poderEquipado } from "../classes.js";
+import { CLASSES, K, classeDe, chefeDe, grauDe, desperto, itemClasse, formaAtual, nomeForma, poderEquipado, noExercito, oExercito } from "../classes.js";
 import { escolherClasse, despertarClasse, precisaEscolherClasse, precisaDespertar, migrarClasse, avancarForma, virarSemanaPoder, corpos, sombras, migrarRegistro, catBase, nomeSombra } from "../colecao.js";
 import { arteCol } from "../arte-colecao.js";
 import { cenario } from "../arte/cenarios.js";
@@ -81,15 +81,15 @@ export async function telaMissaoConcluida(events, pos, w = null) {
   await aviso("Missão diária concluída", `${momento(voltando() ? "volta" : "missao")}<p class="small muted" style="margin:0">[ O Sistema reconhece o seu esforço ]</p>
     <ul class="list">${todos.filter(e => e.xp || e.gold || e.hp || e.motivo).map(linhaEv).join("")}
       ${pos.linhas.map(linhaTxt).join("")}${pos.marcos.map(m => linhaTxt(`Marco: ${m.texto}`)).join("")}</ul>
-    <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${K().t.guardado(corposNovos)} esperando no Exército` : ""}
-      ${retidos.length ? `<br>${K().t.guardado(retidos.length)} fica na ${trackById(retidos[0].corpo.retido)?.nome || "trilha secundária"}: só vai para o Exército se ela virar a principal.` : ""}</p>`,
+    <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${K().t.guardado(corposNovos)} esperando ${noExercito()}` : ""}
+      ${retidos.length ? `<br>${K().t.guardado(retidos.length)} fica na ${trackById(retidos[0].corpo.retido)?.nome || "trilha secundária"}: só vai para ${oExercito()} se ela virar a principal.` : ""}</p>`,
     { botao: "Abrir o Baú do Sistema" });
   await abrirBauAnimado();
   await anunciarDungeonRank(); // a missão de hoje pode ter aberto a Dungeon de Rank (metade ou fim da fase)
   if (pos.campo?.bau) await bauFx(pos.campo.bau.raridade, RAR[pos.campo.bau.raridade].nome, RAR[pos.campo.bau.raridade].cor, pos.campo.bau.premios);
   await mostrarCrescimento(pos.niveis, pos.evolucoes);
   await mostrarTitulos(pos.titulos);
-  if (escolhasAbertas().length) await aviso(poderEquipado("reescolher").nome, `<p>Viu o prêmio e pensou melhor? A escolha de hoje pode mudar <b>uma vez</b>, no Exército.</p>
+  if (escolhasAbertas().length) await aviso(poderEquipado("reescolher").nome, `<p>Viu o prêmio e pensou melhor? A escolha de hoje pode mudar <b>uma vez</b>, ${noExercito()}.</p>
     <a class="btn block" href="#/exercito" data-close>Rever a escolha</a>`, { botao: "Deixar como está" });
   await mostrarClasseSePreciso();
   refresh();
@@ -139,7 +139,7 @@ export async function mostrarRecordes() {
     const novos = lista.length, ret = lista.filter(r => typeof r.corpo === "string");
     const lbl = `${novos} recorde${novos > 1 ? "s" : ""}`, t = K().t;
     toast(ret.length === novos ? `${lbl} na ${trackById(ret[0].corpo)?.nome || "secundária"}: ${t.guardado(novos)} fica por lá até ela virar a principal.`
-      : desperto() ? `${lbl}: ${t.guardado(novos)} esperando no Exército.` : `${lbl}! ${t.guardado(novos)} fica à sua espera até o rank D.`, 4500);
+      : desperto() ? `${lbl}: ${t.guardado(novos)} esperando ${noExercito()}.` : `${lbl}! ${t.guardado(novos)} fica à sua espera até o rank D.`, 4500);
   }
   await mostrarTitulos(checarConquistas());
   save();
@@ -187,7 +187,7 @@ export async function mudancaDeClasse() {
   await mostrarItem(it);
   await aviso(`Você agora é um ${c.nome}`, `<p>${c.t.boasVindas(n)}</p>
     <p class="small muted"><b>${esc(c.item.formas ? `${c.item.nome}: ${nomeForma("D")}` : c.item.nome)}</b> é a primeira peça do seu Arsenal. ${folga.f ? "A" : "O"} <b>${folga.nome}</b> sobe 1 por missão, e ${HP.folga} valem um dia de folga (${folga.folga}).
-    As outras 20 peças caem das Dungeons.</p>`, { botao: "Ir para o Exército" });
+    As outras 20 peças caem das Dungeons.</p>`, { botao: `Ir para ${oExercito()}` });
   save(); go("exercito");
 }
 export async function mostrarClasseSePreciso() {
@@ -311,7 +311,7 @@ export async function anunciarDungeonRank() {
   await aviso(`Dungeon de Rank ${a.rank}`, `<p class="mid" style="color:${cor};margin-top:0"><b>${esc(a.nome)}</b></p>
     ${a.reabriu ? `<p class="small muted">Passaram os 7 dias desde a última entrada.</p>` : ""}${como}
     <p>Chefe: <b style="color:${k.cor}">${esc(k.nome)}</b>. Cada prova é uma parte da vida dele: bata a meta em todas para derrotá-lo.</p>
-    <p class="small glow">${S.track?.id === principalId() ? `Vencendo: rank ${a.rank} na hora, +${R.testeXp} XP, +${R.testeOuro} Ouro e ${a.rank === "D" && !desperto() ? "a mudança de classe" : "o chefe do seu lado, no Exército"}.`
+    <p class="small glow">${S.track?.id === principalId() ? `Vencendo: rank ${a.rank} na hora, +${R.testeXp} XP, +${R.testeOuro} Ouro e ${a.rank === "D" && !desperto() ? "a mudança de classe" : `o chefe do seu lado, ${noExercito()}`}.`
       : `Trilha secundária (${esc(trackById(S.track.id)?.nome || "")}): vencendo, rank ${a.rank} nela, +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha. O chefe e a classe vêm só da principal.`}</p>
     <a class="btn primary block" href="#/treino" data-close>Ver a Dungeon de Rank</a>`, { botao: "Depois" });
   return true;

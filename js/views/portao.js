@@ -6,7 +6,7 @@ import { header, panel, toast, confirmBox, aviso } from "../ui.js";
 import { bauFx, falhaFx, celebrate } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
 import { RAR, itemBase, slotNome } from "../premios.js";
-import { K, poderEquipado } from "../classes.js";
+import { K, poderEquipado, noExercito } from "../classes.js";
 import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido, temAcademia, desafioVersao, DIF, itemGuardado } from "../portoes.js";
 import { impulso, novoImpulso, vencerImpulso, IMPULSO } from "../recompensas.js";
 import { checarConquistas } from "../conquistas.js";
@@ -76,7 +76,7 @@ actions.concluirNomeado = async ({ k }) => {
   const it = itemBase(r.item);
   await celebrate(r.eventos);
   await mostrarItem(it);
-  await aviso(`${N.nome} vencida`, `<ul class="list">${r.eventos.map(linhaEv).join("")}</ul><p>${esc(it.nome)} agora está no seu Arsenal, e ${K().t.bando(5)} esperam no Exército.</p>
+  await aviso(`${N.nome} vencida`, `<ul class="list">${r.eventos.map(linhaEv).join("")}</ul><p>${esc(it.nome)} agora está no seu Arsenal, e ${K().t.bando(5)} esperam ${noExercito()}.</p>
     ${botaoCompartilhar("portao", { nome: N.nome, cor: N.cor, rank: g.fase })}`);
   await mostrarTitulos(checarConquistas()); save(); refresh();
 };
@@ -168,7 +168,7 @@ async function resultado(r, p) {
   if (r.bau) await bauFx(r.bau.raridade, RAR[r.bau.raridade].nome, RAR[r.bau.raridade].cor, r.bau.premios);
   await aviso(`${T.nome} vencida`, `<p>Em <b>${p.minutos} min</b> (limite ${p.desafio.limite}).</p>
     <ul class="list">${r.eventos.filter(e => e.xp || e.hp).map(linhaEv).join("")}
-      <li><span class="grow" style="text-align:left">No Exército: ${r.corpo.qtd ? K().t.bando(r.corpo.qtd) : K().t.pistaGrau[r.corpo.grau]}${r.esquadrao ? ` e ${K().t.bando(r.esquadrao.qtd)}` : ""}</span></li>
+      <li><span class="grow" style="text-align:left">${noExercito().replace("n", "N")}: ${r.corpo.qtd ? K().t.bando(r.corpo.qtd) : K().t.pistaGrau[r.corpo.grau]}${r.esquadrao ? ` e ${K().t.bando(r.esquadrao.qtd)}` : ""}</span></li>
       ${r.item ? `<li><span class="grow" style="text-align:left">Arsenal: <b style="color:${RAR[r.item.rar].cor}">${esc(r.item.nome)}</b>${r.bau ? "" : " (só a joia desta vez)"}</span></li>` : ""}</ul>
     ${botaoCompartilhar("portao", { nome: T.nome, cor: T.cor, rank: p.rank, tempo: p.minutos })}`);
   await mostrarTitulos(checarConquistas()); save();

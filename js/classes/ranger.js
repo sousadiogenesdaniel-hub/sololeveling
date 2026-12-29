@@ -128,7 +128,7 @@ export default {
     falhou: "UM GALHO ESTALOU", fim: "O RASTRO ESFRIOU", fimN: n => `${n} rastro${n > 1 ? "s esfriaram" : " esfriou"}.`,
     entrou: n => `${n} corre com você`, naoEntrou: n => `${n} fugi${n > 1 ? "ram" : "u"}`, perdidos: n => `${n} rastro${n > 1 ? "s esfriaram" : " esfriou"}`,
     grupo: "O bando", obtida: "Encontrada em", nasceu: "Chegou como", chance: "chance de encontro", chefeNovo: "Um Titã se curvou",
-    chefeEspera: "Ele se curvou. O território dele espera por você no Exército.", guardado: n => `${n} rastro${n === 1 ? "" : "s"}`,
+    chefeEspera: "Ele se curvou. O território dele espera por você no Exército Selvagem.", guardado: n => `${n} rastro${n === 1 ? "" : "s"}`,
     boasVindas: n => `Os seus feitos deixaram <b>${n} rastro${n === 1 ? "" : "s"}</b> esperando. Chegue perto com calma, segure o dedo na tela e diga "Corra comigo".`,
     cresceu: n => n > 1 ? `Suas ${n} feras ganharam experiência` : "Sua fera ganhou experiência", ouro: "O Exército Selvagem voltou com achados da trilha",
     passivos: "Batedor +1, Guardião +3, até +40", sorte: "Caçador +1%, até +10%",

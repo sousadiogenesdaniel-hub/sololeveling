@@ -128,7 +128,7 @@ export default {
     falhou: "A RUNA SE APAGOU", fim: "A PEÇA RACHOU", fimN: n => `${n} peça${n > 1 ? "s voltaram" : " voltou"} a ser pó.`,
     entrou: n => `${n} abriu os olhos`, naoEntrou: n => `${n} não acord${n > 1 ? "aram" : "ou"}`, perdidos: n => `${n} volt${n > 1 ? "aram" : "ou"} a ser pó`,
     grupo: "O lote", obtida: "Despertou em", nasceu: "Moldado em", chance: "chance de despertar", chefeNovo: "Um Colosso tem nome novo",
-    chefeEspera: "Você escreveu um nome novo na testa dele. O coração espera na bancada, no Exército.", guardado: n => n === 1 ? "1 matéria-prima" : `${n} matérias-primas`,
+    chefeEspera: "Você escreveu um nome novo na testa dele. O coração espera na bancada, na Legião de Emet.", guardado: n => n === 1 ? "1 matéria-prima" : `${n} matérias-primas`,
     boasVindas: n => `Os seus feitos renderam <b>${n === 1 ? "1 matéria-prima" : `${n} matérias-primas`}</b>. Trace a runa na testa de cada peça e diga "Eu te dou um nome".`,
     cresceu: n => n > 1 ? `Seus ${n} golens ganharam experiência` : "Seu golem ganhou experiência", ouro: "A Legião de Emet achou moedas enquanto arrumava",
     passivos: "Barro +1, Cristal +3, até +40", sorte: "Bronze +1%, até +10%",

@@ -126,7 +126,7 @@ export default {
     falhou: "FOI EMBORA COM MEDO", fim: "ESTÁ A SALVO, LONGE DA GUERRA", fimN: n => `${n} pessoa${n > 1 ? "s salvas seguiram" : " salva seguiu"} a vida longe da guerra.`,
     entrou: n => `${n} pegou um escudo`, naoEntrou: n => `${n} fugi${n > 1 ? "ram" : "u"} com medo`, perdidos: n => `${n} a salvo, longe da guerra`,
     grupo: "O grupo", obtida: "Entrou em", nasceu: "Chegou como", chance: "chance de resgate", chefeNovo: "Um Campeão pediu lugar na Linha",
-    chefeEspera: "Ele cravou a arma no chão. A rendição espera por você no Exército.", guardado: n => `${n} chamado${n === 1 ? "" : "s"}`,
+    chefeEspera: "Ele cravou a arma no chão. A rendição espera por você na Ordem do Templo.", guardado: n => `${n} chamado${n === 1 ? "" : "s"}`,
     boasVindas: n => `Os seus feitos atraíram <b>${n} chamado${n === 1 ? "" : "s"}</b>. Entre na frente, erga o escudo com o dedo e diga "Fique atrás de mim".`,
     cresceu: n => n > 1 ? `Seus ${n} irmãos ganharam experiência` : "Seu irmão de armas ganhou experiência", ouro: "A Ordem do Templo trabalhou por você",
     passivos: "Escudeiro +1, Templário +3, até +40", sorte: "Sargento +1%, até +10%",

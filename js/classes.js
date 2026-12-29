@@ -34,6 +34,12 @@ export const K = () => classeAtual() || necromante;
 export const desperto = () => !!classeAtual() && !!S.classeEm;
 export const rotuloClasse = () => { const c = classeAtual(); return !c ? "Sem classe" : S.classeEm ? c.nome : `Aprendiz de ${c.nome}`; };
 
+// O nome do exército da classe: no menu ("Ordem do Templo") e nas frases ("na Ordem do Templo", "para os Fedayeen").
+export const nomeExercito = () => classeAtual()?.exercito || "Exército";
+const artExercito = () => classeAtual()?.exercitoArt || "o";
+export const noExercito = () => `${{ o: "no", a: "na", os: "nos", as: "nas" }[artExercito()]} ${nomeExercito()}`;
+export const oExercito = () => `${artExercito()} ${nomeExercito()}`;
+
 export const chefeDe = rank => K().chefes[rank];
 export const grauDe = g => K().graus[g];
 export const nomeDungeonRank = rank => K().chefes[rank]?.dungeon || `Dungeon de Rank ${rank}`;

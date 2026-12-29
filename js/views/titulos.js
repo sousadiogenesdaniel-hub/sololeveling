@@ -6,7 +6,7 @@ import { header, panel, toast } from "../ui.js";
 import { weekStart } from "../game.js";
 import { RAR, ORDEM_RAR } from "../premios.js";
 import { TITULOS, tituloAtual, contexto, atributos, relatorio, CONTADORES, totais, tituloVisivel } from "../conquistas.js";
-import { K, classeDe, classeAtual, rotuloClasse } from "../classes.js";
+import { K, classeDe, classeAtual, rotuloClasse, noExercito } from "../classes.js";
 import { botaoCompartilhar } from "../cartao.js";
 
 views.titulos = () => {
@@ -64,7 +64,7 @@ views.relatorio = arg => {
       ${r.recordes.map(x => `<li><span class="grow">Recorde: ${esc(x.nome)}</span><b class="gold num">${x.de} → ${x.para}</b></li>`).join("")}
       ${r.titulos.map(t => `<li><span class="grow">Título: <b style="color:${RAR[t.rar].cor}">${esc(t.nome)}</b></span></li>`).join("")}
       ${r.portao?.status === "vencido" ? `<li><span class="grow">Dungeon vencida (rank ${r.portao.rank})</span></li>` : r.portao?.status === "falhou" ? `<li><span class="grow bad">Dungeon: falhou</span></li>` : ""}
-      ${r.sombras ? `<li><span class="grow">No Exército: +${r.sombras} ${r.sombras > 1 ? K().t.pecas : K().t.peca}</span></li>` : ""}
+      ${r.sombras ? `<li><span class="grow">${noExercito().replace("n", "N")}: +${r.sombras} ${r.sombras > 1 ? K().t.pecas : K().t.peca}</span></li>` : ""}
       ${r.impulsos ? `<li><span class="grow">${r.impulsos} impulso${r.impulsos > 1 ? "s" : ""} vencido${r.impulsos > 1 ? "s" : ""}</span></li>` : ""}
       ${!r.recordes.length && !r.titulos.length && !r.sombras && !r.impulsos && r.portao?.status !== "vencido" ? `<li class="muted">Nenhum destaque nesta semana.</li>` : ""}</ul>
       ${botaoCompartilhar("semana", { missoes: r.missoes, cobradas: r.cobradas, xp: r.xp, nivelIni: r.nivelIni, nivelFim: r.nivelFim })}`)}</div>`;
