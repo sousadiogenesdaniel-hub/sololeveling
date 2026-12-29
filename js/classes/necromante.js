@@ -1,0 +1,77 @@
+// Classe Necromante: só dados. O motor (colecao.js, premios.js) é igual para todas as classes; aqui fica a identidade.
+// Os formatos estão explicados em classes.js.
+import { ITENS as BASE } from "./necromante-itens.js";
+
+const LISTA = {
+  D: { soldado: ["Brasa", "Corvo", "Vigia", "Presa", "Fumaça", "Eco", "Ferrão", "Cinza", "Grito", "Trovão", "Lince", "Garra", "Névoa", "Ferro"],
+    elite: ["Serpente", "Martelo", "Uivo", "Foice"], cavaleiro: ["Fantasma"] },
+  C: { soldado: ["Raiz", "Faísca", "Lobo", "Vulto", "Breu", "Sílex", "Urso", "Dente", "Faro", "Granito", "Sombra Rasa", "Açoite", "Basalto", "Bruma", "Cascalho", "Carvão", "Cicatriz"],
+    elite: ["Escudo Negro", "Caçadora", "Besta", "Arauto", "Lâmina Fria"], cavaleiro: ["de Cinzas", "Errante"] },
+  B: { soldado: ["Corisco", "Coruja", "Espinho", "Estilha", "Falcão", "Fenda", "Ferrugem", "Fuligem", "Geada", "Gume", "Javali", "Lasca", "Lodo", "Lume", "Malho", "Musgo"],
+    elite: ["Víbora", "Sentinela", "Carrasco", "Mandíbula", "Harpia"], cavaleiro: ["do Véu", "de Ônix", "da Lua Morta"] },
+  A: { soldado: ["Pedregulho", "Rocha", "Rugido", "Salitre", "Silvo", "Sopro", "Tição", "Tocha", "Trapo", "Abutre", "Chacal", "Escaravelho"],
+    elite: ["Tempestade", "Algoz", "Escorpião", "Pantera"], cavaleiro: ["de Ferro Negro", "do Eclipse", "do Abismo"] },
+  S: { soldado: ["Mariposa", "Tremor", "Talho", "Bigorna", "Estaca", "Poeira"], elite: ["Machado Rubro", "Grilhão"], cavaleiro: ["da Última Vigília"] },
+};
+
+export default {
+  id: "necromante", nome: "Necromante",
+  desc: "Extrai as sombras dos seus feitos e forma um exército: soldados, elites, cavaleiros, comandantes e, um dia, o Marechal.",
+  lema: "Ordena os mortos.",
+  palavra: "Levante-se", gesto: { tipo: "toque" },
+  exercito: "Exército das Sombras", exercitoArt: "o",
+  barra: "Vida",
+  energia: { nome: "HP", folga: "Dia de folga", folgaTxt: "Hoje fica sem missão e sem penalidade.", folgaFim: "Descanse de verdade: amanhã a missão volta." },
+  item: { nome: "Manto do Necromante", curto: "Manto", art: "o", formas: null },
+  slots: { arma: "Arma", livro: "Livro", anel: "Anel", manto: "Manto" },
+  slotsPl: { arma: "armas", livro: "livros de invocação", anel: "anéis", manto: "Manto" },
+  ativo: { nome: "Invocação", verbo: "Invocar", palavra: "INVOCAÇÃO", artigo: "a", todos: "Invocar todos" },
+  graus: {
+    soldado: { nome: "Soldado", pl: "Soldados", cor: "#7fb2ff" }, elite: { nome: "Elite", pl: "Elites", cor: "#b58cff" },
+    cavaleiro: { nome: "Cavaleiro", pl: "Cavaleiros", cor: "#d6e8ff" }, comandante: { nome: "Comandante", pl: "Comandantes", cor: "#ff2e4d" },
+    marechal: { nome: "Marechal", pl: "Marechais", cor: "#ffc94d" },
+  },
+  evoNome: { antes: "Cavaleiro " }, nomeComGrau: true,
+  chefes: {
+    D: { nome: "O Carmesim", cor: "#ff2e4d", dungeon: "Pântano Carmesim", poder: "Guarda Carmesim", efeito: "o baú da missão de hoje é no mínimo Raro", missao: true, ef: { bauMin: "raro" } },
+    C: { nome: "O Devorador", cor: "#7dff6b", dungeon: "Gruta do Devorador", poder: "Fome Sem Fim", efeito: "o XP da missão de hoje vem em dobro", missao: true, ef: { xpPct: 100 } },
+    B: { nome: "O Asa Negra", cor: "#3fb8ff", dungeon: "Torre da Asa Negra", poder: "Voo Sobre o Tesouro", efeito: "o Ouro do baú de hoje vem em dobro", missao: true, ef: { bauPct: 100 } },
+    A: { nome: "O General das Mil Lâminas", cor: "#ffc94d", dungeon: "Fortaleza das Mil Lâminas", poder: "Ordem de Ataque", efeito: "+1 tentativa em todos os corpos esperando extração", missao: false, ef: { tentativa: 1 } },
+    S: { nome: "O Marechal das Trevas", grau: "marechal", cor: "#f4f6ff", dungeon: "Cidadela do Eclipse", poder: "Marcha do Monarca", efeito: "o baú da missão de hoje é no mínimo Épico", missao: true, ef: { bauMin: "epico" } },
+  },
+  lista: LISTA, itens: BASE,
+  // devolver = 1 vez por semana traz de volta a última peça perdida; escudo = 1 vez por mês a falta não tira HP
+  poderes: { devolver: "1 vez por semana, traz de volta o último corpo que virou cinzas, com 1 tentativa", escudo: "1 vez por mês, uma falta não tira HP (a falta e a penalidade continuam valendo)", todos: "a invocação da semana chama todos os seus Comandantes de uma vez" },
+  titulos: [
+    { id: "aprendiz-sombras", nome: "Aprendiz das Sombras", rar: "comum", desc: "Virar Necromante.", regra: "virar" },
+    { id: "ergue-mortos", nome: "Aquele que Ergue os Mortos", rar: "raro", desc: "Extrair a primeira sombra.", regra: "primeira" },
+    { id: "guarda-carmesim", nome: "Senhor da Guarda Carmesim", rar: "raro", desc: "Ter O Carmesim no exército.", regra: "chefeD" },
+    { id: "comandante-sombras", nome: "Comandante de Sombras", rar: "raro", desc: "10 sombras no exército.", regra: "dez" },
+    { id: "senhor-cavaleiros", nome: "Senhor dos Cavaleiros Negros", rar: "epico", desc: "5 Cavaleiros no exército.", regra: "cavaleiros" },
+    { id: "senhor-sombras", nome: "Senhor das Sombras", rar: "epico", desc: "Um Comandante e 25 sombras no exército.", regra: "vinteCinco" },
+    { id: "exercito-silencioso", nome: "General do Exército Silencioso", rar: "lendario", desc: "3 Comandantes no exército.", regra: "chefes3" },
+    { id: "mil-soldados", nome: "Rei dos Mil Soldados", rar: "mitico", desc: "As 100 sombras do Registro (o exército completo).", regra: "cem" },
+    { id: "monarca-sombras", nome: "Monarca das Sombras", rar: "mitico", desc: "Rank S como Necromante.", regra: "rankS" },
+  ],
+  t: {
+    peca: "sombra", pecas: "sombras", f: true, pista: "corpo", pistas: "corpos", pf: false,
+    registro: "Registro das Sombras", registroTxt: "As 100 sombras do Necromante. As de cada rank só se levantam com você naquele rank ou acima: o Registro fecha no S.",
+    terras: null,
+    esperando: "Corpos esperando", pistaGrau: { soldado: "Corpo de Soldado", elite: "Corpo de Elite", cavaleiro: "Corpo de Cavaleiro", comandante: "Corpo do chefe", marechal: "Corpo do Marechal" },
+    bando: n => `Esquadrão de ${n} Soldados`,
+    acao: "Levante-se", absorver: "Absorver", absorvido: "Corpo absorvido", absorveTxt: g => `sem ${g} livre no Registro para o seu rank: o exército absorve o corpo`,
+    falhou: "A EXTRAÇÃO FALHOU", fim: "A SOMBRA VIROU CINZAS", fimN: n => `${n} corpo${n > 1 ? "s viraram" : " virou"} cinzas.`,
+    entrou: n => `${n} se levantou`, naoEntrou: n => `${n} não se levant${n > 1 ? "aram" : "ou"}`, perdidos: n => `${n} vir${n > 1 ? "aram" : "ou"} cinzas`,
+    grupo: "Esquadrão", obtida: "Extraída em", nasceu: "Nasceu", chance: "chance de extração", chefeNovo: "Comandante extraído",
+    chefeEspera: "O corpo dele aguarda a extração no Exército.", guardado: n => `${n} corpo${n === 1 ? "" : "s"}`,
+    boasVindas: n => `Os seus feitos deixaram <b>${n} corpo${n === 1 ? "" : "s"}</b> esperando. Diga "Levante-se" e forme o seu exército.`,
+    cresceu: n => n > 1 ? `Suas ${n} sombras ganharam experiência` : "Sua sombra ganhou experiência", ouro: "O Exército das Sombras trabalhou por você",
+    passivos: "Soldado +1, Cavaleiro +3, até +40", sorte: "Elite +1%, até +10%",
+    recado: null,
+    cartaoTopo: "SOMBRA EXTRAÍDA", cartaoTxt: n => `Levante-se. ${n} agora faz parte do meu exército.`,
+    final: "Marechal", finalExige: "os 6 livros de invocação e o Manto no Arsenal", finalNega: "O Marechal não responde",
+    finalFalha: ["O MARECHAL RECUOU", "recuou para as sombras"], finalNunca: "nunca vira cinzas",
+    linhaCombustivel: "Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank deixa um corpo.",
+  },
+  cenaClasse: null, cenas: null, cenaFinal: null,
+};

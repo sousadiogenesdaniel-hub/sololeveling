@@ -8,6 +8,7 @@ import { S } from "./store.js";
 import { today, addDays, daysBetween } from "./util.js";
 import { principalId } from "./rank.js";
 import { registrarRecorde } from "./feitos.js";
+import { nomeDungeonRank } from "./classes.js";
 import { situacao } from "./proporcoes.js";
 
 export const SESSIONS_PER_STAGE = 6;
@@ -564,7 +565,7 @@ export function aplicarFoco(date = today(), forcar = null) {
 }
 
 // ---- Dungeon de Rank (antes "Teste de Rank") -------------------------------------------------
-// Cada rank tem a sua dungeon, com nome próprio, a cor do rank que ela dá e um chefe (COMANDANTES, em sombras.js).
+// Cada rank tem a sua dungeon, com nome próprio e chefe da classe do jogador (js/classes/), e a cor do rank que ela dá.
 // Internamente segue "test"/"teste" (testStatus, submitTest, testeFeito, S.progress.lastTestTry...): só o nome mudou.
 // A etapa final da fase foi concluída: abre a Dungeon de Rank (uma entrada basta).
 // Entrada antecipada: a partir da metade das etapas da fase (ex.: etapa 5 de 8), vale pela MÉDIA de 2 entradas
@@ -572,10 +573,7 @@ export function aplicarFoco(date = today(), forcar = null) {
 // Não venceu: nova entrada em 7 dias (o resultado é autodeclarado; evita "chutar até passar").
 // Confirmação (2.5): a trilha principal com rank medido acima do reconhecido sobe um degrau por vez: a cada 14 dias
 // abre a Dungeon de Rank do degrau seguinte (uma entrada). Enquanto houver degrau, ela vem no lugar da dungeon da fase.
-export const DUNGEON_RANK = {
-  D: "Pântano Carmesim", C: "Gruta do Devorador", B: "Torre da Asa Negra", A: "Fortaleza das Mil Lâminas", S: "Cidadela do Eclipse",
-};
-export const nomeDungeonRank = rank => DUNGEON_RANK[rank] || `Dungeon de Rank ${rank}`;
+export { nomeDungeonRank };
 export const TEST_COOLDOWN = 7;
 export const JANELA_2A = { de: 2, ate: 7 };
 export const earlyFrom = ph => Math.ceil(ph.stages / 2) + 1;

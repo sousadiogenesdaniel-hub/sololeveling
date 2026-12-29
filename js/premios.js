@@ -1,7 +1,8 @@
-// Recompensas: raridades, Baú do Sistema, o Arsenal (armas, livros, anéis e o Manto), o HP e a soma dos bônus.
+// Recompensas: raridades, Baú do Sistema, o Arsenal, a energia da classe (o HP) e a soma dos bônus. Vale para toda classe.
 import { S } from "./store.js";
 import { today, uid } from "./util.js";
 import { grant, levelInfo, isRestDay, RANK_ORDER } from "./game.js";
+import { CLASSES, K, classeDe, desperto, energia, itensDe, itemClasse, temFormas, formaAtual } from "./classes.js";
 
 export const RAR = {
   comum: { nome: "Comum", cor: "#9aa7b8", ouro: 30 },
@@ -13,66 +14,26 @@ export const RAR = {
 export const ORDEM_RAR = ["comum", "raro", "epico", "lendario", "mitico"];
 
 // ---- Arsenal -----------------------------------------------------------------------------
-// Coleção finita, por classe (por enquanto só o Necromante): 9 armas, 6 livros de invocação, 5 anéis e o Manto.
-// Por rank: D 5 (com o Manto), C 8, B 4, A 3, S 1. Raridades: 10 Comuns, 5 Raros, 4 Épicos e 2 Lendários.
-// O Manto vem com a mudança de classe; os Lendários só caem nos Portões nomeados (Inferno no A, Trono no S);
-// o resto cai dos Portões. Nunca cai repetido. Um item cai em qualquer rank igual ou maior que o dele.
-export const SLOTS = { arma: "Arma", livro: "Livro", anel: "Anel", manto: "Manto" };
-export const ITENS = [
-  { id: "manto-necromante", nome: "Manto do Necromante", slot: "manto", rank: "D", rar: "raro", cor: "#b892ff", dado: "classe",
-    hist: "O Sistema entrega este manto a quem escolhe comandar os mortos. Dizem que o capuz nunca fica vazio por muito tempo." },
-  { id: "adaga-coveiro", nome: "Adaga do Coveiro", slot: "arma", rank: "D", rar: "comum", cor: "#d0b98a",
-    hist: "Pertenceu a um coveiro que enterrava os caçadores caídos nas primeiras Dungeons. Ele jurava que, à noite, alguns pediam para voltar." },
-  { id: "cajado-osso", nome: "Cajado de Osso", slot: "arma", rank: "D", rar: "comum", cor: "#7fe0c8",
-    hist: "Montado com ossos de feras do rank D. A pedra no topo brilha mais perto de um corpo que ainda pode se levantar." },
-  { id: "grimorio-chamado", nome: "Grimório do Primeiro Chamado", slot: "livro", rank: "D", rar: "comum", cor: "#c2acf2",
-    hist: "As primeiras páginas ensinam uma única palavra. Todo Necromante começa por ela." },
-  { id: "anel-ferro", nome: "Anel de Ferro Negro", slot: "anel", rank: "D", rar: "comum", cor: "#a3adc6",
-    hist: "Ferro forjado no fundo de uma Dungeon sem luz. Continua frio ao toque, mesmo no verão." },
-  { id: "lamina-luto", nome: "Lâmina do Luto", slot: "arma", rank: "C", rar: "comum", cor: "#a9c0e0",
-    hist: "A fita preta no cabo é de alguém que não voltou. Quem a empunha luta por dois." },
-  { id: "cetro-ebano", nome: "Cetro de Ébano", slot: "arma", rank: "C", rar: "comum", cor: "#a682ff",
-    hist: "Madeira de uma árvore que só cresce em cemitérios. A pedra no centro pulsa como um coração lento." },
-  { id: "adagas-nevoa", nome: "Adagas Gêmeas da Névoa", slot: "arma", rank: "C", rar: "raro", cor: "#7fd6ff",
-    hist: "Forjadas aos pares por duas irmãs caçadoras. Quando uma corta, a névoa já escondeu a outra." },
-  { id: "livro-covas", nome: "Livro das Covas Rasas", slot: "livro", rank: "C", rar: "comum", cor: "#c4a874",
-    hist: "Um registro de quem foi enterrado às pressas. Cada página é um nome esperando o chamado." },
-  { id: "codice-cinzas", nome: "Códice de Cinzas", slot: "livro", rank: "C", rar: "comum", cor: "#ff8a4d",
-    hist: "Sobreviveu ao incêndio que levou a biblioteca inteira. As páginas ainda soltam brasas quando alguém lê." },
-  { id: "tomo-juramento", nome: "Tomo do Juramento Sombrio", slot: "livro", rank: "C", rar: "raro", cor: "#7b93ff",
-    hist: "As correntes não protegem o livro: protegem o mundo dele. Só abre para quem jurou não recuar." },
-  { id: "anel-lua", nome: "Anel da Lua Minguante", slot: "anel", rank: "C", rar: "comum", cor: "#d6e4ff",
-    hist: "Brilha mais nas noites sem lua. Lembra que o que some sempre volta." },
-  { id: "anel-osso", nome: "Anel de Osso Entalhado", slot: "anel", rank: "C", rar: "comum", cor: "#e6dabb",
-    hist: "Cada marca entalhada é uma sombra que aceitou servir. Ainda há espaço para mais." },
-  { id: "lanca-caido", nome: "Lança do Cavaleiro Caído", slot: "arma", rank: "B", rar: "raro", cor: "#ff4d6a",
-    hist: "O estandarte rasgado é o último que o cavaleiro carregou. Ele caiu; a lança, não." },
-  { id: "espada-crepusculo", nome: "Espada do Crepúsculo", slot: "arma", rank: "B", rar: "epico", cor: "#ff9a5a",
-    hist: "Forjada na hora em que o dia vira noite. A lâmina guarda as duas cores e não escolhe nenhuma." },
-  { id: "livro-nomes", nome: "Livro dos Nomes Esquecidos", slot: "livro", rank: "B", rar: "raro", cor: "#9fd0ff",
-    hist: "Guarda os nomes que o mundo esqueceu. Quando um deles é lido em voz alta, alguém responde." },
-  { id: "anel-olhos", nome: "Anel dos Olhos Violeta", slot: "anel", rank: "B", rar: "epico", cor: "#b98bff",
-    hist: "O olho na pedra nunca fecha. Ele vê o corpo antes que caia." },
-  { id: "cajado-eclipse", nome: "Cajado do Eclipse", slot: "arma", rank: "A", rar: "epico", cor: "#ffd27a",
-    hist: "Prende um eclipse que nunca termina. Enquanto a luz não volta, as sombras obedecem." },
-  { id: "foice-almas", nome: "Foice das Mil Almas", slot: "arma", rank: "A", rar: "epico", cor: "#ff5a2e",
-    hist: "Forjada para colher o que sobra de mil batalhas. As almas presas no cabo sussurram o nome de quem a carrega." },
-  { id: "grimorio-noite", nome: "Grimório da Noite Eterna", slot: "livro", rank: "A", rar: "lendario", cor: "#93a0ff", portao: "inferno",
-    hist: "Arrancado do fundo da Dungeon do Inferno. Ao abrir, a noite cai em volta de quem lê, mesmo ao meio-dia. Com ele, os seis livros se completam e o Marechal ouve o chamado." },
-  { id: "anel-dominio", nome: "Anel do Domínio", slot: "anel", rank: "S", rar: "lendario", cor: "#ffc94d", portao: "trono",
-    hist: "Forjado na Dungeon do Trono para governar todos os outros. Quem o usa não pede: ordena." },
-].map(i => ({ classe: "necromante", ...i }));
-export const itemBase = id => ITENS.find(i => i.id === id);
-export const LIVROS = ITENS.filter(i => i.slot === "livro").map(i => i.id);
+// Coleção finita, por classe (js/classes/): 9 armas, 6 itens de chance, 5 de XP e o item da classe.
+// Por rank: D 5 (com o da classe), C 8, B 4, A 3, S 1. Raridades: 10 Comuns, 5 Raros, 4 Épicos e 2 Lendários.
+// O item da classe vem com a mudança de classe; os Lendários só caem nas Dungeons nomeadas (Inferno no A, Trono no S);
+// o resto cai das Dungeons. Nunca cai repetido. Um item cai em qualquer rank igual ou maior que o dele.
+// Os espaços são sempre arma, livro, anel e manto; o nome na tela é o da classe (slotNome).
+export const slotNome = slot => K().slots[slot];
+export const itensAtuais = () => itensDe();
+export const itemBase = id => CLASSES.map(c => itensDe(c).find(i => i.id === id)).find(Boolean) || null;
+export const livrosDaClasse = () => itensDe().filter(i => i.slot === "livro").map(i => i.id);
+export const itemNomeado = portao => itensDe().find(i => i.portao === portao);
 
-// Poderes: cada espaço tem um só. Arma = Ouro, anel = XP, livro = chance de extração, Manto = HP.
-// O bônus vale no que se ganha (missões, Portões e baús), nunca diminui o que se perde.
+// Poderes: cada espaço tem um só. arma = Ouro, anel = XP, livro = chance de obter a peça, manto = a energia da classe.
+// O bônus vale no que se ganha (missões, Dungeons e baús), nunca diminui o que se perde. Alguns itens têm um poder extra.
 export const PODER = { pct: { comum: 5, raro: 10, epico: 15, lendario: 25 }, ext: { comum: 3, raro: 5, epico: 8, lendario: 12 } };
-export const efeitoTxt = b => b.slot === "arma" ? `+${PODER.pct[b.rar]}% de Ouro nas missões, Dungeons e baús`
-  : b.slot === "anel" ? `+${PODER.pct[b.rar]}% de XP nas missões e Dungeons${b.id === "anel-dominio" ? " · invoca todos os seus Comandantes de uma vez" : ""}`
-  : b.slot === "livro" ? `+${PODER.ext[b.rar]} pontos na chance de extração`
-  : "Guarda HP: 100 HP valem um dia de folga";
-export const ondeCai = b => b.dado === "classe" ? "Mudança de classe, ao virar Necromante no rank D"
+export const extraTxt = b => b.extra ? (classeDe(b.classe) || K()).poderes[b.extra] : "";
+export const efeitoTxt = b => (b.slot === "arma" ? `+${PODER.pct[b.rar]}% de Ouro nas missões, Dungeons e baús`
+  : b.slot === "anel" ? `+${PODER.pct[b.rar]}% de XP nas missões e Dungeons`
+  : b.slot === "livro" ? `+${PODER.ext[b.rar]} pontos na ${K().t.chance}`
+  : `Guarda ${energia()}: ${HP.folga} valem um dia de folga`);
+export const ondeCai = b => b.dado === "classe" ? `Mudança de classe, ao virar ${classeDe(b.classe).nome} no rank D`
   : b.portao ? `Só na ${PORTAO_NOME[b.portao]} (abre no rank ${b.rank})`
   : `${{ comum: "Dungeons comuns e de Emergência", raro: "Dungeons de Emergência e Red Dungeons", epico: "Red Dungeons" }[b.rar]}, a partir do rank ${b.rank}`;
 export const PORTAO_NOME = { inferno: "Dungeon do Inferno", trono: "Dungeon do Trono" };
@@ -100,14 +61,15 @@ export const equipado = id => Object.values(equipados()).includes(id);
 // Itens que ainda podem cair num Portão: da classe, não obtidos, de rank igual ou menor que o seu
 export function itensDisponiveis(rar) {
   const r = RANK_ORDER.indexOf(levelInfo().rank);
-  return ITENS.filter(i => i.rar === rar && !i.portao && !i.dado && i.classe === S.classe && RANK_ORDER.indexOf(i.rank) <= r && !possui(i.id));
+  return !desperto() ? [] : itensDe().filter(i => i.rar === rar && !i.portao && !i.dado && RANK_ORDER.indexOf(i.rank) <= r && !possui(i.id));
 }
 // Portão comum: Comum. Emergência: Raro (40%) ou Comum. Vermelho (o mais difícil): Épico (40%) ou Raro.
 // Sem item daquela raridade disponível, tenta a de baixo.
 export const DROP = { normal: { chance: .3, rar: [["comum", 1]] }, emergencia: { chance: .4, rar: [["raro", .4], ["comum", .6]] },
   vermelho: { chance: .5, rar: [["epico", .4], ["raro", .6]] } };
-export function sortearItemPortao(tipo) {
-  const d = DROP[tipo]; if (!d || !S.classe || Math.random() >= d.chance) return null;
+// Qual item a Dungeon guarda (sem a chance de soltar). O Santo Graal mostra isto antes de entrar.
+export function candidatoItem(tipo) {
+  const d = DROP[tipo]; if (!d || !desperto()) return null;
   let r = Math.random(), escolhida = d.rar[d.rar.length - 1][0];
   for (const [k, p] of d.rar) if ((r -= p) < 0) { escolhida = k; break; }
   const ordem = ["epico", "raro", "comum"];
@@ -117,11 +79,15 @@ export function sortearItemPortao(tipo) {
   }
   return null;
 }
+export function sortearItemPortao(tipo, guardado = null) {
+  const d = DROP[tipo]; if (!d || !desperto() || Math.random() >= d.chance) return null;
+  return (guardado && !possui(guardado) && itemBase(guardado)) || candidatoItem(tipo);
+}
 
-// O Marechal só pode ser extraído com os 6 livros e o Manto no Arsenal
-export function arsenalMarechal() {
-  const livros = LIVROS.filter(possui).length, manto = possui("manto-necromante");
-  return { livros, total: LIVROS.length, manto, ok: livros === LIVROS.length && manto };
+// A peça final da coleção só responde a quem tem os 6 itens de chance e o item da classe (na última forma, se tiver formas)
+export function arsenalFinal() {
+  const l = livrosDaClasse(), livros = l.filter(possui).length, tem = possui(itemClasse()?.id), manto = tem && (!temFormas() || formaAtual() === "S");
+  return { livros, total: l.length, manto, ok: livros === l.length && manto };
 }
 
 // Os 17 itens provisórios (antes do Arsenal) viram Ouro; o Manto do Necromante continua.
@@ -144,7 +110,7 @@ export function migrarArsenal() {
   return { velhos: velhos.length, ouro, ev };
 }
 
-// ---- HP (do Manto do Necromante) ----------------------------------------------------------
+// ---- a energia da classe: HP, Vínculo, Sigilo, Firmeza ou Mana (S.hp) ---------------------------------
 // +1 por missão, por Dungeon vencida e nas faixas de atividades do dia (+1 em 250, +1 em 500, +2 acima de 700 kcal); uma falta tira 25.
 // Com 100 HP dá para trocar por um dia de folga: só no próprio dia, antes de cumprir a missão, nunca para apagar
 // uma falta. Guarda no máximo 100 (uma folga por vez).
@@ -157,8 +123,8 @@ export function mudarHp(n) {
 }
 export const eventoHp = (n, motivo) => { const hp = mudarHp(n); return hp ? { xp: 0, gold: 0, motivo, hp } : null; };
 export function podeFolga(date = today()) {
-  if (!temHp()) return { ok: false, motivo: "O HP vem com o Manto do Necromante." };
-  if (S.hp < HP.folga) return { ok: false, motivo: `Faltam ${HP.folga - S.hp} HP para um dia de folga.` };
+  if (!temHp()) return { ok: false, motivo: "O dia de folga vem com o item da classe, no rank D." };
+  if (S.hp < HP.folga) return { ok: false, motivo: `Faltam ${HP.folga - S.hp} de ${energia()} para um dia de folga.` };
   if (isRestDay(date)) return { ok: false, motivo: "Hoje já é dia de descanso." };
   if (S.days[date]?.workout?.done) return { ok: false, motivo: "A missão de hoje já foi cumprida." };
   return { ok: true };
@@ -167,12 +133,12 @@ export function usarFolga() {
   if (!podeFolga().ok) return null;
   S.hp -= HP.folga;
   (S.folgas ||= []).push(today());
-  return { ...grant(0, 0, "Dia de folga: sem missão e sem penalidade hoje"), hp: -HP.folga };
+  return { ...grant(0, 0, `${K().energia.folga}: sem missão e sem penalidade hoje`), hp: -HP.folga };
 }
 
 // ---- bônus somados -----------------------------------------------------------------------
-// Sombras (só do Necromante): cada Soldado +1 Ouro por missão, cada Cavaleiro +3 (até +40); cada Elite +1% de
-// sorte no baú (até +10%). Equipamento: Ouro e XP em %, extração em pontos. Nada disso alivia penalidade.
+// Coleção: cada Soldado +1 Ouro por missão, cada Cavaleiro +3 (até +40); cada Elite +1% de sorte no baú (até +10%).
+// Equipamento: Ouro e XP em %, extração em pontos. Nada disso alivia penalidade.
 export const TETO = { ouroSombras: 40, sorteSombras: 10, sorte: 25 };
 export function bonus() {
   const ef = { ouroPct: 0, xpPct: 0, extracao: 0 };
@@ -182,7 +148,7 @@ export function bonus() {
     if (b.slot === "anel") ef.xpPct += PODER.pct[b.rar];
     if (b.slot === "livro") ef.extracao += PODER.ext[b.rar];
   }
-  const sombras = S.classe === "necromante" ? (S.sombras || []) : [];
+  const sombras = desperto() ? S.sombras || [] : [];
   const n = g => sombras.filter(s => s.grau === g).length;
   const ouroSombras = Math.min(TETO.ouroSombras, n("soldado") + 3 * n("cavaleiro"));
   const sorteSombras = Math.min(TETO.sorteSombras, n("elite"));
@@ -222,8 +188,9 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 // Abre um baú: sorteia e já entrega (o Ouro entra na hora; a animação só revela). A arma equipada soma a sua %.
 // Devolve { raridade, premios: [texto], eventos }
-export function abrirBau({ sorte = 0, minimo = "comum", ouroX = 1, motivo = "Baú do Sistema" } = {}) {
-  const raridade = sortearRaridade(sorte, minimo);
+// rolagens > 1: sorteia a raridade mais de uma vez e vale a melhor. bruto = o Ouro antes do multiplicador.
+export function abrirBau({ sorte = 0, minimo = "comum", ouroX = 1, rolagens = 1, motivo = "Baú do Sistema" } = {}) {
+  const raridade = Array.from({ length: rolagens }, () => sortearRaridade(sorte, minimo)).sort((a, b) => ORD_BAU.indexOf(b) - ORD_BAU.indexOf(a))[0];
   const premios = [], eventos = [];
   let ouro = 0;
   if (raridade === "comum") ouro = rnd(10, 40);
@@ -232,10 +199,11 @@ export function abrirBau({ sorte = 0, minimo = "comum", ouroX = 1, motivo = "Ba�
     else ouro = rnd(60, 100);
   } else if (raridade === "epico") ouro = rnd(150, 250);
   else ouro = rnd(350, 500);
+  const bruto = ouro;
   ouro = Math.round(ouro * ouroX);
   eventos.push(grant(0, ouro, `${motivo} (${RAR[raridade].nome})`));
   premios.unshift(`+${ouro} Ouro`);
   const extra = bonusEquip(0, ouro, "no baú");
   if (extra.length) { eventos.push(...extra); premios.push(`+${extra[0].gold} Ouro da arma`); }
-  return { raridade, premios, eventos };
+  return { raridade, premios, eventos, bruto, ouro };
 }

@@ -8,7 +8,7 @@
 //   o comandante de cada rank que ainda não tem e os corpos retidos dos feitos dela.
 // - Rank provisório (da Medição de Rank) entra em degraus: um rank acima da principal antiga (nunca acima do medido) e
 //   sobe um por vez, a cada 14 dias, pela Dungeon de Rank de confirmação. Cada degrau entrega os prêmios daquele rank.
-// - Troca para uma trilha de rank menor: perde o que ganhou acima do rank dela (no E, tudo: volta a Humano). XP, nível,
+// - Troca para uma trilha de rank menor: perde o que ganhou acima do rank dela (no E, tudo: volta a Aprendiz). XP, nível,
 //   Ouro, sequência, títulos e recordes ficam. A principal antiga é encerrada: para treiná-la de novo, Medição de Rank.
 // - Mínimo semanal de treinos da principal: 4 abaixo do rank C, 2 no C, nenhum a partir do B.
 import { S } from "./store.js";
@@ -16,7 +16,8 @@ import { today, addDays } from "./util.js";
 import { RANK_ORDER, principalId, reconhecido, rankTrilhaIdx, rankLegadoIdx, rankIdx, sugerirPrincipal } from "./rank.js";
 import { grant, levelInfo, R, weekStart, isObligated, mudancas } from "./game.js";
 import { trackById, ativas, multi, progress, setFoco, rankMedido } from "./tracks.js";
-import { COMANDANTES, temComandante } from "./sombras.js";
+import { temComandante } from "./colecao.js";
+import { chefeDe, itemClasse, RANKS_REG } from "./classes.js";
 import { novoCorpo } from "./feitos.js";
 import { possui } from "./premios.js";
 
@@ -59,7 +60,7 @@ const rankDoGanho = x => x.cmd ? rankIdx(x.cmd) : rankIdx(x.rk || "E");
 export function perdasAcima(r) {
   const acima = x => r === 0 || rankDoGanho(x) > r;
   return {
-    classe: r === 0 && !!S.classe,
+    classe: r === 0 && !!S.classeEm, // no rank E, volta a ser Aprendiz da mesma classe
     sombras: (S.sombras || []).filter(acima),
     corpos: (S.corpos || []).filter(acima),
     itens: (S.itens || []).filter(i => r === 0 || rankIdx(i.rank || "E") > r),
@@ -72,8 +73,9 @@ function aplicarPerdas(r) {
   S.corpos = (S.corpos || []).filter(x => !l.corpos.includes(x));
   S.itens = (S.itens || []).filter(x => !l.itens.includes(x));
   for (const [slot, id] of Object.entries(S.equip || {})) if (!possui(id)) delete S.equip[slot];
-  if (!possui("manto-necromante")) delete S.hp; // o HP vem com o Manto
-  if (l.classe) { delete S.classe; delete S.classeEm; }
+  if (!possui(itemClasse()?.id)) delete S.hp; // a energia vem com o item da classe
+  if (l.classe) { delete S.classeEm; delete S.forma; delete S.invocacao; }
+  else if (S.forma && RANKS_REG.indexOf(S.forma.r) > r - 1) S.forma = { r: RANKS_REG[r - 1], desde: today() };
   return { classe: l.classe, sombras: l.sombras.length, corpos: l.corpos.length, itens: l.itens.length };
 }
 
@@ -87,7 +89,7 @@ export function entregarPremiosAte(id) {
   for (let i = 1; i <= r; i++) {
     const k = RANK_ORDER[i];
     if (temComandante(k)) continue;
-    novoCorpo({ grau: COMANDANTES[k].grau || "comandante", cmd: k, origem: `Chefe do rank ${k} (${nomeTrilha(id)}, trilha principal)` });
+    novoCorpo({ grau: chefeDe(k).grau || "comandante", cmd: k, origem: `Chefe do rank ${k} (${nomeTrilha(id)}, trilha principal)` });
     out.comandantes.push(k);
   }
   const ret = S.retidos?.[id] || [];

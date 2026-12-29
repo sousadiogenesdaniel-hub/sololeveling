@@ -7,6 +7,7 @@ import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas } from "./
 import { principalId, reconhecido, RANK_ORDER as RANKS } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
 import { RAR, ORDEM_RAR } from "./premios.js";
+import { CLASSES, RANKS_REG, desperto, formaAtual } from "./classes.js";
 
 // ---- contadores da vida inteira ------------------------------------------------------------
 // Somam tudo o que foi feito (missão, Dungeon de Rank, Avaliação e dungeons; ver feitosExercicios), por família de movimento.
@@ -154,7 +155,7 @@ export function contexto() {
     portoes: portoes.length, vermelhos: portoes.filter(p => p.tipo === "vermelho").length,
     sombras: (S.sombras || []).length, comandantes: (S.sombras || []).filter(s => s.cmd).length,
     cavaleiros: (S.sombras || []).filter(s => s.grau === "cavaleiro").length, cmdD: (S.sombras || []).some(s => s.cmd === "D"),
-    impulsos: S.impulso?.total || 0, recordes: (S.recordes || []).length, classe: S.classe || null,
+    impulsos: S.impulso?.total || 0, recordes: (S.recordes || []).length, classe: S.classe || null, desperto: desperto(), forma: RANKS_REG.indexOf(formaAtual()),
     antes6: feitos.filter(r => r.workout.in?.t && new Date(r.workout.in.t).getHours() < 6).length,
     chuva: feitos.filter(r => r.workout.indoor).length,
   };
@@ -174,27 +175,26 @@ export const TITULOS = [
   { id: "desbravador", nome: "Desbravador de Dungeons", rar: "raro", desc: "Vencer a primeira Dungeon.", prog: c => [c.portoes, 1] },
   { id: "antes-sol", nome: "Antes do Sol", rar: "raro", secreto: true, desc: "10 treinos começados antes das 6h.", prog: c => [c.antes6, 10] },
   { id: "tempestade", nome: "Caçador da Tempestade", rar: "raro", secreto: true, desc: "3 treinos em dia de chuva forte.", prog: c => [c.chuva, 3] },
-  // ---- a jornada do Necromante (só aparecem para quem é da classe) ----
-  { id: "aprendiz-sombras", nome: "Aprendiz das Sombras", rar: "comum", classe: "necromante", desc: "Escolher a classe Necromante.", cond: c => c.classe === "necromante" },
-  { id: "ergue-mortos", nome: "Aquele que Ergue os Mortos", rar: "raro", classe: "necromante", desc: "Extrair a primeira sombra.", prog: c => [c.sombras, 1] },
-  { id: "guarda-carmesim", nome: "Senhor da Guarda Carmesim", rar: "raro", classe: "necromante", desc: "Ter O Carmesim no exército.", cond: c => c.cmdD },
-  { id: "comandante-sombras", nome: "Comandante de Sombras", rar: "raro", classe: "necromante", desc: "10 sombras no exército.", prog: c => [c.sombras, 10] },
-  { id: "senhor-cavaleiros", nome: "Senhor dos Cavaleiros Negros", rar: "epico", classe: "necromante", desc: "5 Cavaleiros no exército.", prog: c => [c.cavaleiros, 5] },
   { id: "matador-chefes", nome: "Matador de Chefes", rar: "epico", desc: "Vencer 3 Dungeons de Rank.", prog: c => [c.testes, 3] },
   { id: "lamina-incansavel", nome: "Lâmina que Não Descansa", rar: "epico", desc: "60 missões seguidas sem falta.", prog: c => [c.streak, 60] },
   { id: "quebra-portoes", nome: "Quebrador de Dungeons", rar: "epico", desc: "Vencer 5 Dungeons.", prog: c => [c.portoes, 5] },
   { id: "incansavel", nome: "O Incansável", rar: "epico", desc: "100 km no total (corrida, caminhada, bike).", prog: c => [c.t.km, 100] },
   { id: "sem-limites", nome: "Quebrador de Limites", rar: "epico", desc: "20 recordes pessoais.", prog: c => [c.recordes, 20] },
-  { id: "senhor-sombras", nome: "Senhor das Sombras", rar: "epico", classe: "necromante", desc: "Um Comandante e 25 sombras no exército.", cond: c => c.comandantes >= 1 && c.sombras >= 25, prog: c => [c.sombras, 25] },
   { id: "senhor-portoes", nome: "Senhor das Dungeons", rar: "lendario", desc: "Vencer 20 Dungeons.", prog: c => [c.portoes, 20] },
   { id: "portao-vermelho", nome: "Sobrevivente da Red Dungeon", rar: "lendario", desc: "Vencer 3 Red Dungeons.", prog: c => [c.vermelhos, 3] },
   { id: "dez-mil", nome: "Dez Mil Golpes", rar: "lendario", desc: "10.000 flexões no total.", prog: c => [c.t.flexoes, 10000] },
   { id: "monstro-disciplina", nome: "Monstro da Disciplina", rar: "lendario", desc: "180 missões seguidas sem falta.", prog: c => [c.streak, 180] },
-  { id: "exercito-silencioso", nome: "General do Exército Silencioso", rar: "lendario", classe: "necromante", desc: "3 Comandantes no exército.", prog: c => [c.comandantes, 3] },
-  { id: "mil-soldados", nome: "Rei dos Mil Soldados", rar: "mitico", classe: "necromante", desc: "As 100 sombras do Registro (o exército completo).", prog: c => [c.sombras, 100] },
   { id: "transcendeu", nome: "Aquele que Transcendeu", rar: "mitico", desc: "Chegar ao nível 100.", prog: c => [c.nivel, 100] },
-  { id: "monarca-sombras", nome: "Monarca das Sombras", rar: "mitico", classe: "necromante", desc: "Rank S como Necromante.", cond: c => c.classe === "necromante" && c.rankIdx >= 5 },
 ];
+// Títulos das classes: 9 por classe, com as mesmas raridades e a mesma dificuldade (js/classes/). Só contam depois da
+// mudança de classe.
+const REGRA = {
+  virar: { cond: c => c.desperto }, primeira: { prog: c => [c.sombras, 1] }, chefeD: { cond: c => c.cmdD }, dez: { prog: c => [c.sombras, 10] },
+  cavaleiros: { prog: c => [c.cavaleiros, 5] }, vinteCinco: { cond: c => c.comandantes >= 1 && c.sombras >= 25, prog: c => [c.sombras, 25] },
+  forma2e25: { cond: c => c.forma >= 1 && c.sombras >= 25, prog: c => [c.sombras, 25] }, chefes3: { prog: c => [c.comandantes, 3] },
+  cem: { prog: c => [c.sombras, 100] }, rankS: { cond: c => c.desperto && c.rankIdx >= 5 },
+};
+for (const cl of CLASSES) for (const { regra, ...t } of cl.titulos) TITULOS.push({ ...t, classe: cl.id, ...REGRA[regra] });
 // Títulos das trilhas (2.5): um por rank confirmado em cada trilha (vencido em Dungeon de Rank ou degrau da principal;
 // o rank provisório da Medição não conta). Aparecem os das trilhas ativas, e os já conquistados.
 const NOME_TRILHA = { calistenia: "Calistênico", corrida: "Corredor", academia: "Atleta de Academia", ciclismo: "Ciclista", natacao: "Nadador", hibrido: "Híbrido" };
@@ -214,7 +214,7 @@ export function checarConquistas() {
   const c = contexto(), novos = [];
   S.conquistas ||= {};
   for (const t of TITULOS) {
-    if (S.conquistas[t.id] || (t.classe && t.classe !== S.classe) || (t.trilha && !ativas().includes(t.trilha)) || !cumpre(t, c)) continue;
+    if (S.conquistas[t.id] || (t.classe && (t.classe !== S.classe || !desperto())) || (t.trilha && !ativas().includes(t.trilha)) || !cumpre(t, c)) continue;
     S.conquistas[t.id] = today();
     novos.push(t);
   }
@@ -225,6 +225,14 @@ export function checarConquistas() {
   return novos.filter(t => t.id !== "mais-fraco");
 }
 export const corRar = r => RAR[r]?.cor || "#9aa7b8";
+
+// O número gravado no escudo do Tanque: o total da vida inteira na trilha principal
+export function numeroVivo() {
+  const t = totais(), id = principalId();
+  if (id === "academia") return { v: t.ton / 1000, un: "toneladas", dec: 1 };
+  if (id === "corrida" || id === "ciclismo") return { v: t.km, un: "km", dec: 1 };
+  return { v: t.flexoes + t.agachamentos + t.abdominais + t.barras + t.mergulhos + t.remadas, un: "repetições", dec: 0 };
+}
 
 // ---- atributos da Janela de Status (10 a 100; 100 = nível de Monarca) ----------------------
 const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;

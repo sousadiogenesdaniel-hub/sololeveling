@@ -3,6 +3,7 @@ import { S, day, save } from "./store.js";
 import { today, addDays, weekday, daysBetween, fmt, fmtDate, parseDay } from "./util.js";
 import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById } from "./tracks.js";
 import { RANK_ORDER, rankJogadorIdx, principalId } from "./rank.js";
+import { K, escudoDaFalta } from "./classes.js";
 export { RANK_ORDER };
 
 export const R = {
@@ -14,7 +15,7 @@ export const R = {
   kcalXp: 20,                          // fechou o dia dentro da meta de calorias
   streakOuro: 50,                      // a cada 7 treinos seguidos
   faltaXp: -150, faltaOuro: -50,       // não treinou
-  faltaHp: -25,                        // e tira HP de quem tem o Manto do Necromante
+  faltaHp: -25,                        // e tira a energia da classe (HP, Vínculo, Sigilo, Firmeza ou Mana)
   corrosaoXp: -30,                     // por dia com dívida não comprovada
   testeXp: 500, testeOuro: 300,        // venceu a Dungeon de Rank (trilha principal)
   testeSecXp: 250, testeSecOuro: 150,  // venceu a Dungeon de Rank numa trilha secundária
@@ -254,7 +255,7 @@ export function diaDeMedirHoje(t = today()) {
 }
 
 // ---- obrigação de treino ---------------------------------------------------------------
-// Dia de folga (comprado com 100 HP do Manto): conta como descanso, sem missão e sem penalidade
+// Dia de folga (100 de energia da classe): conta como descanso, sem missão e sem penalidade
 export const isFolga = date => (S.folgas || []).includes(date) || (S.diasNomeados || []).includes(date); // folga ou dia de Portão nomeado
 export const isRestDay = date => { const x = trocaDoDia(date); return (x ? x.para === date : weekday(date) === (S.profile?.restDay ?? 0)) || isFolga(date); };
 
@@ -525,7 +526,11 @@ export function processDays() {
       if (!doente) { S.debts.push({ date: d, serial: makeSerial(d), status: "pendente", pagamentos: [] }); g.needsWorkout = true; }
       g.streak = 0;
       const ev = { ...grant(R.faltaXp, R.faltaOuro, doente ? `Missão não cumprida em ${fmtDate(d)}: doente, comprovado (sem Zona de Penalidade)` : `Missão diária FALHOU em ${fmtDate(d)}`, d), falta: true };
-      if (typeof S.hp === "number") { const a = S.hp; S.hp = Math.max(0, a + R.faltaHp); ev.hp = S.hp - a; } // falta = dano no HP do Manto
+      if (typeof S.hp === "number") { // falta = dano na energia da classe; 1 vez por mês, um item da classe pode segurar
+        const esc = S.hp > 0 && escudoDaFalta(d), a = S.hp;
+        if (esc) ev.motivo += ` · ${esc.nome}: ${K().energia.nome} protegid${K().energia.f ? "a" : "o"}`;
+        else { S.hp = Math.max(0, a + R.faltaHp); ev.hp = S.hp - a; }
+      }
       report.push(ev);
     }
     if (S.profile?.metaKcal) rec.dietaMeta = S.profile.metaKcal; // a meta daquele dia fica guardada (quadro da dieta)

@@ -8,7 +8,8 @@ import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe,
 import { pr, currentPhase, testKey, ativas } from "./tracks.js";
 import { principalId } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
-import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, eventoHp, HP, RAR, itemBase } from "./premios.js";
+import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, candidatoItem, itemNomeado, eventoHp, HP, RAR, itemBase } from "./premios.js";
+import { K, poderEquipado } from "./classes.js";
 
 export const TIPOS = {
   normal: { nome: "Dungeon", cor: "#3fb8ff", xp: 100, fator: 1, chance: .73 },
@@ -45,6 +46,18 @@ export function portaoSemana(ws = weekStart()) {
   return S.portoes[ws];
 }
 export const portaoAberto = () => Object.values(S.portoes || {}).find(p => p.status === "aberto" || p.status === "ativo") || null;
+// Santo Graal: qual item a Dungeon aberta guarda (cair ou não continua sendo sorte)
+export function itemGuardado(p) {
+  if (!poderEquipado("revelar") || !["normal", "vermelho", "emergencia"].includes(p?.tipo)) return null;
+  if (!p.guarda || possui(p.guarda)) p.guarda = candidatoItem(p.tipo)?.id || null;
+  return p.guarda ? itemBase(p.guarda) : null;
+}
+// Glamdring: amanhã abre uma Dungeon de Emergência?
+export function emergenciaAmanha() {
+  if (!poderEquipado("alarme")) return false;
+  const am = addDays(today(), 1), p = portaoSemana(weekStart(am));
+  return p.status === "oculto" && p.tipo === "emergencia" && p.dia === am;
+}
 export const minutos = p => p.inicio ? (Date.now() - p.inicio) / 60000 : 0;
 
 // Desafio calculado pelos seus máximos (sem máximo registrado, usa um valor de iniciante)
@@ -248,8 +261,8 @@ export function concluirPortao(tudoFeito) {
   p.status = "vencido";
   const D = difDe(p), xp = Math.round(T.xp * D.xp);
   const eventos = [grant(xp, 0, `${T.nome}${D.f > 1 ? ` ${D.nome.toLowerCase()}` : ""} vencida`), ...bonusEquip(xp, 0, "na Dungeon")];
-  const hp = eventoHp(HP.portao, `Manto do Necromante: ${T.nome} vencida`); if (hp) eventos.push(hp);
-  const it = sortearItemPortao(p.tipo);
+  const hp = eventoHp(HP.portao, `${K().item.nome}: ${T.nome} vencida`); if (hp) eventos.push(hp);
+  const it = sortearItemPortao(p.tipo, p.guarda);
   const item = it && darItem(it.id, `${T.nome} (rank ${p.rank})`) ? it : null;
   let bau = null;
   if (!item || Math.random() < .5) {
@@ -262,7 +275,7 @@ export function concluirPortao(tudoFeito) {
   const corpo = novoCorpo({ grau, origem: `${T.nome} rank ${p.rank}`, qtd: p.tipo === "emergencia" ? 2 : 1 });
   const esquadrao = p.tipo === "vermelho" ? novoCorpo({ grau: "soldado", qtd: 3, origem: `${T.nome} rank ${p.rank}` }) : null;
   if (item) p.item = item.id;
-  const corpos = [corpo.qtd ? `Esquadrão de ${corpo.qtd} Soldados` : `Corpo de ${grau === "cavaleiro" ? "Cavaleiro" : "Elite"}`, esquadrao && `Esquadrão de ${esquadrao.qtd} Soldados`];
+  const T_ = K().t, corpos = [corpo.qtd ? T_.bando(corpo.qtd) : T_.pistaGrau[grau], esquadrao && T_.bando(esquadrao.qtd)];
   p.reg = registrarDungeon({ tipo: p.tipo, rank: p.rank, dif: p.dif, desafio: p.desafio, minutos: p.minutos,
     premios: premiosTxt(eventos, [bau && `Baú ${RAR[bau.raridade].nome}`, item && `Arsenal: ${item.nome}`, ...corpos]) }).id;
   return { venceu: true, eventos, bau, corpo, esquadrao, item };
@@ -325,8 +338,8 @@ export function migrarRegistroDungeons() {
 // a próxima chance abre de 2 a 6 semanas depois. Gastou as 3, volta no rank seguinte; no S, 3 meses depois.
 // Nunca some: a coleção sempre pode ser completada.
 export const NOMEADOS = {
-  inferno: { nome: "Dungeon do Inferno", rank: "A", item: "grimorio-noite", cor: "#ff5a2e" },
-  trono: { nome: "Dungeon do Trono", rank: "S", item: "anel-dominio", cor: "#ffc94d" },
+  inferno: { nome: "Dungeon do Inferno", rank: "A", get item() { return itemNomeado("inferno").id; }, cor: "#ff5a2e" },
+  trono: { nome: "Dungeon do Trono", rank: "S", get item() { return itemNomeado("trono").id; }, cor: "#ffc94d" },
 };
 export const NOM = { chances: 3, escolher: 7, primeira: [7, 21], intervalo: [14, 42], pausaS: 90, xp: 1000, ouro: 500,
   gps: [{ tipo: "corrida", nome: "Corrida", km: 21 }, { tipo: "bike", nome: "Bicicleta", km: 40 }],
@@ -412,9 +425,9 @@ export function concluirNomeado(k) {
   darItem(N.item, `${N.nome} (rank ${g.fase})`);
   novoCorpo({ grau: "soldado", qtd: 5, origem: N.nome });
   const eventos = [grant(NOM.xp, NOM.ouro, `${N.nome} vencida`), ...bonusEquip(NOM.xp, NOM.ouro, "na Dungeon")];
-  const hp = eventoHp(HP.portao, `Manto do Necromante: ${N.nome} vencida`); if (hp) eventos.push(hp);
+  const hp = eventoHp(HP.portao, `${K().item.nome}: ${N.nome} vencida`); if (hp) eventos.push(hp);
   g.reg = registrarDungeon({ tipo: k, rank: g.fase, minutos: g.inicio ? Math.round((Date.now() - g.inicio) / 60000) : null,
     desafio: { titulo: N.nome, desc: "Prova de um dia inteiro: força a 110–120% dos máximos, em até 2 séries, e resistência pelo GPS.", itens: g.desafio.itens, gps: g.desafio.gps },
-    premios: premiosTxt(eventos, [`Arsenal: ${itemBase(N.item).nome}`, "Esquadrão de 5 Soldados"]) }).id;
+    premios: premiosTxt(eventos, [`Arsenal: ${itemBase(N.item).nome}`, K().t.bando(5)]) }).id;
   return { venceu: true, item: N.item, eventos };
 }

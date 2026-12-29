@@ -4,32 +4,76 @@ import { today } from "./util.js";
 import { grant, R, kcalEsforco, somarGasto } from "./game.js";
 import { pr } from "./tracks.js";
 import { abrirBau, bonus, bonusEquip, eventoHp, HP } from "./premios.js";
-import { crescerSombras, invocacaoHoje, invocado, necromante, COMANDANTES } from "./sombras.js";
+import { crescerSombras, invocacaoHoje, poderesHoje } from "./colecao.js";
+import { K, desperto, chefeDe, poderEquipado } from "./classes.js";
 import { checarMarcos, checarConquistas } from "./conquistas.js";
 import { finalizarCampo } from "./portoes.js";
 
-// Depois de completeWorkout: bênçãos, invocação, Ouro do exército, bônus do Arsenal (arma e anel), HP do Manto,
-// crescimento das sombras, marcos, títulos e o Baú do Sistema (sorteado agora; a animação só revela).
+// Os efeitos dos poderes chamados (ver os tipos em classes.js) somados num só, para a missão e o baú
+const MINIMOS = ["comum", "raro", "epico", "lendario"];
+const maior = (a, b) => MINIMOS.indexOf(b) > MINIMOS.indexOf(a) ? b : a;
+export function somarEfeitos(poderes, sorteio = Math.random) {
+  const e = { xpPct: 0, ouroPct: 0, bauPct: 0, bauMin: "comum", rolagens: 1, sorte: 0, segundoBau: null, criticos: [] };
+  for (const { ef, nome, poder } of poderes) {
+    e.xpPct += ef.xpPct || 0; e.ouroPct += ef.ouroPct || 0; e.bauPct += ef.bauPct || 0; e.sorte += ef.sorte || 0;
+    if (ef.bauMin) e.bauMin = maior(e.bauMin, ef.bauMin);
+    if (ef.rolagens) e.rolagens = Math.max(e.rolagens, ef.rolagens);
+    if (ef.segundoBau) e.segundoBau = maior(e.segundoBau || "comum", ef.segundoBau === true ? "comum" : ef.segundoBau);
+    if (ef.critico) {
+      const c = { ...ef.critico, nome, poder, acertou: sorteio() < ef.critico.chance };
+      if (c.acertou) e[c.alvo === "xp" ? "xpPct" : "bauPct"] += (c.mult - 1) * 100;
+      e.criticos.push(c);
+    }
+  }
+  return e;
+}
+
+// Depois de completeWorkout: bênçãos, o poder chamado, Ouro da coleção, bônus do Arsenal (arma e anel), a energia da
+// classe, crescimento da coleção, marcos, títulos e o Baú do Sistema (sorteado agora; a animação só revela).
 export function posMissao(w, date = today()) {
-  const ev = [], linhas = [];
+  const ev = [], linhas = [], t = K().t;
   if (S.buffs?.xpDobro) { ev.push(grant(R.treinoXp, 0, "Bênção do baú: XP em dobro")); delete S.buffs.xpDobro; }
-  const inv = invocacaoHoje();
-  if (invocado("C")) ev.push(grant(R.treinoXp, 0, `Invocação de ${COMANDANTES.C.nome}: XP em dobro`));
+  const inv = invocacaoHoje(date), poderes = poderesHoje(date), ef = somarEfeitos(poderes);
+  const quem = f => poderes.filter(f).map(p => p.nome).join(", ");
+  const xpDe = quem(p => p.ef.xpPct || (p.ef.critico?.alvo === "xp" && ef.criticos.some(c => c.nome === p.nome && c.acertou)));
+  if (ef.xpPct || ef.ouroPct) ev.push(grant(Math.round(R.treinoXp * ef.xpPct / 100), Math.round(R.treinoOuro * ef.ouroPct / 100),
+    `${K().ativo.nome} · ${xpDe}${ef.criticos.some(c => c.acertou && c.alvo === "xp") ? ": golpe crítico" : ""}`, date));
   const b = bonus();
-  if (b.ouroSombras) ev.push(grant(0, b.ouroSombras, "O Exército das Sombras trabalhou por você"));
+  if (b.ouroSombras) ev.push(grant(0, b.ouroSombras, t.ouro, date));
   ev.push(...bonusEquip(R.treinoXp + (w.full ? R.completoXp : 0), R.treinoOuro, "na missão", date));
-  const hp = eventoHp(HP.missao, "Manto do Necromante: missão cumprida"); if (hp) ev.push(hp);
-  if (necromante() && S.sombras?.length) linhas.push(`Suas ${S.sombras.length} sombras ganharam experiência`);
+  const hp = eventoHp(HP.missao, `${K().item.nome}: missão cumprida`); if (hp) ev.push(hp);
+  if (desperto() && S.sombras?.length) linhas.push(t.cresceu(S.sombras.length));
   const cres = crescerSombras();
-  const minimo = invocado("S") ? "epico" : invocado("D") ? "raro" : "comum";
-  const bau = abrirBau({ sorte: b.sorteTotal + (w.hit ? 5 : 0), minimo, ouroX: invocado("B") ? 2 : 1 });
-  S.days[date].bau = { raridade: bau.raridade, premios: bau.premios, aberto: false, ...(inv ? { invocacao: inv.cmd } : {}) };
+  const sorte = b.sorteTotal + (w.hit ? 5 : 0) + ef.sorte, ouroX = 1 + ef.bauPct / 100;
+  const bau = abrirBau({ sorte, minimo: ef.bauMin, ouroX, rolagens: ef.rolagens });
+  const bau2 = ef.segundoBau ? abrirBau({ sorte, minimo: ef.segundoBau, motivo: "Segundo baú" }) : null;
+  const guarda = x => x && { raridade: x.raridade, premios: x.premios };
+  S.days[date].bau = { ...guarda(bau), aberto: false, ...(bau2 ? { segundo: guarda(bau2) } : {}), ...(inv ? { invocacao: inv.cmd } : {}),
+    ...(ef.criticos.length ? { criticos: ef.criticos.map(({ alvo, mult, acertou, nome, poder }) => ({ alvo, mult, acertou, nome, poder })) } : {}) };
+  // Tábua de Esmeralda: guarda o que foi pago para poder trocar a escolha depois
+  const comEscolha = poderes.filter(p => p.escolha != null && chefeDe(p.cmd).opcoes.every(o => !o.ef.bauMin));
+  if (comEscolha.length && poderEquipado("reescolher")) S.days[date].escolhas = comEscolha.map(p => ({ cmd: p.cmd, i: p.escolha, bruto: bau.bruto }));
   const campo = finalizarCampo(date); // atividade longa feita antes da missão: a Dungeon de Campo fecha agora
   if (campo) { ev.push(...campo.eventos); linhas.push("Dungeon de Campo vencida"); }
   const marcos = checarMarcos();
   const titulos = checarConquistas();
   save();
-  return { ev, linhas, bau, marcos, titulos, niveis: cres.niveis, evolucoes: cres.evolucoes, campo };
+  return { ev, linhas, bau, bau2, criticos: ef.criticos, marcos, titulos, niveis: cres.niveis, evolucoes: cres.evolucoes, campo };
+}
+
+// ---- Tábua de Esmeralda: trocar a escolha do poder 1 vez, mesmo depois de ver o prêmio ----------------------
+// Vale no mesmo dia. A diferença entre as duas opções entra (ou sai) na hora.
+export const escolhasAbertas = (date = today()) => poderEquipado("reescolher") ? (S.days[date]?.escolhas || []).filter(e => !e.trocou) : [];
+export function trocarEscolha(cmd, i, date = today()) {
+  const e = escolhasAbertas(date).find(x => x.cmd === cmd), k = chefeDe(cmd);
+  if (!e || e.i === i || !k.opcoes[i]) return null;
+  const vale = ({ ef }) => ({ xp: R.treinoXp * (ef.xpPct || 0) / 100, ouro: R.treinoOuro * (ef.ouroPct || 0) / 100 + e.bruto * (ef.bauPct || 0) / 100 });
+  const de = vale(k.opcoes[e.i]), para = vale(k.opcoes[i]);
+  e.i = i; e.trocou = true;
+  if (S.invocacao?.escolhas) S.invocacao.escolhas[cmd] = i;
+  const ev = grant(Math.round(para.xp - de.xp), Math.round(para.ouro - de.ouro), `${poderEquipado("reescolher").nome}: ${k.opcoes[i].nome}`, date);
+  save();
+  return ev;
 }
 
 // Baú da missão de hoje ainda não aberto (o app foi fechado antes da animação)
