@@ -31,6 +31,7 @@ import { workoutFor } from "./tracks.js";
 import { ritualDoDia, aberturaLigada, mensagemAbertura } from "./ritual.js";
 import "./cartao.js";
 import { avisosDoSistema } from "./views/recompensas-ui.js";
+import { desperto } from "./classes.js";
 import { syncNative, keepScreenOn } from "./native.js";
 import { startWatch } from "./views/extras.js";
 import { onboarding } from "./views/perfil.js";
@@ -66,7 +67,7 @@ function render() {
   if (entrouNaMissao) abrirMissao();
 }
 
-// Ao entrar na aba Missão: a animação da classe (Humano por enquanto), com a imagem escolhida no Perfil, se houver.
+// Ao entrar na aba Missão: a animação da classe, com a imagem escolhida no Perfil, se houver.
 // Completa na primeira vez do dia; depois, curta.
 // Nunca por cima de outra janela ou animação.
 function abrirMissao() {
@@ -74,15 +75,15 @@ function abrirMissao() {
   const t = today(), w = S.days[t]?.workout, completa = S.missaoFxDia !== t;
   if (completa) { S.missaoFxDia = t; save(); }
   const txt = w?.done ? "Missão de hoje cumprida" : isRestDay(t) && !inPenalty() ? "Hoje é dia de descanso" : (workoutFor(t)?.titulo || "");
-  missaoAberturaFx({ classe: S.classe || "humano", texto: txt, completa, img: imagemAbertura(), centro: centroAbertura() });
+  missaoAberturaFx({ classe: S.classe || "sem-classe", texto: txt, completa, img: imagemAbertura(), centro: centroAbertura() });
 }
 setRender(render);
 
-// Tema: classe (clima do app) e rank (cor do losango e, no Necromante, do destaque). Ver o fim do styles.css.
+// Tema: a classe dá o clima do app e o rank, o tom do destaque. O Aprendiz tem só um toque da cor. Ver o styles.css.
 function aplicarTema() {
   const b = document.body;
-  [...b.classList].filter(c => /^(cl|rk)-/.test(c)).forEach(c => b.classList.remove(c));
-  if (S.profile) { b.classList.add("rk-" + levelInfo().rank); if (S.classe) b.classList.add("cl-" + S.classe); }
+  [...b.classList].filter(c => /^(cl|rk|ap)-/.test(c)).forEach(c => b.classList.remove(c));
+  if (S.profile) { b.classList.add("rk-" + levelInfo().rank); if (desperto()) b.classList.add("cl-" + S.classe); else if (S.classe) b.classList.add("ap-" + S.classe); }
   const cor = getComputedStyle(b).getPropertyValue("--bg").trim() || "#04070f";
   document.querySelector('meta[name="theme-color"]').content = cor;
 }

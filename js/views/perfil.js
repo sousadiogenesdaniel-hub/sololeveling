@@ -91,7 +91,7 @@ actions.saveProfile = d => {
     go("treino");
     sysMessage("Você despertou", `<p class="mid glow">Bem-vindo, ${esc(p.nome)}.</p>
       <p>Rank <b>E</b> · Nível 1. Escolha uma trilha, cumpra as missões diárias e evolua.</p>
-      <p class="small">Todo mundo começa como <b>Humano</b>. No rank <b>D</b>, vencendo o chefe, você escolhe a sua classe (Necromante e outras).</p>
+      <p class="small">Você escolhe a classe agora e começa como <b>Aprendiz</b>. No rank <b>D</b>, vencendo o chefe, ela abre de verdade.</p>
       <p class="small muted">Próximos passos: escolher a trilha, montar a Dieta padrão em Comida e cadastrar sua casa no Perfil.</p>`);
   } else {
     toast(multaDigitada < MULTA_MIN ? `Perfil salvo. A multa mínima é R$ ${MULTA_MIN}.` : auto ? `Perfil salvo. Meta de calorias: ${auto.nova} kcal.` : "Perfil salvo.", 4000);
@@ -188,7 +188,7 @@ function aberturaPanel() {
     <div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act="aberturaVer">Ver a abertura</button>
       ${img ? `<button class="btn ghost grow" data-act="aberturaPadrao">Voltar à silhueta</button>` : ""}</div>`);
 }
-const verAbertura = () => missaoAberturaFx({ classe: S.classe || "humano", texto: "Prévia da abertura", completa: true, img: imagemAbertura(), centro: centroAbertura() });
+const verAbertura = () => missaoAberturaFx({ classe: S.classe || "sem-classe", texto: "Prévia da abertura", completa: true, img: imagemAbertura(), centro: centroAbertura() });
 actions.aberturaVer = verAbertura;
 actions.aberturaImagem = async (d, form) => {
   const file = form.foto.files[0]; if (!file) return;
@@ -232,7 +232,7 @@ function trilhaPanel(t) {
           <button class="btn sm ghost" data-act="encerrarTrilha" data-id="${id}">Encerrar</button></span>`}</li>`;
     }).join("")}</ul>
     ${outras.length ? `<button class="btn block" data-act="novaTrilha">+ Iniciar outra trilha${ativas().length ? " (secundária)" : ""}</button>` : ""}
-    <p class="small muted">Só a principal dá o rank do jogador, a classe, os comandantes, os corpos de feitos e os itens. A secundária vale a missão, dá XP, Ouro, sequência, o rank e os títulos dela${multi() ? `; a cada dia você escolhe qual treinar` : ""}.
+    <p class="small muted">Só a principal dá o rank do jogador, a classe, os chefes, os feitos que viram Exército e os itens. A secundária vale a missão, dá XP, Ouro, sequência, o rank e os títulos dela${multi() ? `; a cada dia você escolhe qual treinar` : ""}.
       ${multi() ? `<br>Mínimo de treinos da principal por semana: ${MINIMO[0]} abaixo do rank C, ${MINIMO[2]} no C, nenhum do B em diante${min ? ` (nesta semana: ${min.feitos}/${min.min})` : ""}.` : ""}
       <br>Para mudar de trilha: inicie a nova como secundária. Quando ela alcançar o rank da principal, o Sistema pergunta se você quer trocar, sem perder nada. Tornar principal uma trilha de rank menor faz perder o que foi ganho acima do rank dela, e a principal antiga é encerrada.
       ${multi() ? "<br>Encerrar uma secundária tira ela da lista; o progresso e o rank dela ficam guardados e voltam se você a iniciar de novo." : ""}</p>`);

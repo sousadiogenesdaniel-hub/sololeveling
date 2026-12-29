@@ -4,19 +4,22 @@ import { S, save } from "../store.js";
 import { today, esc, fmt, iso, weekday, WEEKDAYS } from "../util.js";
 import { aviso, modal, closeModal, toast } from "../ui.js";
 import { celebrate, bauFx, recordeFx, tituloFx, portaoFx, itemFx, evolucaoFx, missaoFx, ganhoFx, dungeonFechouFx } from "../fx.js";
+import { cenaFx, critFx, reliquiaFx } from "../fx-classe.js";
 import { arteItem } from "../arte-itens.js";
 import { levelInfo, grant, R, diaDeMedirHoje, semanalDaXp } from "../game.js";
-import { RAR, itemBase, migrarArsenal, possui, HP } from "../premios.js";
-import { CLASSES, escolherClasse, precisaEscolherClasse, corpos, sombras, migrarRegistro, arteSombra, GRAU } from "../sombras.js";
+import { RAR, slotNome, migrarArsenal, possui, HP } from "../premios.js";
+import { CLASSES, K, classeDe, chefeDe, grauDe, desperto, itemClasse, formaAtual, nomeForma, poderEquipado } from "../classes.js";
+import { escolherClasse, despertarClasse, precisaEscolherClasse, precisaDespertar, migrarClasse, avancarForma, virarSemanaPoder, corpos, sombras, migrarRegistro, catBase, nomeSombra } from "../colecao.js";
+import { arteCol } from "../arte-colecao.js";
+import { cenario } from "../arte/cenarios.js";
 import { checarConquistas, relatorioPendente } from "../conquistas.js";
 import { recordesNaoVistos } from "../feitos.js";
-import { bauPendente, marcarBauAberto, iniciarRecompensas } from "../recompensas.js";
+import { bauPendente, marcarBauAberto, iniciarRecompensas, escolhasAbertas } from "../recompensas.js";
 import { atualizarPortoes, TIPOS, atualizarNomeados, NOMEADOS, NOM, migrarRegistroDungeons } from "../portoes.js";
 import { dungeonRankAberta, trackById } from "../tracks.js";
 import { migrarPrincipal, principalId } from "../principal.js";
 import { avisoPrincipal } from "./principal-ui.js";
 import { RANK_COLORS } from "../fx.js";
-import { COMANDANTES } from "../sombras.js";
 import { botaoCompartilhar } from "../cartao.js";
 import { nativo, temToque, toqueStatus, toqueCobrancas, syncNative, conferirAtualizacao, atualizacao } from "../native.js";
 
@@ -62,7 +65,7 @@ export const linhaEv = e => {
   const parts = [];
   if (e.xp) parts.push(`<b class="${e.xp > 0 ? "ok" : "bad"}">${e.xp > 0 ? "+" : ""}${e.xp} XP</b>`);
   if (e.gold) parts.push(`<b class="${e.gold > 0 ? "gold" : "bad"}">${e.gold > 0 ? "+" : ""}${e.gold} Ouro</b>`);
-  if (e.hp) parts.push(`<b class="hpv">${e.hp > 0 ? "+" : ""}${e.hp} HP</b>`);
+  if (e.hp) parts.push(`<b class="hpv">${e.hp > 0 ? "+" : ""}${e.hp} ${K().energia.nome}</b>`);
   return `<li><span class="grow" style="text-align:left">${esc(e.motivo)}</span><span class="num">${parts.join(" ")}</span></li>`;
 };
 const linhaTxt = t => `<li><span class="grow" style="text-align:left">${esc(t)}</span></li>`;
@@ -77,35 +80,53 @@ export async function telaMissaoConcluida(events, pos, w = null) {
   await aviso("Missão diária concluída", `<p class="small muted" style="margin:0">[ O Sistema reconhece o seu esforço ]</p>
     <ul class="list">${todos.filter(e => e.xp || e.gold || e.hp || e.motivo).map(linhaEv).join("")}
       ${pos.linhas.map(linhaTxt).join("")}${pos.marcos.map(m => linhaTxt(`Marco: ${m.texto}`)).join("")}</ul>
-    <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${corposNovos} corpo${corposNovos > 1 ? "s" : ""} novo${corposNovos > 1 ? "s" : ""} esperando no Exército` : ""}
-      ${retidos.length ? `<br>${retidos.length > 1 ? `${retidos.length} corpos ficaram retidos` : "1 corpo ficou retido"} na ${trackById(retidos[0].corpo.retido)?.nome || "trilha secundária"}: só vai para o Exército se ela virar a principal.` : ""}</p>`,
+    <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${K().t.guardado(corposNovos)} esperando no Exército` : ""}
+      ${retidos.length ? `<br>${K().t.guardado(retidos.length)} fica na ${trackById(retidos[0].corpo.retido)?.nome || "trilha secundária"}: só vai para o Exército se ela virar a principal.` : ""}</p>`,
     { botao: "Abrir o Baú do Sistema" });
   await abrirBauAnimado();
   await anunciarDungeonRank(); // a missão de hoje pode ter aberto a Dungeon de Rank (metade ou fim da fase)
   if (pos.campo?.bau) await bauFx(pos.campo.bau.raridade, RAR[pos.campo.bau.raridade].nome, RAR[pos.campo.bau.raridade].cor, pos.campo.bau.premios);
   await mostrarCrescimento(pos.niveis, pos.evolucoes);
   await mostrarTitulos(pos.titulos);
+  if (escolhasAbertas().length) await aviso(poderEquipado("reescolher").nome, `<p>Viu o prêmio e pensou melhor? A escolha de hoje pode mudar <b>uma vez</b>, no Exército.</p>
+    <a class="btn block" href="#/exercito" data-close>Rever a escolha</a>`, { botao: "Deixar como está" });
   await mostrarClasseSePreciso();
   refresh();
 }
 
-// Sombras que subiram de nível (uma janela só) e que evoluíram (uma animação para cada)
+// Peças que subiram de nível (uma janela só) e que evoluíram (uma animação para cada)
 export async function mostrarCrescimento(niveis = [], evolucoes = []) {
   for (const e of evolucoes) {
     const s = sombras().find(x => x.id === e.id); if (!s) continue;
-    await evolucaoFx({ arteDe: arteSombra({ grau: e.de }, { tam: 220 }), artePara: arteSombra(s, { tam: 220 }), nome: esc(e.nome),
-      para: GRAU[e.para].nome, cor: GRAU[e.para].cor });
+    const c = catBase(s.cat) || {}, g = grauDe(e.para);
+    await evolucaoFx({ arteDe: arteCol({ ...c, nome: s.nome, grau: e.de }, { tam: 220 }), artePara: arteCol({ ...c, ...s }, { tam: 220 }), nome: esc(nomeSombra(s)), para: g.nome, cor: g.cor });
   }
   const sobe = niveis.filter(n => !evolucoes.some(e => e.id === n.id));
-  if (sobe.length) await aviso("Seu exército cresceu", `<ul class="list small">${sobe.map(n => `<li><span class="grow" style="text-align:left">${esc(n.nome)}</span><b class="num">Nv ${n.de} → ${n.para}</b></li>`).join("")}</ul>`);
+  if (sobe.length) await aviso("Subiram de nível", `<ul class="list small">${sobe.map(n => `<li><span class="grow" style="text-align:left">${esc(n.nome)}</span><b class="num">Nv ${n.de} → ${n.para}</b></li>`).join("")}</ul>`);
 }
 
+// O baú da missão. O crítico do Assassino vem antes (XP) ou depois (Ouro do baú); o segundo baú, no fim
 export async function abrirBauAnimado(date = today()) {
   const b = bauPendente(date); if (!b) return;
   marcarBauAberto(date);
+  const crit = alvo => (b.criticos || []).find(c => c.acertou && c.alvo === alvo), x = crit("xp"), o = crit("bau");
+  if (x) await critFx({ de: R.treinoXp, para: R.treinoXp * x.mult, unidade: "XP", mult: x.mult, linha: `${esc(x.nome)} · ${esc(x.poder)}` });
+  await mostrarBau(b);
+  if (o && b.ouro) await critFx({ de: Math.round(b.ouro / o.mult), para: b.ouro, unidade: "Ouro", mult: o.mult, linha: `${esc(o.nome)} · ${esc(o.poder)}` });
+  if (b.segundo) await mostrarBau(b.segundo);
+}
+async function mostrarBau(b) {
   await bauFx(b.raridade, RAR[b.raridade].nome, RAR[b.raridade].cor, b.premios);
   // o Ouro do baú entra na hora em que ele foi sorteado; a chuva vem quando ele é revelado
   await ganhoFx({ ouro: b.premios.reduce((n, p) => n + (+(/^\+(\d+) Ouro/.exec(p)?.[1]) || 0), 0) });
+}
+
+// Item novo no Arsenal. Lendários e relíquias têm a tela cheia
+export const arteDoItem = (it, tam = 260) => arteItem(it.dado === "classe" && formaAtual() ? { ...it, forma: formaAtual() } : it, { tam });
+export async function mostrarItem(it) {
+  const rar = RAR[it.rar], sub = `${slotNome(it.slot)} · ${rar.nome}`, lend = it.rar === "lendario";
+  if (lend || it.reliquia) return reliquiaFx({ arte: arteDoItem(it, 300), nome: esc(it.nome), cor: lend ? rar.cor : it.cor || rar.cor, sub: lend ? sub : `Relíquia · ${sub}`, hist: esc(it.hist || ""), lendario: lend });
+  return itemFx({ arte: arteDoItem(it), nome: esc(it.nome), cor: rar.cor, sub, item: it });
 }
 
 // Recordes ainda não comemorados (depois de salvar Avaliação ou Dungeon de Rank)
@@ -114,9 +135,9 @@ export async function mostrarRecordes() {
   for (const r of lista.slice(0, 4)) await recordeFx(esc(r.nome), fmt(r.de), fmt(r.para));
   if (lista.length) {
     const novos = lista.length, ret = lista.filter(r => typeof r.corpo === "string");
-    toast(ret.length === novos ? `${novos} recorde${novos > 1 ? "s" : ""} na ${trackById(ret[0].corpo)?.nome || "secundária"}: o corpo fica retido nela até ela virar a principal.`
-      : S.classe === "necromante" ? `${novos} recorde${novos > 1 ? "s" : ""}: corpo${novos > 1 ? "s" : ""} esperando extração no Exército.`
-      : `${novos} recorde${novos > 1 ? "s" : ""}! O corpo fica guardado para quando você escolher a classe, no rank D.`, 4500);
+    const lbl = `${novos} recorde${novos > 1 ? "s" : ""}`, t = K().t;
+    toast(ret.length === novos ? `${lbl} na ${trackById(ret[0].corpo)?.nome || "secundária"}: ${t.guardado(novos)} fica por lá até ela virar a principal.`
+      : desperto() ? `${lbl}: ${t.guardado(novos)} esperando no Exército.` : `${lbl}! ${t.guardado(novos)} fica à sua espera até o rank D.`, 4500);
   }
   await mostrarTitulos(checarConquistas());
   save();
@@ -132,39 +153,60 @@ export async function mostrarTitulos(lista) {
   }
 }
 
-// Mudança de classe: o prêmio do rank D (até lá, todo mundo é Humano)
-export const listaClasses = () => CLASSES.map(c => `<div class="classe ${c.ativo ? "" : "off"}"><div class="row between"><b>${c.nome}</b>
-    ${c.ativo ? (S.classe === c.id ? `<span class="chip ok">Sua classe</span>` : "") : `<span class="chip muted">Em construção</span>`}</div>
-    <p class="small muted" style="margin:4px 0 0">${c.desc}</p></div>`).join("");
+// ---- a classe -------------------------------------------------------------------------------------------
+// No rank E o jogador escolhe a classe e entra como Aprendiz (dá para trocar até o rank D). Ao vencer o chefe do D, a
+// mudança de classe abre a coleção, o Arsenal e o poder da semana.
+const cartaClasse = (c, botao) => `<div class="classe cc-${c.id}${S.classe === c.id ? " minha" : ""}" style="--c:${c.graus.elite.cor}">
+    <div class="cc-palco">${cenario(c.id, "D")}<div class="cc-figs">${["soldado", "cavaleiro", "elite"].map(g => { const [nome, detalhe] = [].concat(c.lista.D[g][0] || c.lista.C[g][0]); return arteCol({ grau: g, nome, detalhe, rank: "D" }, { tam: g === "cavaleiro" ? 104 : 78, classe: c.id }); }).join("")}</div></div>
+    <div class="cc-txt"><div class="row between"><b class="mid">${c.nome}</b>${botao}</div><div class="cc-lema">${c.lema} “${c.palavra}.”</div><p class="small muted">${c.desc}</p></div></div>`;
+export const listaClasses = () => CLASSES.map(c => cartaClasse(c, S.classe === c.id ? `<span class="chip ok">Sua classe</span>` : "")).join("");
 export function escolhaDeClasse() {
   return new Promise(res => {
-    const o = modal(`<div class="ptitle"><h2>Mudança de classe</h2></div>
-      <p class="small">[ AVISO DO SISTEMA ] Você conquistou o rank D e deixou de ser um simples humano. Escolha a sua classe.</p>
-      ${CLASSES.map(c => `<div class="classe ${c.ativo ? "" : "off"}"><div class="row between"><b>${c.nome}</b>
-        ${c.ativo ? `<button class="btn sm primary" data-classe="${c.id}">Escolher</button>` : `<span class="chip muted">Em construção</span>`}</div>
-        <p class="small muted" style="margin:4px 0 0">${c.desc}</p></div>`).join("")}
-      <p class="small muted">No futuro dá para trocar de classe: a nova começa do zero e a antiga fica guardada (sombras e títulos dela). Rank, nível e o resto continuam.</p>`,
-      { onEnd: res });
+    const o = modal(`<div class="ptitle"><h2>Escolha a sua classe</h2></div>
+      <p class="small">[ AVISO DO SISTEMA ] Todo caçador tem um jeito de ficar forte. Você começa como <b>Aprendiz</b>; ao vencer o chefe do rank D, a classe abre de verdade.</p>
+      ${CLASSES.map(c => cartaClasse(c, S.classe === c.id ? `<span class="chip ok">Sua classe</span>` : `<button class="btn sm primary" data-classe="${c.id}">Escolher</button>`)).join("")}
+      <p class="small muted">Dá para trocar enquanto você for Aprendiz. O que muda é a coleção, os poderes e as cores: os treinos, o XP e o Ouro são iguais em todas.</p>`, { onEnd: res });
     o.querySelectorAll("[data-classe]").forEach(b => b.onclick = async () => {
       if (!escolherClasse(b.dataset.classe)) return;
-      save(); closeModal();
-      await mostrarTitulos(checarConquistas());
-      const n = corpos().length, manto = itemBase("manto-necromante");
-      await itemFx({ arte: arteItem(manto, { tam: 260 }), nome: manto.nome, cor: RAR[manto.rar].cor, sub: "Manto · Raro", item: manto });
-      await aviso("Você agora é um Necromante", `<p>Os seus feitos deixaram <b>${n} corpo${n === 1 ? "" : "s"}</b> esperando. Diga "Levante-se" e forme o seu exército.</p>
-        <p class="small muted">O <b>Manto do Necromante</b> é a primeira peça do seu Arsenal: ele guarda HP (+1 por missão), e ${HP.folga} HP valem um dia de folga.
-        As outras 20 peças caem das Dungeons.</p>`, { botao: "Ir para o Exército" });
-      save(); go("exercito");
+      const c = classeDe(S.classe); save(); o._fim = null; closeModal(); refresh();
+      if (precisaDespertar()) { await mudancaDeClasse(); return res(); }
+      await aviso(`Aprendiz de ${c.nome}`, `<p class="mid glow">“${c.palavra}.”</p><p>${c.lema} Cada recorde, marco e Dungeon vencida já deixa ${c.t.f || c.t.pf ? "uma" : "um"} <b>${c.t.pista}</b> esperando por você.</p>
+        <p class="small muted">Vença a Dungeon de Rank D, <b>${esc(c.chefes.D.dungeon)}</b>, para abrir a classe.</p>`, { botao: "Começar" });
+      res();
     });
   });
 }
+export async function mudancaDeClasse() {
+  if (!despertarClasse()) return;
+  const c = K(), it = itemClasse(), n = corpos().length, folga = c.energia; save(); refresh();
+  await aviso("Mudança de classe", `<p>[ AVISO DO SISTEMA ] Você conquistou o rank D.</p><p class="mid glow">O Aprendiz acabou aqui.</p>`, { botao: "Continuar" });
+  if (c.cenaClasse) await cenaFx(c.cenaClasse);
+  await mostrarTitulos(checarConquistas());
+  await mostrarItem(it);
+  await aviso(`Você agora é um ${c.nome}`, `<p>${c.t.boasVindas(n)}</p>
+    <p class="small muted"><b>${esc(c.item.formas ? `${c.item.nome}: ${nomeForma("D")}` : c.item.nome)}</b> é a primeira peça do seu Arsenal. ${folga.f ? "A" : "O"} <b>${folga.nome}</b> sobe 1 por missão, e ${HP.folga} valem um dia de folga (${folga.folga}).
+    As outras 20 peças caem das Dungeons.</p>`, { botao: "Ir para o Exército" });
+  save(); go("exercito");
+}
 export async function mostrarClasseSePreciso() {
   if (precisaEscolherClasse()) await escolhaDeClasse();
+  else if (precisaDespertar()) await mudancaDeClasse();
+}
+// O item da classe muda de forma a cada rank (Ezer cresce, o Manto troca de nome…): a cena e o aviso
+export async function mostrarFormaNova(r) {
+  if (!r) return false;
+  const c = K(), f = c.item.formas[r]; save();
+  await cenaFx(c.cenas[r]);
+  (S.cenas ||= {})[c.id] = [...new Set([...(S.cenas[c.id] || []), r])]; save();
+  await aviso(f.nome, `<div style="display:grid;place-items:center">${arteDoItem(itemClasse(), 170)}</div><p>${f.desc}</p><p class="small muted">Você pode rever a cena na ficha ${c.id === "ranger" ? "de Ezer" : "do item"}, no Arsenal.</p>`);
+  return true;
 }
 
 // Avisos ao abrir o app (depois do relatório do dia): Portão de Emergência ignorado, relatório semanal,
 // Portão que acabou de abrir e a mudança de classe pendente.
 export async function avisosDoSistema() {
+  if (migrarClasse()) save(); // 3.0: quem já era Necromante continua Necromante
+  virarSemanaPoder();
   migrarPrincipal(); save(); // antes de tudo: as vitórias em Dungeon de Rank (título Matador de Chefes) vêm daqui
   iniciarRecompensas();
   const mig = migrarArsenal(); save();
@@ -179,8 +221,8 @@ export async function avisosDoSistema() {
   const rel = relatorioPendente(); save();
   const toque = await toqueDeRecolher();
   const arsenal = mig && (mig.ouro || possui("manto-necromante"));
-  const registro = reg && S.classe === "necromante";
-  const mostrou = !!(toque || eventos.length || rel || abriu || fechou.length || perdidos.length || nomeados.length || arsenal || registro || precisaEscolherClasse() || atual !== antes);
+  const registro = reg?.total && S.classe === "necromante";
+  const mostrou = !!(toque || eventos.length || rel || abriu || fechou.length || perdidos.length || nomeados.length || arsenal || registro || precisaEscolherClasse() || precisaDespertar() || atual !== antes);
   if (registro) await aviso("Registro das Sombras", `<p>O exército agora tem <b>100 sombras com nome e número</b>: 65 Soldados, 20 Elites, 10 Cavaleiros, 4 Comandantes e o Marechal.
       As de cada rank só se levantam com você naquele rank ou acima, então o Registro só fecha no S.</p>
     <p>Elas sobem 1 nível a cada 10 missões e evoluem: Soldado → Elite → Cavaleiro.</p>
@@ -229,8 +271,9 @@ export async function avisosDoSistema() {
   const pri = await avisoPrincipal(); // 2.5: com 2+ trilhas, escolher a principal (uma vez)
   const dr = await anunciarDungeonRank();
   await mostrarClasseSePreciso();
+  const forma = await mostrarFormaNova(avancarForma()); // quem entrou num rank alto avança uma forma por semana
   const med = await avisoMedidas();
-  return mostrou || pri || dr || med;
+  return mostrou || pri || dr || forma || med;
 }
 
 // Dia fixo das medidas semanais: um aviso na primeira abertura do dia (o Início também lembra até medir)
@@ -252,7 +295,7 @@ export async function anunciarDungeonRank() {
   const a = dungeonRankAberta();
   if (!a || S.avisoRank === a.chave || document.querySelector(".fx")) return false;
   S.avisoRank = a.chave; save();
-  const cor = RANK_COLORS[a.rank], k = COMANDANTES[a.rank], st = a.st;
+  const cor = RANK_COLORS[a.rank], k = chefeDe(a.rank), st = a.st;
   const tipo = { antecipada: "entrada antecipada", confirmacao: "confirmação", final: "fim da fase", segunda: "2ª entrada" }[a.tipo];
   await portaoFx(a.nome, cor, `Dungeon de Rank ${a.rank} · ${tipo} · toque para continuar`,
     a.tipo === "segunda" ? `[ AVISO DO SISTEMA ] A 2ª entrada na Dungeon de Rank ${a.rank} está liberada.`
@@ -266,8 +309,8 @@ export async function anunciarDungeonRank() {
   await aviso(`Dungeon de Rank ${a.rank}`, `<p class="mid" style="color:${cor};margin-top:0"><b>${esc(a.nome)}</b></p>
     ${a.reabriu ? `<p class="small muted">Passaram os 7 dias desde a última entrada.</p>` : ""}${como}
     <p>Chefe: <b style="color:${k.cor}">${esc(k.nome)}</b>. Cada prova é uma parte da vida dele: bata a meta em todas para derrotá-lo.</p>
-    <p class="small glow">${S.track?.id === principalId() ? `Vencendo: rank ${a.rank} na hora, +${R.testeXp} XP, +${R.testeOuro} Ouro e o corpo do chefe para o Exército.`
-      : `Trilha secundária (${esc(trackById(S.track.id)?.nome || "")}): vencendo, rank ${a.rank} nela, +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha. Sem corpo do chefe: comandante e classe vêm só da principal.`}</p>
+    <p class="small glow">${S.track?.id === principalId() ? `Vencendo: rank ${a.rank} na hora, +${R.testeXp} XP, +${R.testeOuro} Ouro e ${a.rank === "D" && !desperto() ? "a mudança de classe" : "o chefe do seu lado, no Exército"}.`
+      : `Trilha secundária (${esc(trackById(S.track.id)?.nome || "")}): vencendo, rank ${a.rank} nela, +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha. O chefe e a classe vêm só da principal.`}</p>
     <a class="btn primary block" href="#/treino" data-close>Ver a Dungeon de Rank</a>`, { botao: "Depois" });
   return true;
 }

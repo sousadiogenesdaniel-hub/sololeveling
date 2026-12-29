@@ -4,9 +4,11 @@ import { S, day, save, photos } from "../store.js";
 import { today, esc, fmt, num, fmtDate, fmtShort, signed, shrinkImage, uid, daysBetween, $, WEEKDAYS } from "../util.js";
 import { header, panel, modal, closeModal, toast, showEvents, confirmBox, sysMessage } from "../ui.js";
 import { nativo } from "../native.js";
+import { K, desperto, rotuloClasse } from "../classes.js";
 import { weightOn, emViagemDia, diaMedidas } from "../game.js";
 import { grant, R, inPenalty, daysToShop, pendingDebts, monthDebt, BONUS, campoXp, metaCampo, levelInfo, CAMPO, bonusWeek, cleanWeek, dietWeek, weekStart, weekEnd } from "../game.js";
 
+const maiuscula = s => s[0].toUpperCase() + s.slice(1);
 // ---- Mais -----------------------------------------------------------------------
 views.mais = () => {
   mostrarVersao();
@@ -15,8 +17,8 @@ views.mais = () => {
   const pend = pendingDebts().length;
   const corpos = (S.corpos || []).length, portao = Object.values(S.portoes || {}).some(p => p.status === "aberto" || p.status === "ativo");
   return `${header()}<div class="stack">${panel("Menu", `<ul class="list">
-    ${item("exercito", "🗡️", "Exército das Sombras", S.classe ? "Sombras, corpos e invocação" : "Classe e corpos guardados", corpos ? `<span class="chip">${corpos}</span>` : "")}
-    ${item("arsenal", "⚔️", "Arsenal", "Armas, livros, anéis e o Manto (HP e folga)", typeof S.hp === "number" && S.hp >= 100 ? `<span class="chip hpv">Folga</span>` : "")}
+    ${item("exercito", "🗡️", "Exército", desperto() ? `${maiuscula(K().exercito)}: ${K().t.pecas}, ${K().t.pistas} e ${K().ativo.nome}` : S.classe ? `${rotuloClasse()} · ${K().t.guardado(corpos)}` : "Escolha a sua classe", corpos ? `<span class="chip">${corpos}</span>` : "")}
+    ${item("arsenal", "⚔️", "Arsenal", `${maiuscula(K().slotsPl.arma)}, ${K().slotsPl.livro}, ${K().slotsPl.anel} e ${K().energia.nome}`, typeof S.hp === "number" && S.hp >= 100 ? `<span class="chip hpv">Folga</span>` : "")}
     ${item("titulos", "🏆", "Sala dos Títulos", "Títulos por raridade, do Comum ao Mítico")}
     ${item("portao", "🌀", "Dungeons", "Uma por semana, sem aviso; e as do Inferno e do Trono", portao ? `<span class="chip warn">Aberta</span>` : "")}
     ${item("dungeons", "🗂️", "Registro de Dungeons", "A coleção das dungeons vencidas", (S.dungeons || []).length ? `<span class="chip">${S.dungeons.length}</span>` : "")}

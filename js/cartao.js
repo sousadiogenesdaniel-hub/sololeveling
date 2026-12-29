@@ -7,6 +7,7 @@ import { RANK_COLORS } from "./fx.js";
 import { RAR } from "./premios.js";
 import { nativo } from "./native.js";
 import { toast } from "./ui.js";
+import { K } from "./classes.js";
 import { tituloAtual } from "./conquistas.js";
 
 // Botão que gera e compartilha o card. dados vai no próprio botão (JSON).
@@ -34,8 +35,8 @@ function conteudo(tipo, d) {
       texto: `Novo recorde: ${d.nome}, de ${d.de} para ${d.para}.` };
     case "titulo": return { cor: RAR[d.rar].cor, topo: "TÍTULO CONQUISTADO", titulo: d.nome, linhas: [RAR[d.rar].nome.toUpperCase()],
       texto: `Conquistei o título "${d.nome}" (${RAR[d.rar].nome}) no O Sistema.` };
-    case "sombra": return { cor: d.cor || "#b58cff", topo: "SOMBRA EXTRAÍDA", titulo: d.nome, linhas: [d.grau], arte: d.arte,
-      texto: `Levante-se. ${d.nome} agora faz parte do meu exército.` };
+    case "sombra": return { cor: d.cor || "#b58cff", topo: K().t.cartaoTopo, titulo: d.nome, linhas: [d.grau], arte: d.arte,
+      texto: K().t.cartaoTxt(d.nome) };
     case "item": return { cor: RAR[d.rar].cor, topo: "ITEM DO ARSENAL", titulo: d.nome, linhas: [`${d.tipo} · ${RAR[d.rar].nome}`.toUpperCase()], arte: d.arte, quadrada: true,
       texto: `${d.nome} (${RAR[d.rar].nome}) agora está no meu Arsenal.` };
     case "portao": return { cor: d.cor, topo: "DUNGEON VENCIDA", titulo: d.nome, linhas: [`Rank ${d.rank}`, d.tempo ? `${d.tempo} min` : ""],

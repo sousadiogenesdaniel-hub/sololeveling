@@ -13,9 +13,10 @@ import { finalizarCampo } from "../portoes.js";
 import { bauFx, portaoFx, falhaFx } from "../fx.js";
 import { RAR } from "../premios.js";
 import { mudarHp } from "../premios.js";
+import { K } from "../classes.js";
 
-// Recompensa das atividades extras do dia (somadas): três faixas de +25 XP, em 250, 500 e mais de 700 kcal (com o Manto
-// do Necromante, +1, +1 e +2 HP). A atividade rastreada pelo GPS conta inteira; a registrada à mão, metade das calorias
+// Recompensa das atividades extras do dia (somadas): três faixas de +25 XP, em 250, 500 e mais de 700 kcal (com o item
+// da classe, +1, +1 e +2 de energia). A atividade rastreada pelo GPS conta inteira; a registrada à mão, metade das calorias
 // (kcalFaixas). Recalcula ao salvar, editar ou excluir: se o total cair abaixo da faixa, o que foi dado volta. O percurso
 // da Dungeon de Campo não conta aqui (é da dungeon). Nada aqui passa dos 100 XP da missão.
 export const ATIV = [{ kcal: 250, xp: 25, hp: 1 }, { kcal: 500, xp: 25, hp: 1 }, { kcal: 700, xp: 25, hp: 2, acima: true }];
@@ -156,7 +157,7 @@ views.extras = () => {
   return `${header()}<div class="stack">
     ${tracking}
     ${panel("Atividades extras", `<p class="small muted" style="margin-top:0">O que você fez além da missão diária. As calorias entram no gasto do dia (Início e Evolução).
-      Três faixas no dia: <b>${ATIV[0].kcal}</b>, <b>${ATIV[1].kcal}</b> e mais de <b>${ATIV[2].kcal} kcal</b>, +${ATIV[0].xp} XP cada (e +${ATIV[0].hp}, +${ATIV[1].hp} e +${ATIV[2].hp} HP com o Manto). Atividade rastreada pelo GPS conta inteira; registrada à mão, metade. Não substitui a missão.</p>
+      Três faixas no dia: <b>${ATIV[0].kcal}</b>, <b>${ATIV[1].kcal}</b> e mais de <b>${ATIV[2].kcal} kcal</b>, +${ATIV[0].xp} XP cada (e +${ATIV[0].hp}, +${ATIV[1].hp} e +${ATIV[2].hp} de ${K().energia.nome}). Atividade rastreada pelo GPS conta inteira; registrada à mão, metade. Não substitui a missão.</p>
       <button class="btn primary block" data-act="newExtra">+ Registrar atividade</button>
       ${tr ? "" : `<button class="btn block" style="margin-top:8px" data-act="startTrack">📍 Rastrear agora com GPS</button>`}`)}
     ${bonusPanel()}

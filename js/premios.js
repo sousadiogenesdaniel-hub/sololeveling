@@ -32,7 +32,7 @@ export const extraTxt = b => b.extra ? (classeDe(b.classe) || K()).poderes[b.ext
 export const efeitoTxt = b => (b.slot === "arma" ? `+${PODER.pct[b.rar]}% de Ouro nas missões, Dungeons e baús`
   : b.slot === "anel" ? `+${PODER.pct[b.rar]}% de XP nas missões e Dungeons`
   : b.slot === "livro" ? `+${PODER.ext[b.rar]} pontos na ${K().t.chance}`
-  : `Guarda ${energia()}: ${HP.folga} valem um dia de folga`);
+  : `Guarda ${energia()}: ${HP.folga} valem um dia de folga`) + (b.extra ? `; ${extraTxt(b)}` : "");
 export const ondeCai = b => b.dado === "classe" ? `Mudança de classe, ao virar ${classeDe(b.classe).nome} no rank D`
   : b.portao ? `Só na ${PORTAO_NOME[b.portao]} (abre no rank ${b.rank})`
   : `${{ comum: "Dungeons comuns e de Emergência", raro: "Dungeons de Emergência e Red Dungeons", epico: "Red Dungeons" }[b.rar]}, a partir do rank ${b.rank}`;

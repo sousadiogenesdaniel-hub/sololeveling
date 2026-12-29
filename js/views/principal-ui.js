@@ -7,7 +7,7 @@ import { modal, toast, showEvents } from "../ui.js";
 import { RANK_ORDER, reconhecido, rankTrilhaIdx, rankLegadoIdx } from "../rank.js";
 import { trackById, ativas, CONF_DIAS } from "../tracks.js";
 import { principalId, precisaEscolherPrincipal, tornarPrincipal, perdasAcima, rankAoPromover, rotuloRank, nomeTrilha, MINIMO } from "../principal.js";
-import { COMANDANTES } from "../sombras.js";
+import { K, chefeDe, itemClasse } from "../classes.js";
 import { mostrarClasseSePreciso } from "./recompensas-ui.js";
 
 // Janela de sim/não com HTML no corpo
@@ -21,19 +21,19 @@ const escolher = (titulo, html, sim, nao = "Cancelar") => new Promise(res => {
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export function textoPremios(pr) {
   if (!pr || (!pr.comandantes.length && !pr.corpos)) return "";
-  const l = [pr.comandantes.length ? `${pr.comandantes.length > 1 ? "Comandantes" : "Comandante"} ${pr.comandantes.map(k => COMANDANTES[k].nome).join(", ")} no Exército` : "",
-    pr.corpos ? `${plural(pr.corpos, "corpo de feito que estava retido", "corpos de feitos que estavam retidos")} na trilha` : ""].filter(Boolean);
+  const l = [pr.comandantes.length ? `${pr.comandantes.map(k => chefeDe(k).nome).join(", ")} no Exército` : "",
+    pr.corpos ? `${K().t.guardado(pr.corpos)} que a trilha guardava` : ""].filter(Boolean);
   return `<p class="small glow">Prêmios da principal: ${l.join(" · ")}.</p>`;
 }
 function listaPerdas(l) {
   const it = [];
   if (l.classe) it.push("a classe");
-  if (l.sombras.length) it.push(plural(l.sombras.length, "sombra do Exército", "sombras do Exército"));
-  if (l.corpos.length) it.push(plural(l.corpos.length, "corpo esperando extração", "corpos esperando extração"));
-  if (l.itens.length) it.push(`${plural(l.itens.length, "item", "itens")} do Arsenal${l.itens.some(i => i.base === "manto-necromante") ? " (com o Manto e o HP)" : ""}`);
+  if (l.sombras.length) it.push(`${plural(l.sombras.length, K().t.peca, K().t.pecas)} do Exército`);
+  if (l.corpos.length) it.push(`${K().t.guardado(l.corpos.length)} à espera`);
+  if (l.itens.length) it.push(`${plural(l.itens.length, "item", "itens")} do Arsenal${l.itens.some(i => i.base === itemClasse()?.id) ? ` (com ${K().item.nome} e ${K().energia.f ? "a" : "o"} ${K().energia.nome})` : ""}`);
   return it.length ? `<ul class="small" style="text-align:left">${it.map(x => `<li>${x}</li>`).join("")}</ul>` : `<p class="small muted">Nada do que você tem foi ganho acima desse rank.</p>`;
 }
-const resumoPerdas = p => [p.classe ? "a classe" : "", p.sombras ? plural(p.sombras, "sombra", "sombras") : "", p.corpos ? plural(p.corpos, "corpo", "corpos") : "",
+const resumoPerdas = p => [p.classe ? "a classe" : "", p.sombras ? plural(p.sombras, K().t.peca, K().t.pecas) : "", p.corpos ? K().t.guardado(p.corpos) : "",
   p.itens ? plural(p.itens, "item", "itens") : ""].filter(Boolean).join(", ");
 
 // Confirma e torna a trilha id a principal. Promoção (rank igual ou maior): tudo fica. Rank menor: aviso das perdas.

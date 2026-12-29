@@ -3,13 +3,14 @@ import { views, actions, refresh } from "../core.js";
 import { S, save } from "../store.js";
 import { esc, fmt, fmtDate, today, addDays, $ } from "../util.js";
 import { header, panel, toast, confirmBox, aviso } from "../ui.js";
-import { bauFx, falhaFx, celebrate, itemFx } from "../fx.js";
+import { bauFx, falhaFx, celebrate } from "../fx.js";
 import { arteItem } from "../arte-itens.js";
-import { RAR, SLOTS, itemBase } from "../premios.js";
-import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido, temAcademia, desafioVersao, DIF } from "../portoes.js";
+import { RAR, itemBase, slotNome } from "../premios.js";
+import { K, poderEquipado } from "../classes.js";
+import { TIPOS, PENA, portaoAberto, entrarPortao, desistirPortao, concluirPortao, minutos, NOMEADOS, NOM, nomeados, marcarNomeado, entrarNomeado, concluirNomeado, kmGps, kmGpsDesde, gpsCumprido, temAcademia, desafioVersao, DIF, itemGuardado } from "../portoes.js";
 import { impulso, novoImpulso, vencerImpulso, IMPULSO } from "../recompensas.js";
 import { checarConquistas } from "../conquistas.js";
-import { linhaEv, mostrarTitulos } from "./recompensas-ui.js";
+import { linhaEv, mostrarTitulos, mostrarItem } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
 
 const relogio = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -74,12 +75,18 @@ actions.concluirNomeado = async ({ k }) => {
   if (!r.venceu) return falhaFx(`A ${N.nome.toUpperCase()} VENCEU`, "A chance volta em algumas semanas");
   const it = itemBase(r.item);
   await celebrate(r.eventos);
-  await itemFx({ arte: arteItem(it, { tam: 260 }), nome: esc(it.nome), cor: RAR[it.rar].cor, sub: `${SLOTS[it.slot]} · Lendário`, lendario: true });
-  await aviso(`${N.nome} vencida`, `<ul class="list">${r.eventos.map(linhaEv).join("")}</ul><p>${esc(it.nome)} agora está no seu Arsenal, e um esquadrão de 5 Soldados espera no Exército.</p>
+  await mostrarItem(it);
+  await aviso(`${N.nome} vencida`, `<ul class="list">${r.eventos.map(linhaEv).join("")}</ul><p>${esc(it.nome)} agora está no seu Arsenal, e ${K().t.bando(5)} esperam no Exército.</p>
     ${botaoCompartilhar("portao", { nome: N.nome, cor: N.cor, rank: g.fase })}`);
   await mostrarTitulos(checarConquistas()); save(); refresh();
 };
 
+// Santo Graal equipado: mostra a peça que a Dungeon guarda (ela cair continua sendo sorte)
+function graal(p) {
+  const it = itemGuardado(p); if (!it) return "";
+  save();
+  return `<div class="row" style="gap:12px;margin:0 0 12px">${arteItem(it, { tam: 64 })}<div class="grow small"><span class="muted">${esc(poderEquipado("revelar").nome)}: aqui dentro existe</span><br><b style="color:${RAR[it.rar].cor}">${esc(it.nome)}</b> · ${slotNome(it.slot)}<br><span class="muted">Se ela vai cair, só vencendo.</span></div></div>`;
+}
 views.portao = () => {
   const p = portaoAberto();
   if (!p) return `${header()}<div class="stack">${nomeadosHtml()}${panel("Dungeons", `<p style="margin-top:0">Nenhuma Dungeon aberta agora.</p>
@@ -90,7 +97,7 @@ views.portao = () => {
   if (p.status === "aberto") {
     return `${header()}<div class="stack">${nomeadosHtml()}${panel(`${T.nome} · rank ${p.rank}`, `<p style="margin-top:0">Aberta até <b>${fmtDate(p.fecha)}, à meia-noite</b>. O desafio só aparece quando você entra.</p>
       <p class="small">Tempo limite: <b>${p.desafio.limite} min</b> a partir da entrada.</p>
-      <p class="small">Prêmios: <b>surpresa</b>. O Sistema só revela o que esta dungeon guarda quando você vencer.</p>
+      <p class="small">Prêmios: <b>surpresa</b>. O Sistema só revela o que esta dungeon guarda quando você vencer.</p>${graal(p)}
       ${p.tipo === "vermelho" ? `<p class="small bad">Depois de entrar, não tem volta: sair ou estourar o tempo conta como falha (${PENA.vermelho.xp} XP).</p>` : ""}
       ${p.tipo === "emergencia" ? `<p class="small warn">Obrigatória: ignorar até fechar, ou falhar, custa ${-PENA.emergencia.xp} XP e ${-PENA.emergencia.ouro} Ouro.</p>` : `<p class="small muted">Opcional: se não entrar, ela só fecha.</p>`}
       <p class="small muted">Faça aquecido, com água por perto. Não conta como a missão do dia.</p>
@@ -157,12 +164,11 @@ async function resultado(r, p) {
     return refresh();
   }
   await celebrate(r.eventos);
-  if (r.item) await itemFx({ arte: arteItem(r.item, { tam: 260 }), nome: esc(r.item.nome), cor: RAR[r.item.rar].cor,
-    sub: `${SLOTS[r.item.slot]} · ${RAR[r.item.rar].nome}`, lendario: r.item.rar === "lendario" });
+  if (r.item) await mostrarItem(r.item);
   if (r.bau) await bauFx(r.bau.raridade, RAR[r.bau.raridade].nome, RAR[r.bau.raridade].cor, r.bau.premios);
   await aviso(`${T.nome} vencida`, `<p>Em <b>${p.minutos} min</b> (limite ${p.desafio.limite}).</p>
     <ul class="list">${r.eventos.filter(e => e.xp || e.hp).map(linhaEv).join("")}
-      <li><span class="grow" style="text-align:left">${r.corpo.qtd ? `Esquadrão de ${r.corpo.qtd} Soldados` : `Corpo de ${r.corpo.grau === "cavaleiro" ? "Cavaleiro" : r.corpo.grau === "elite" ? "Elite" : "Soldado"}`}${r.esquadrao ? ` e um esquadrão de ${r.esquadrao.qtd} Soldados` : ""} esperando no Exército</span></li>
+      <li><span class="grow" style="text-align:left">No Exército: ${r.corpo.qtd ? K().t.bando(r.corpo.qtd) : K().t.pistaGrau[r.corpo.grau]}${r.esquadrao ? ` e ${K().t.bando(r.esquadrao.qtd)}` : ""}</span></li>
       ${r.item ? `<li><span class="grow" style="text-align:left">Arsenal: <b style="color:${RAR[r.item.rar].cor}">${esc(r.item.nome)}</b>${r.bau ? "" : " (só a joia desta vez)"}</span></li>` : ""}</ul>
     ${botaoCompartilhar("portao", { nome: T.nome, cor: T.cor, rank: p.rank, tempo: p.minutos })}`);
   await mostrarTitulos(checarConquistas()); save();

@@ -47,7 +47,8 @@ export function posMissao(w, date = today()) {
   const sorte = b.sorteTotal + (w.hit ? 5 : 0) + ef.sorte, ouroX = 1 + ef.bauPct / 100;
   const bau = abrirBau({ sorte, minimo: ef.bauMin, ouroX, rolagens: ef.rolagens });
   const bau2 = ef.segundoBau ? abrirBau({ sorte, minimo: ef.segundoBau, motivo: "Segundo baú" }) : null;
-  const guarda = x => x && { raridade: x.raridade, premios: x.premios };
+  const guarda = x => x && { raridade: x.raridade, premios: x.premios, ouro: x.ouro };
+  for (const c of ef.criticos) if (!c.acertou) linhas.push(`${c.poder}: hoje o crítico não veio`);
   S.days[date].bau = { ...guarda(bau), aberto: false, ...(bau2 ? { segundo: guarda(bau2) } : {}), ...(inv ? { invocacao: inv.cmd } : {}),
     ...(ef.criticos.length ? { criticos: ef.criticos.map(({ alvo, mult, acertou, nome, poder }) => ({ alvo, mult, acertou, nome, poder })) } : {}) };
   // Tábua de Esmeralda: guarda o que foi pago para poder trocar a escolha depois

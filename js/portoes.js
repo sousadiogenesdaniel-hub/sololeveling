@@ -293,7 +293,7 @@ export const registroDungeons = () => (S.dungeons ||= []);
 function premiosTxt(eventos, extras) {
   const soma = k => eventos.reduce((n, e) => n + (e[k] > 0 ? e[k] : 0), 0);
   const xp = soma("xp"), ouro = soma("gold"), hp = soma("hp");
-  return [xp && `+${xp} XP`, ouro && `+${ouro} Ouro`, hp && `+${hp} HP`, ...extras].filter(Boolean);
+  return [xp && `+${xp} XP`, ouro && `+${ouro} Ouro`, hp && `+${hp} ${K().energia.nome}`, ...extras].filter(Boolean);
 }
 function registrarDungeon({ tipo, rank, dif = null, desafio = {}, minutos = null, premios = [], d = today() }) {
   const lista = registroDungeons(), n = lista.filter(x => x.tipo === tipo).length + 1;

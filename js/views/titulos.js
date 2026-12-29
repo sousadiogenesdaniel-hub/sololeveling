@@ -6,7 +6,7 @@ import { header, panel, toast } from "../ui.js";
 import { weekStart } from "../game.js";
 import { RAR, ORDEM_RAR } from "../premios.js";
 import { TITULOS, tituloAtual, contexto, atributos, relatorio, CONTADORES, totais, tituloVisivel } from "../conquistas.js";
-import { classeAtual } from "../sombras.js";
+import { K, classeDe, classeAtual, rotuloClasse } from "../classes.js";
 import { botaoCompartilhar } from "../cartao.js";
 
 views.titulos = () => {
@@ -18,7 +18,7 @@ views.titulos = () => {
     if (!ok && t.secreto) return `<li><span class="grow"><b class="muted">???</b><br><span class="small muted">Título secreto</span></span></li>`;
     const [a, m] = t.prog ? t.prog(c) : [ok ? 1 : 0, 1];
     return `<li style="display:block"><div class="row between"><span class="grow"><b style="color:${ok ? cor : "var(--muted)"}">${esc(t.nome)}</b>
-        ${t.classe ? `<span class="small muted"> · ${t.classe === "necromante" ? "Necromante" : t.classe}</span>` : ""}${t.trilha ? `<span class="small muted"> · trilha</span>` : ""}</span>
+        ${t.classe ? `<span class="small muted"> · ${classeDe(t.classe)?.nome || t.classe}</span>` : ""}${t.trilha ? `<span class="small muted"> · trilha</span>` : ""}</span>
         ${ok ? (atual?.id === t.id ? `<span class="chip" style="color:${cor}">Em uso</span>` : `<button class="btn sm" data-act="usarTitulo" data-id="${t.id}">Usar</button>`) : ""}</div>
       <div class="small muted">${esc(t.desc)}${ok ? ` · conquistado em ${fmtDate(tem[t.id])}` : ""}</div>
       ${!ok && t.prog && m > 1 ? `<div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.min(100, a / m * 100)}%"></i></div><div class="small muted num">${fmt(Math.min(a, m), m < 50 ? 0 : 0)} / ${fmt(m)}</div>` : ""}</li>`;
@@ -34,7 +34,7 @@ actions.usarTitulo = ({ id }) => { if (S.conquistas?.[id]) { S.titulo = id; save
 // Janela de Status (usada no Perfil)
 export function janelaStatus() {
   const a = atributos(), cl = classeAtual(), t = tituloAtual();
-  return `<div class="row between small" style="margin-bottom:6px"><span>Classe: <b>${cl ? cl.nome : "Humano"}</b>${cl ? "" : ` <a href="#/exercito" class="muted">· escolhe no rank D</a>`}</span>
+  return `<div class="row between small" style="margin-bottom:6px"><span>Classe: <b>${rotuloClasse()}</b>${cl ? "" : ` <a href="#/exercito" class="muted">· escolher</a>`}</span>
       <a href="#/titulos" style="color:${t ? RAR[t.rar].cor : "inherit"}">${t ? esc(t.nome) : "Títulos"} ›</a></div>
     ${a.map(x => `<div class="attr" title="${esc(x.como)}"><b>${x.id}</b><div class="bar"><i style="width:${x.v}%"></i></div><span class="num" style="text-align:right">${x.v}</span></div>`).join("")}
     <details class="small muted"><summary>Como cada atributo é calculado</summary><ul style="padding-left:18px;margin:6px 0 0">
@@ -64,7 +64,7 @@ views.relatorio = arg => {
       ${r.recordes.map(x => `<li><span class="grow">Recorde: ${esc(x.nome)}</span><b class="gold num">${x.de} → ${x.para}</b></li>`).join("")}
       ${r.titulos.map(t => `<li><span class="grow">Título: <b style="color:${RAR[t.rar].cor}">${esc(t.nome)}</b></span></li>`).join("")}
       ${r.portao?.status === "vencido" ? `<li><span class="grow">Dungeon vencida (rank ${r.portao.rank})</span></li>` : r.portao?.status === "falhou" ? `<li><span class="grow bad">Dungeon: falhou</span></li>` : ""}
-      ${r.sombras ? `<li><span class="grow">${r.sombras} sombra${r.sombras > 1 ? "s" : ""} extraída${r.sombras > 1 ? "s" : ""}</span></li>` : ""}
+      ${r.sombras ? `<li><span class="grow">No Exército: +${r.sombras} ${r.sombras > 1 ? K().t.pecas : K().t.peca}</span></li>` : ""}
       ${r.impulsos ? `<li><span class="grow">${r.impulsos} impulso${r.impulsos > 1 ? "s" : ""} vencido${r.impulsos > 1 ? "s" : ""}</span></li>` : ""}
       ${!r.recordes.length && !r.titulos.length && !r.sombras && !r.impulsos && r.portao?.status !== "vencido" ? `<li class="muted">Nenhum destaque nesta semana.</li>` : ""}</ul>
       ${botaoCompartilhar("semana", { missoes: r.missoes, cobradas: r.cobradas, xp: r.xp, nivelIni: r.nivelIni, nivelFim: r.nivelFim })}`)}</div>`;

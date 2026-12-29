@@ -13,8 +13,10 @@ import { premiarAtividades } from "./extras.js";
 import { statusList, avaliacaoLiberada, avaliacaoForm, provasHoje, avaliouHoje } from "./avaliacao.js";
 import { camposProva, lerProva, metaEmKg, cargaSugerida, registrarCargas } from "../carga.js";
 import { posMissao } from "../recompensas.js";
-import { COMANDANTES, arteSombra, derrotarChefe } from "../sombras.js";
-import { telaMissaoConcluida, mostrarRecordes, mostrarClasseSePreciso } from "./recompensas-ui.js";
+import { derrotarChefe, avancarForma } from "../colecao.js";
+import { K, chefeDe, desperto } from "../classes.js";
+import { arteCol } from "../arte-colecao.js";
+import { telaMissaoConcluida, mostrarRecordes, mostrarClasseSePreciso, mostrarFormaNova } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
 import { trilhaFx, serieFx, RANK_COLORS } from "../fx.js";
 import { botaoDoente } from "./doenca.js";
@@ -157,20 +159,20 @@ const notaCarga = `<p class="small muted">Em cada levantamento, aqueça e faça 
 // Dano no chefe: média de (resultado / meta) em cada prova, até 100% por prova
 const dano = (ph, vals) => ph.tests.reduce((n, [, meta], i) => n + Math.min(1, (vals[i] || 0) / meta), 0) / ph.tests.length;
 function chefeHtml(ph, st) {
-  const k = COMANDANTES[ph.rank], hp = st.tentativa === 2 ? Math.max(0, 1 - dano(ph, st.t1.vals)) : 1, pri = S.track.id === principalId();
-  return `<div class="cmd" style="margin-bottom:10px">${arteSombra({ grau: k.grau || "comandante", cmd: ph.rank }, { tam: 72 })}
+  const k = chefeDe(ph.rank), hp = st.tentativa === 2 ? Math.max(0, 1 - dano(ph, st.t1.vals)) : 1, pri = S.track.id === principalId();
+  return `<div class="cmd" style="margin-bottom:10px">${arteCol({ cmd: ph.rank }, { tam: 84 })}
     <div class="grow"><div class="small muted">Chefe da Dungeon de Rank ${ph.rank}</div><b style="color:${k.cor}">${k.nome}</b>
     <div class="hp" style="margin-top:6px"><i style="width:${Math.round(hp * 100)}%"></i></div>
     <div class="small muted">${st.tentativa === 2 ? `A 1ª tentativa causou ${Math.round((1 - hp) * 100)}% de dano. Cada prova é uma parte da vida dele.` : "Cada prova é uma parte da vida dele. Bata todas as metas para derrotá-lo."}</div>
-    ${!pri ? `<div class="small muted" style="margin-top:4px">Trilha secundária: o chefe cai, mas não deixa corpo. Comandante e classe vêm só da trilha principal.</div>`
-      : ph.rank === "D" && !S.classe ? `<div class="small glow" style="margin-top:4px">Vencer este chefe libera a escolha de classe.</div>` : ""}</div></div>`;
+    ${!pri ? `<div class="small muted" style="margin-top:4px">Trilha secundária: o chefe cai, mas não vai para o Exército. Ele e a classe vêm só da trilha principal.</div>`
+      : ph.rank === "D" && !desperto() ? `<div class="small glow" style="margin-top:4px">Vencer este chefe abre a sua classe: ${S.classe ? K().nome : "escolha uma no Exército"}.</div>` : ""}</div></div>`;
 }
 // O que a vitória dá (principal ou secundária)
 function sobreVitoria(ph, st) {
   const t = currentTrack(), pri = S.track.id === principalId();
-  if (st.conf) return `<p class="small glow">Venceu: o rank ${ph.rank} passa a ser o seu (degrau confirmado), com +${R.testeXp} XP, +${R.testeOuro} Ouro e os prêmios do rank${ph.rank === "D" && !S.classe ? " (escolha de classe)" : ""}.</p>`;
+  if (st.conf) return `<p class="small glow">Venceu: o rank ${ph.rank} passa a ser o seu (degrau confirmado), com +${R.testeXp} XP, +${R.testeOuro} Ouro e os prêmios do rank${ph.rank === "D" && !desperto() ? " (a mudança de classe)" : ""}.</p>`;
   return pri
-    ? `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome} (a principal) e o seu` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP, +${R.testeOuro} Ouro e o corpo do chefe.</p>`
+    ? `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome} (a principal) e o seu` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP, +${R.testeOuro} Ouro e o chefe do seu lado, no Exército.</p>`
     : `<p class="small glow">Venceu: rank ${ph.rank} na ${t.nome} (secundária). A fase seguinte começa e você ganha +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha.</p>`;
 }
 
@@ -219,10 +221,10 @@ function testCard() {
 }
 
 const textoChefe = (ch, ph, trilha) => {
-  const k = COMANDANTES[ph.rank];
-  return `<p>${ch.corpo.cmd ? `Chefe derrotado: <b style="color:${k.cor}">${k.nome}</b>. ${ch.corpo.grau === "marechal"
-      ? "O corpo dele espera no Exército: só se levanta para quem tiver os 6 livros e o Manto no Arsenal."
-      : "O corpo dele aguarda a extração no Exército."}` : "Chefe derrotado de novo: um corpo de Cavaleiro aguarda no Exército."}</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
+  const k = chefeDe(ph.rank), t = K().t;
+  return `<p>${ch.corpo.cmd ? `Chefe derrotado: <b style="color:${k.cor}">${esc(k.nome)}</b>. ${!desperto() ? "Ele espera por você no Exército."
+      : ch.corpo.grau === "marechal" ? `${t.final} espera no Exército: exige ${t.finalExige}.` : t.chefeEspera}`
+    : `Chefe derrotado de novo: ${t.pistaGrau.cavaleiro} no Exército.`}</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
 };
 
 actions.submitTest = async data => {
@@ -250,7 +252,7 @@ actions.submitTest = async data => {
   if (falhas.length) {
     if (st.conf) falhouDegrau(id); else p.lastTestTry = today();
     save(); refresh();
-    return aviso("O chefe resistiu", `<p>${COMANDANTES[ph.rank].nome} resistiu com ${Math.round((1 - dano(ph, finais)) * 100)}% da vida. ${media ? "Na média das duas entradas, ainda" : "Ainda"} falta em:</p>
+    return aviso("O chefe resistiu", `<p>${chefeDe(ph.rank).nome} resistiu com ${Math.round((1 - dano(ph, finais)) * 100)}% da vida. ${media ? "Na média das duas entradas, ainda" : "Ainda"} falta em:</p>
       <ul class="list small">${falhas.map(f => `<li><span class="grow">${esc(f.n)}</span><b class="num">${fmtV(f.v, f.un)} de ${unitLabel(f.meta, f.un)}</b></li>`).join("")}</ul>
       <p class="small muted">${st.conf ? "Sem problema: siga os treinos da fase." : st.early ? "Sem problema: continue a fase normalmente." : "Continue treinando na etapa final."} A dungeon reabre em ${fmtDate(addDays(today(), st.conf ? CONF_DIAS : TEST_COOLDOWN))}.</p>`).then(mostrarRecordes);
   }
@@ -259,19 +261,20 @@ actions.submitTest = async data => {
     const ev = confirmarDegrau(id), ch = derrotarChefe(ph.rank); save(); refresh();
     await showEvents("Degrau confirmado", [ev], textoChefe(ch, ph, trilha) + `<p>Rank <b class="glow">${ph.rank}</b> reconhecido.
       ${ev.falta ? `O próximo degrau abre em ${fmtDate(addDays(today(), CONF_DIAS))}, até o rank medido (${RANK_ORDER[progress().phase]}).` : "Você chegou ao rank que mediu: a trilha está confirmada."}</p>`);
-    await mostrarRecordes(); await mostrarClasseSePreciso();
+    await mostrarRecordes(); await mostrarClasseSePreciso(); if (await mostrarFormaNova(avancarForma({ venceu: true }))) refresh();
     return;
   }
   const ev = passTest(st.early), pri = ev.principal;
   const ch = pri ? derrotarChefe(ph.rank) : null; save();
   const acabou = trackFinished(), prox = currentPhase();
   const chefe = pri ? textoChefe(ch, ph, trilha)
-    : `<p>Chefe derrotado. Como a ${trilha} é secundária, ele não deixa corpo: comandante e classe vêm só da trilha principal.</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
+    : `<p>Chefe derrotado. Como a ${trilha} é secundária, ele não vai para o Exército: chefes e classe vêm só da trilha principal.</p>${botaoCompartilhar("rank", { rank: ph.rank, trilha })}`;
   refresh();
   await showEvents("Meta conquistada", [ev], chefe + (acabou
     ? `<p class="glow">Você concluiu a trilha inteira. O Sistema reconhece um Monarca.</p>`
     : `<p>Rank <b class="glow">${ph.rank}</b>${multi() ? ` na ${trilha}` : ""}${media ? " (pela média das duas entradas)" : ""}. Nova meta revelada: <b class="glow">${prox.nome}</b>, rumo ao rank ${prox.rank}. Os treinos já são os da fase nova.</p>`));
   await mostrarRecordes(); await mostrarClasseSePreciso();
+  if (pri && await mostrarFormaNova(avancarForma({ venceu: true }))) refresh();
   if (!pri && podePromover(id)) await perguntarPromocao(id);
 };
 

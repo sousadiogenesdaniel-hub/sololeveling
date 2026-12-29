@@ -2,18 +2,19 @@
 // Tudo em CSS + JS puro, sem arquivos de áudio (os sons são sintetizados).
 import { S } from "./store.js";
 import { esc } from "./util.js";
+import { K } from "./classes.js";
 
 // As mesmas do losango do topo (body.rk-* no CSS): E cinza, D verde, C azul, B roxo, A vermelho, S dourado
 export const RANK_COLORS = { E: "#9aa7b8", D: "#3dffb5", C: "#3fb8ff", B: "#9257ff", A: "#ff2e4d", S: "#f0c45c" };
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const soundOn = () => S.profile?.som !== false;
+export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const soundOn = () => S.profile?.som !== false;
 
 // ---- som ---------------------------------------------------------------------------
 let ac = null;
-function audio() {
+export function audio() {
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); return ac; } catch { return null; }
 }
-function tone(ctx, { f, t = 0, d = .3, type = "triangle", v = .18, slide }) {
+export function tone(ctx, { f, t = 0, d = .3, type = "triangle", v = .18, slide }) {
   const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + t;
   o.type = type; o.frequency.setValueAtTime(f, at);
   if (slide) o.frequency.exponentialRampToValueAtTime(slide, at + d);
@@ -22,7 +23,7 @@ function tone(ctx, { f, t = 0, d = .3, type = "triangle", v = .18, slide }) {
   g.gain.exponentialRampToValueAtTime(0.0001, at + d);
   o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + d + .05);
 }
-function noise(ctx, t, d, v) {
+export function noise(ctx, t, d, v) {
   const n = ctx.createBufferSource(), buf = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), x = buf.getChannelData(0);
   for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 2;
   const f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -44,7 +45,7 @@ export function playRank() {
 }
 
 // ---- animações ---------------------------------------------------------------------
-function overlay(cls, html, ms) {
+export function overlay(cls, html, ms) {
   return new Promise(resolve => {
     const o = document.createElement("div");
     o.className = `fx ${cls}`; o.setAttribute("role", "status"); o.innerHTML = html;
@@ -55,7 +56,7 @@ function overlay(cls, html, ms) {
     setTimeout(end, reduced() ? 1400 : ms);
   });
 }
-const particles = (n, color) => Array.from({ length: n }, () => {
+export const particles = (n, color) => Array.from({ length: n }, () => {
   const x = Math.random() * 100, dl = Math.random() * .8, dur = 1 + Math.random() * 1.2, s = 2 + Math.random() * 4;
   return `<i class="pt" style="left:${x}%;width:${s}px;height:${s}px;background:${color};animation-delay:${dl}s;animation-duration:${dur}s"></i>`;
 }).join("");
@@ -72,7 +73,7 @@ export function levelUpFx(from, to) {
 }
 
 // Texto "digitando": letra por letra, mas quebrando a linha entre palavras
-function typing(msg) {
+export function typing(msg) {
   let i = 0;
   return msg.split(" ").map(w => `<span class="w">${[...w].map(ch => `<span style="animation-delay:${(i++ * 0.022).toFixed(3)}s">${ch}</span>`).join("")}</span>`).join(" ");
 }
@@ -254,17 +255,6 @@ export function tituloFx(nome, nomeRar, cor, rar) {
     <div class="fx-lvl">toque para continuar</div>`, grande ? 5200 : 3600);
 }
 
-export function levantarFx(arte, nome, grau, cor, palavra = "LEVANTE-SE") {
-  navigator.vibrate?.([100, 60, 100, 60, 400]);
-  playArise();
-  return overlay("fx-arise", `<div class="fx-dark" style="background:radial-gradient(circle at 50% 70%,#0b0f1f,#000 70%)"></div>
-    <div class="fx-arise-txt" style="--c:${cor}">${palavra}</div>
-    <div class="fx-arise-fumaca" style="--c:${cor}"></div>
-    <div class="fx-arise-arte">${arte}</div>
-    <div class="fx-arise-nome" style="--c:${cor}">${nome}</div>
-    <div class="fx-arise-grau">${grau}</div>`, 5600);
-}
-
 export function falhaFx(texto, sub = "") {
   navigator.vibrate?.([200]);
   const ctx = soundOn() && audio(); if (ctx) tone(ctx, { f: 180, t: 0, d: .6, type: "sawtooth", v: .08, slide: 70 });
@@ -308,13 +298,22 @@ const EX = {
   elite: { dur: 4.4, v: { dp: .1, dc: .2, dr: .3, df: .6, dsd: 1, ds: 1.2, do: 2.2, dn: 2.6, dfim: 3.4 }, part: [2.2, 22] },
   cavaleiro: { dur: 5.4, metal: 1, v: { dp: .1, dc: .2, dk: .3, dpi: .8, df: .8, dsd: 1.2, ds: 1.4, do: 2.6, dg: 2.9, dw: 2.8, dn: 3.2, dfim: 4 }, part: [2.8, 26] },
   comandante: { dur: 6.8, treme: 1, v: { dp: .1, dc: .2, dr: .4, dl: .9, dt: 1.5, df: 1.4, dsd: 1.6, ds: 1.9, do: 3.4, dw: 3.4, dn: 4, dfim: 4.8 }, part: [3.4, 40] },
-  marechal: { dur: 9, treme: 1, ouro: 1, msg: "[ O SISTEMA ] Um Marechal responde ao seu chamado.",
+  marechal: { dur: 9, treme: 1, ouro: 1, msg: true,
     v: { dp: 2, dc: 2, dr: 2, dpi: 2.6, dt: 3, df: 3, dsd: 3.2, ds: 2, da: 5.2, do: 5.6, dco: 6, dcl: 6, dw: 6, dn: 6.4, dfim: 7.4 }, part: [1.8, 70] },
 };
 const runaSvg = c => `<svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2"><circle cx="100" cy="100" r="94" stroke-opacity=".9"/><circle cx="100" cy="100" r="80" stroke-dasharray="6 6" stroke-opacity=".7"/><circle cx="100" cy="100" r="50" stroke-opacity=".6"/>
   <polygon points="100,22 168,140 32,140" stroke-opacity=".7"/><polygon points="100,178 32,60 168,60" stroke-opacity=".7"/></g>
   ${Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, x = 100 + 87 * Math.cos(a), y = 100 + 87 * Math.sin(a);
     return `<rect x="${(x - 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="4" height="10" fill="${c}" transform="rotate(${i * 22.5} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }).join("")}</svg>`;
+// No lugar do círculo mágico do Necromante: pegadas em roda (Ranger), mira (Assassino), escudos (Tanque), giz e letras (Mago)
+const roda = (n, r, f) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${i * 360 / n} 100 100) translate(100 ${100 - r})">${f(i)}</g>`).join("");
+const RUNA_CLASSE = {
+  ranger: c => `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="66" fill="none" stroke="${c}" stroke-opacity=".5" stroke-dasharray="2 7" stroke-width="2"/>${roda(12, 84, i => `<g fill="${c}" fill-opacity=".85" transform="rotate(90) translate(0 ${i % 2 ? 5 : -5}) scale(.7)"><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-7" cy="-5" r="2.600"/><circle cx="-2.600" cy="-9" r="2.600"/><circle cx="2.600" cy="-9" r="2.600"/><circle cx="7" cy="-5" r="2.600"/></g>`)}</svg>`,
+  assassino: c => `<svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="62" stroke-opacity=".6"/><path d="M100 2V52M100 148V198M2 100H52M148 100H198" stroke-width="3"/><path d="M30 100C60 60 140 60 170 100C140 140 60 140 30 100Z" stroke-opacity=".7"/></g>${roda(36, 86, i => `<path d="M0 0V${i % 3 ? 5 : 10}" stroke="${c}" stroke-width="1.500"/>`)}</svg>`,
+  tanque: c => `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="58" fill="none" stroke="${c}" stroke-width="2" stroke-opacity=".6"/><path d="M92 30H108V92H170V108H108V170H92V108H30V92H92Z" fill="none" stroke="${c}" stroke-width="2" stroke-opacity=".7"/>${roda(12, 82, () => `<path d="M-13 -9C-6 -9 -3 -11 0 -13C3 -11 6 -9 13 -9C13 4 8 11 0 15C-8 11 -13 4 -13 -9Z" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2"/>`)}</svg>`,
+  mago: c => `<svg viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="26 2 40 3"><circle cx="100" cy="100" r="94"/><circle cx="100" cy="100" r="72"/><path d="M100 28L162 136H38ZM100 172L38 64H162Z" stroke-opacity=".8"/></g>${roda(12, 78, i => `<text text-anchor="middle" font-size="13" font-family="serif" fill="${c}">${"אמתבגדהוזחטי"[i]}</text>`)}</svg>`,
+};
+const circulo = c => (RUNA_CLASSE[K().id] || runaSvg)(c);
 const rachSvg = c => `<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="1.6" style="filter:drop-shadow(0 0 3px ${c})">
   <polyline points="100,40 70,44 52,38 20,46"/><polyline points="100,40 128,46 150,38 186,48"/><polyline points="100,40 88,54 80,60"/><polyline points="100,40 114,55 122,60"/><polyline points="100,40 60,30 40,32"/><polyline points="100,40 140,30 166,33"/></g></svg>`;
 const raioSvg = c => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width=".9">
@@ -331,8 +330,8 @@ function somExtracao(k, v) {
     [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(c, { f, t: v.dco + i * .12, d: .8, type: "sine", v: .04 }));
   }
 }
-// grau: soldado | elite | cavaleiro | comandante | marechal. arte: SVG da sombra (sombras.arteSombra).
-export function extracaoFx({ grau, arte, nome, sub, cor, faixa = "", palavra = "LEVANTE-SE" }) {
+// grau: soldado | elite | cavaleiro | comandante | marechal. arte: SVG da peça (arte-colecao.arteCol).
+export function extracaoFx({ grau, arte, nome, sub, cor, faixa = "", palavra = K().palavra.toUpperCase() }) {
   const T = EX[grau] || EX.soldado, v = T.v;
   navigator.vibrate?.(grau === "marechal" ? [80, 60, 80, 60, 400] : grau === "comandante" ? [80, 60, 300] : [60]);
   somExtracao(grau, v);
@@ -340,8 +339,8 @@ export function extracaoFx({ grau, arte, nome, sub, cor, faixa = "", palavra = "
   const camadas = [];
   if (grau === "marechal") camadas.push(`<div class="ex-raios"></div>`);
   if (v.dpi) camadas.push(`<div class="ex-pilar"></div>`);
-  if (v.dr) camadas.push(`<div class="ex-runa">${runaSvg(cor)}</div>`);
-  if (grau === "comandante" || grau === "marechal") camadas.push(`<div class="ex-runa r2">${runaSvg(cor)}</div>`);
+  if (v.dr) camadas.push(`<div class="ex-runa">${circulo(cor)}</div>`);
+  if (grau === "comandante" || grau === "marechal") camadas.push(`<div class="ex-runa r2">${circulo(cor)}</div>`);
   if (v.dk) camadas.push(`<div class="ex-rach">${rachSvg(cor)}</div>`);
   if (v.dl) camadas.push(`<div class="ex-raio">${raioSvg(cor)}</div>`);
   camadas.push(`<div class="ex-chao"></div><div class="ex-fum f1"></div><div class="ex-fum f2"></div><div class="ex-fum f3"></div><div class="ex-fig">${arte}</div>`);
@@ -351,8 +350,9 @@ export function extracaoFx({ grau, arte, nome, sub, cor, faixa = "", palavra = "
   const part = Array.from({ length: pn }, () => { const sz = 2 + Math.random() * 4, d = 1.6 + Math.random() * 2.4;
     return `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;animation-duration:${d.toFixed(2)}s;animation-delay:${(p0 + Math.random() * (grau === "marechal" ? 6 : 1.4)).toFixed(2)}s"></i>`; }).join("");
   let i = 0;
-  const msg = T.msg ? `<div class="ex-msg">${[...T.msg].map(ch => `<span style="animation-delay:${(i++ * .035).toFixed(3)}s">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</div>` : "";
-  return overlay(`fx-ex${T.treme ? " treme" : ""}${T.metal ? " metal" : ""}${T.ouro ? " ouro" : ""}`, `<div class="ex-cfg" style="--c:${cor};${vars}">
+  const txtMsg = `[ O SISTEMA ] ${K().t.final}: presença confirmada.`;
+  const msg = T.msg ? `<div class="ex-msg">${[...txtMsg].map(ch => `<span style="animation-delay:${(i++ * .035).toFixed(3)}s">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</div>` : "";
+  return overlay(`fx-ex ex-${K().id}${T.treme ? " treme" : ""}${T.metal ? " metal" : ""}${T.ouro ? " ouro" : ""}`, `<div class="ex-cfg" style="--c:${cor};${vars}">
     <div class="ex-fundo"></div>${msg}<div class="ex-palavra">${palavra}</div><div class="ex-cena">${camadas.join("")}</div>
     <div class="ex-part">${part}</div>${v.dcl ? `<div class="ex-clarao"></div>` : ""}
     <div class="ex-placa">${faixa ? `<div class="ex-faixa">${faixa}</div>` : ""}<div class="ex-nome">${nome}</div><div class="ex-sub">${sub}</div></div>
@@ -514,15 +514,15 @@ export function missaoFx(w) {
     ${perfeita ? `<div class="fx-burst">${particles(26, "var(--ok)")}</div>` : ""}`, perfeita ? 2600 : 2100);
 }
 
-// ---- abertura da aba Missão: o personagem da classe (Humano por enquanto) -----------------------
+// ---- abertura da aba Missão: o personagem da classe ---------------------------------------------
 // A imagem é a que o jogador escolheu no Perfil (só no aparelho, ver abertura.js); sem ela, icons/classes/<classe>.png;
 // sem essa, uma silhueta desenhada aqui. Completa na primeira vez do dia
 // (com som); depois, uma versão curta e silenciosa. Pulável com um toque.
-const silhuetaHumano = `<svg class="ma-svg" viewBox="0 0 100 120" aria-hidden="true">
+const silhuetaPadrao = `<svg class="ma-svg" viewBox="0 0 100 120" aria-hidden="true">
   <path d="M50 14 C58 14 63 20 63 28 C63 35 59 40 55 42 C65 44 74 50 77 58 L81 84 C82 96 76 106 72 120 L28 120 C24 106 18 96 19 84 L23 58 C26 50 35 44 45 42 C41 40 37 35 37 28 C37 20 42 14 50 14 Z"
     fill="#04060c" stroke="var(--glow)" stroke-width="1.2"/>
   <ellipse cx="45.5" cy="29" rx="2.4" ry="1.2" fill="var(--glow)"/><ellipse cx="54.5" cy="29" rx="2.4" ry="1.2" fill="var(--glow)"/></svg>`;
-export function missaoAberturaFx({ classe = "humano", texto = "", completa = true, img = null, centro = .5 }) {
+export function missaoAberturaFx({ classe = "sem-classe", texto = "", completa = true, img = null, centro = .5 }) {
   if (completa) {
     const ctx = soundOn() && audio();
     if (ctx) { noise(ctx, 0, .5, .1); tone(ctx, { f: 523.25, t: .55, d: .3, type: "sine", v: .07 }); tone(ctx, { f: 783.99, t: .7, d: .5, type: "sine", v: .07 }); }
@@ -530,7 +530,7 @@ export function missaoAberturaFx({ classe = "humano", texto = "", completa = tru
   }
   return overlay(`fx-mab${completa ? "" : " curta"}`, `<div class="fx-dark"></div>
     <div class="ma-luz"></div>
-    <div class="ma-char${img ? " foto" : ""}">${silhuetaHumano}<img class="ma-img" src="${img || `icons/classes/${classe}.png`}" alt="" onerror="this.remove()"${img ? ` style="--dx:${Math.max(-20, Math.min(20, (.5 - centro) * 100)).toFixed(1)}%"` : ""}></div>
+    <div class="ma-char${img ? " foto" : ""}">${silhuetaPadrao}<img class="ma-img" src="${img || `icons/classes/${classe}.png`}" alt="" onerror="this.remove()"${img ? ` style="--dx:${Math.max(-20, Math.min(20, (.5 - centro) * 100)).toFixed(1)}%"` : ""}></div>
     <div class="ma-sys">[ O SISTEMA ]</div>
     <div class="ma-tit">MISSÃO DIÁRIA</div>
     ${texto ? `<div class="ma-sub">${texto.replace(/[<>&]/g, "")}</div>` : ""}`, completa ? 2600 : 900);

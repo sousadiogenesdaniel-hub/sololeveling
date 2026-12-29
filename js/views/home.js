@@ -6,8 +6,11 @@ import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate, fmtSh
 import { header, panel } from "../ui.js";
 import { trocaDoDia, mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, diaMedidas, ultimaSemanal, semanalDaXp, diaDeMedirHoje } from "../game.js";
 import { workoutFor, currentTrack, dungeonRankAberta } from "../tracks.js";
-import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados } from "../portoes.js";
+import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados, emergenciaAmanha } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
+import { K, poderEquipado } from "../classes.js";
+import { recadoDoDia, nomeSombra, catBase } from "../colecao.js";
+import { arteCol } from "../arte-colecao.js";
 import { ATIV } from "./extras.js";
 import { bauPendente } from "../recompensas.js";
 import { abrirBauAnimado } from "./recompensas-ui.js";
@@ -33,11 +36,25 @@ function nomeadoCard() {
       .replace('class="panel portao"', `class="panel portao" style="--pc:${N.cor}"`);
   }).join("");
 }
-// 100 HP do Manto: dá para trocar por um dia de folga hoje
+// 100 de energia da classe: dá para trocar por um dia de folga hoje
 function folgaCard() {
   if (!podeFolga().ok) return "";
-  return panel("Dia de folga disponível", `<p class="small" style="margin-top:0">O seu Manto chegou a <b class="hpv">${HP.folga} HP</b>. Dá para usar hoje um dia sem missão e sem penalidade, ou guardar para quando precisar.</p>
+  const e = K().energia;
+  return panel(e.folga, `<p class="small" style="margin-top:0">${e.f ? "A" : "O"} ${e.nome} chegou a <b class="hpv">${HP.folga}</b>. Dá para usar hoje um dia sem missão e sem penalidade, ou guardar para quando precisar.</p>
     <a class="btn block" href="#/arsenal">Ver no Arsenal</a>`);
+}
+// Itens que avisam do futuro: Glamdring (Emergência amanhã) e Palantír (a missão de amanhã)
+function avisoItens() {
+  const l = [], am = addDays(today(), 1);
+  if (emergenciaAmanha()) l.push(`<li><span class="grow"><b class="glow">${esc(poderEquipado("alarme").nome)} está brilhando em azul.</b><br><span class="small muted">Amanhã abre uma Dungeon de Emergência. Durma bem.</span></span></li>`);
+  const v = poderEquipado("vidente"), m = v && S.track && !isRestDay(am) && !emViagemDia(am) ? workoutFor(am) : null;
+  if (m) l.push(`<li><span class="grow"><b class="glow">${esc(v.nome)}</b><br><span class="small muted">A missão de amanhã: ${esc(m.titulo)}, ${m.itens.length} exercícios.</span></span></li>`);
+  return l.length ? panel("Aviso do Arsenal", `<ul class="list">${l.join("")}</ul>`) : "";
+}
+// Relatório do dia (Assassino) e Bilhete do dia (Mago)
+function recadoCard() {
+  const r = recadoDoDia(); if (!r) return "";
+  return `<a href="#/exercito" class="panel recado rc-${K().id}"><div class="row" style="align-items:flex-start">${arteCol({ ...catBase(r.sombra.cat), ...r.sombra }, { tam: 56 })}<div class="grow"><div class="rc-tit">${r.titulo}</div><p>${esc(r.txt[0].toUpperCase() + r.txt.slice(1))}</p><div class="small muted">${esc(nomeSombra(r.sombra))}</div></div></div></a>`;
 }
 function atualizacaoCard() {
   const a = atualizacao; if (!a) return "";
@@ -194,7 +211,7 @@ views.inicio = () => {
   const t = today();
   return `${header()}
     <p class="small muted" style="margin-top:-6px">${WEEKDAYS[new Date(t + "T12:00").getDay()]}, ${fmtDate(t, { day: "numeric", month: "long" })}</p>
-    <div class="stack">${atualizacaoCard()}${penaltyBanner()}${nomeadoCard()}${portaoCard()}${bauCard()}${folgaCard()}${questCard()}${kcalCard()}${reminders()}
+    <div class="stack">${atualizacaoCard()}${penaltyBanner()}${nomeadoCard()}${portaoCard()}${bauCard()}${folgaCard()}${questCard()}${avisoItens()}${recadoCard()}${kcalCard()}${reminders()}
       <a class="btn ghost block" href="#/impulso">⚡ Bateu a vontade? Vença um impulso</a>
       ${panel("Janela de Status", janelaStatus())}${statusTiles()}</div>`;
 };
