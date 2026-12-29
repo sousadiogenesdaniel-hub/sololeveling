@@ -56,7 +56,7 @@ export async function trocarPrincipal(id, { promocao = false } = {}) {
   } else {
     ok = await escolher(`Trocar para ${tr.nome}?`, `
       <p class="warn">A ${tr.nome} está no rank <b>${RANK_ORDER[novo]}</b>, abaixo do seu rank atual (<b>${RANK_ORDER[r0]}</b>).</p>
-      <p>Trocando, você perde tudo o que ganhou acima do rank ${RANK_ORDER[novo]}${novo === 0 ? ", e volta a ser Humano" : ""}:</p>${listaPerdas(perdasAcima(novo))}
+      <p>Trocando, você perde tudo o que ganhou acima do rank ${RANK_ORDER[novo]}${novo === 0 ? ", e volta a ser Aprendiz" : ""}:</p>${listaPerdas(perdasAcima(novo))}
       <p class="small">Ficam: XP, nível, Ouro, sequência, títulos e recordes.</p>
       ${outra ? `<p class="small">A <b>${nomeTrilha(outra)}</b> será <b>encerrada</b> e volta à estaca zero. Dá para treiná-la de novo depois, começando pela Medição de Rank; o Sistema só pergunta se você quer trocar de novo quando ela passar de rank.</p>` : ""}
       <p class="small muted">Para não perder nada, siga com a ${tr.nome} como secundária: quando ela alcançar o rank da principal, o Sistema pergunta se você quer trocar.</p>`,

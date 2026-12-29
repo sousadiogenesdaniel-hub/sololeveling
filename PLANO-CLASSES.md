@@ -1,7 +1,8 @@
 # Plano: personagens e classes
 
-Decidido em conversa em dezembro de 2026. **Ainda não implementado.** Quando for feito, cada parte sai daqui e vira
-regra no README e no Manual. As decisões que ainda faltam estão no fim.
+Decidido em conversa em dezembro de 2026. **As cinco classes estão prontas na branch `versao-3`** (29/12/2026), seguindo
+o documento do jogador. Falta o resto da 3.0 (personagens, uma trilha por personagem, Medição sem rank provisório) para
+ir ao ar: as regras prontas já estão no README desta branch. O que ainda falta decidir está no fim.
 
 ## 1. Classe e trilha são coisas separadas (27/12/2026)
 
@@ -65,39 +66,42 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
 - Cada classe tem: item que define a classe, cores, prêmio de cada rank (o equivalente dos comandantes), corpos
   colecionáveis e artefatos.
 
-### Checklist de cada classe (entre parênteses, o Necromante de hoje)
+### As cinco classes
 
-**Identidade:** 1. Nome da classe e do Aprendiz · 2. Descrição em uma linha · 3. Cores · 4. Cena da mudança de
-classe no rank D
+| | Necromante | Ranger | Assassino | Tanque | Mago |
+|---|---|---|---|---|---|
+| Coleção | sombras | feras | Fedayeen | irmãos de armas | golens |
+| Pista | corpo | rastro | informação | chamado | matéria-prima |
+| Palavra | Levante-se | Corra comigo | Seja meus olhos | Fique atrás de mim | Eu te dou um nome |
+| Gesto | toque | segurar 2 s | 3 batidas | erguer o escudo | traçar a runa |
+| Item da classe | Manto | Ezer | Manto de Annatar | Beauséant | Cajado de Olórin |
+| Energia | HP | Vínculo | Sigilo | Firmeza | Mana |
+| Poder da semana | Invocação | Cavalgada | Operação | Formação | Conjuração |
 
-**Treino (agora é da trilha, não da classe; 5 a 13 saem do documento de cada classe):** 5. Modalidades e o peso de cada uma · 6. Meta de cada rank, do D ao S · 7. Prazo de cada rank ·
-8. Treinos da semana em cada rank (exercícios, séries, repetições, cargas, distâncias) · 9. Como a carga progride ·
-10. Provas da Dungeon de Rank (inclui critérios de corpo, como o V) · 11. Provas da Medição de Rank · 12. Mínimo de
-treinos por semana · 13. Exercícios das dungeons semanais
+O Mago ocupa o lugar do Guerreiro da lista antiga. Dados em `js/classes/<classe>.js`; um motor só para todas.
 
-**Coleção:** 14. O que se coleciona (sombras) · 15. Combustível: quais feitos geram peças (recordes, marcos,
-dungeons) · 16. Como se obtém (extração com chance) · 17. Graus e quantidade por rank (100: 65 Soldados, 20 Elites,
-10 Cavaleiros, 4 Comandantes, 1 Marechal) · 18. Nomes · 19. Evolução das peças (Soldado → Elite → Cavaleiro) ·
-20. Peça final e como se ganha (Marechal)
+**Equilíbrio** (valor médio de cada poder em XP + Ouro acima de uma missão comum, com sorte de 0 a 15%): rank D 39 a 50 ·
+C 100 em todas · B 50 a 77 · A +1 tentativa em todas (chance igual) · S 129 a 155.
 
-**Prêmios:** 21. Item que define a classe e o poder dele (Manto: HP e dia de folga) · 22. Prêmio de cada rank: nome,
-cor e poder (comandantes) · 23. Prêmios do rank E · 24. Prêmios especiais (Ranger: maratona completa)
+### O que foi completado fora do documento (29/12/2026, a revisar com o jogador)
 
-**Arsenal:** 25. Tipos de item e o poder de cada tipo (armas: Ouro; anéis: XP; livros: extração) · 26. Quantos por
-rank e raridade (21 itens) · 27. Nomes
-
-**Poderes:** 28. Bônus passivos da coleção (Soldados: Ouro; Elites: sorte no baú) · 29. Poder ativo (invocar
-comandante)
-
-**Títulos e arte:** 30. Escada de títulos · 31. Visual da coleção, do item da classe e dos chefes
+- **Poderes de vantagem pequena que faltavam:** Necromante, Livro dos Nomes Esquecidos (1 vez por semana, a última pista
+  perdida volta com 1 tentativa) e Anel dos Olhos Violeta (escudo da falta); Ranger, Sino do Passo Alto (devolve) e
+  Peitoral do Marechal (escudo).
+- **Ajustes de equilíbrio:** A Galhada sorteia o baú duas vezes com +8% de sorte; o segundo baú de O Ronco da Serra é
+  normal; a opção mista de Khazgar dá 25% de XP, e não 50%.
+- **Regras:** a marca de evolução no nome ("da Guarda", "Zero", "do Templo", "de Emet") só vai para quem evoluiu; os
+  poderes do rank A não valem para a peça final; o Aprendiz pode trocar de classe até o rank D; o Santo Graal mostra o item
+  que a dungeon guarda, mas cair continua sendo sorte; Durendal não troca um chefe do rank A (o efeito já aconteceu); um
+  gesto errado nunca gasta tentativa; todo gesto tem "Fazer por mim" (acessibilidade).
+- **Textos:** as frases do Relatório do dia e do Bilhete do dia, os textos e a duração das cenas, os textos das telas.
+- **Arte:** cenários de cada terra, rostos do forro, runas (Barro, Página, Faísca, Astro, Emet), emblemas dos escudos,
+  objetos dos golens, desenho dos chefes, silhueta do jogador ao lado do Ezer.
+- **Cenas:** dá para rever pela ficha do item da classe, no Arsenal.
 
 ## 5. Falta decidir
 
-- O conteúdo de cada classe: plano e provas por rank, item da classe, coleção, prêmio de cada rank, cores, títulos e
-  poderes.
-- Prêmios do rank E, agora que o Aprendiz já tem classe.
-- Títulos de cada classe, equivalentes aos do Necromante (sombras, comandantes, Monarca das Sombras). Títulos de
-  classe só aparecem para quem é daquela classe; os gerais são iguais para todas.
+- Prêmios do rank E, agora que o Aprendiz já tem classe (hoje: as pistas dos feitos ficam guardadas para o rank D).
 - Migração do save atual: ver `PLANO-3.0.md`, item 24.
 - Em aberto: o passe de viagem valer também na Zona de Penalidade (só Netflix, Crunchyroll e Prime). Precisa de app
   Android novo.

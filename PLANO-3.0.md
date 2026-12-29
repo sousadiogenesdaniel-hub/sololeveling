@@ -16,7 +16,8 @@ README e no Manual).
    - A sequência recomeça do zero.
    - Feito no app atual (antes da 3.0), no dia em que o jogador avisar.
 2. **[decidido em 27/12] Classes voltam para a 3.0** (a pausa foi desfeita: elas estão no motor do jogo). Plano em
-   `PLANO-CLASSES.md`.
+   `PLANO-CLASSES.md`. **[feito em 29/12, branch `versao-3`]** As cinco classes estão prontas. A branch só vai para a
+   main quando o resto da 3.0 estiver pronto: uma migração só do save.
 3. **[decidido] Foco da 3.0:** layout e problemas do app.
 4. **[decidido] App Android novo, com chave de assinatura nova** (a antiga se perdeu).
    - O jogador reinstala uma vez, levando o backup e as fotos (Perfil → Baixar backup e Baixar fotos).
