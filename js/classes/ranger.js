@@ -151,7 +151,7 @@ export default {
       { fundo: "C", arte: "forma:C", mov: "entra", som: "impacto", txt: "Do outro lado sai o capitão. Ele se abaixa, e você monta pela primeira vez.", ms: 3600 }],
     B: [{ fundo: "B", escuro: true, arte: "muitosOlhos", txt: "Dezenas de olhos cercam os dois na serra.", ms: 3000 },
       { fundo: "B", arte: "forma:B", mov: "entra", som: "impacto", txt: "Ezer dá um passo à frente, e todos os olhos se abaixam.", ms: 3800 }],
-    A: [{ fundo: "A", branco: true, txt: "Nevasca. Tela branca.", ms: 2600 },
+    A: [{ fundo: "A", branco: true, txt: "Nevasca. Não dá para ver mais nada.", ms: 2600 },
       { fundo: "A", arte: "forma:A", mov: "surge", som: "impacto", txt: "A neve para no ar em volta dele. A juba cresce, e o vento muda de direção.", ms: 4600 }],
     S: [{ fundo: "S", arte: "forma:A", mov: "pula", txt: "Ezer anda até a beira do mundo e pula.", ms: 3000 },
       { escuro: true, txt: "Silêncio.", ms: 2000 },

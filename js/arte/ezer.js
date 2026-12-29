@@ -72,7 +72,7 @@ const TERRA = {
 export const LUGAR = v => v >= 75 ? "pe" : v >= 50 ? "deitado" : v >= 25 ? "fogueira" : "mata";
 export function cenaEzer({ forma = "D", vinculo = 0, arreio = null, humor = null, larg = 340, alt = 190 } = {}) {
   const t = TERRA[forma], id = "ce" + uid(), chao = 166, onde = humor === "falta" ? "mata" : humor === "folga" ? "folga" : LUGAR(vinculo);
-  const grande = { D: 1, C: 1, B: 1, A: 1, S: 1.05 }[forma], ombro = PELO[forma].ombro * grande * (forma === "D" ? 1.45 : 1) * (onde === "mata" ? .72 : 1);
+  const grande = { D: 1, C: 1, B: 1, A: 1, S: onde === "pe" ? .8 : 1.05 }[forma], ombro = PELO[forma].ombro * grande * (forma === "D" ? 1.45 : 1) * (onde === "mata" ? .72 : 1);
   const pose = { pe: "pe", deitado: "deitado", fogueira: "sentado", mata: "sentado", folga: "deitado" }[onde];
   const ex = { pe: 190, deitado: 196, fogueira: 214, mata: 272, folga: 190 }[onde], ey = onde === "mata" ? chao - 12 : chao + 4;
   const jx = { pe: 74, deitado: 66, fogueira: 70, mata: 70, folga: 0 }[onde];

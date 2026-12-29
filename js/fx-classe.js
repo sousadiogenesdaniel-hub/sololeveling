@@ -26,7 +26,7 @@ const palco = {
   segurar: () => `<div class="gs-alvo gs-segurar"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" class="gs-trilho"/><circle cx="100" cy="100" r="88" class="gs-anel" pathLength="100"/><g class="gs-pata"><ellipse cx="100" cy="122" rx="34" ry="28"/><ellipse cx="62" cy="84" rx="12" ry="17"/><ellipse cx="86" cy="64" rx="12" ry="18"/><ellipse cx="114" cy="64" rx="12" ry="18"/><ellipse cx="138" cy="84" rx="12" ry="17"/></g></svg></div>`,
   bater: () => `<div class="gs-alvo gs-bater"><svg viewBox="0 0 200 240" aria-hidden="true"><path d="M40 236V70C40 10 160 10 160 70V236Z" class="gs-porta"/><path d="M58 226V76C58 34 142 34 142 76V226Z" class="gs-porta2"/><path d="M100 36V226M58 120H142" class="gs-risco"/><circle cx="100" cy="98" r="13" class="gs-argola"/><circle cx="130" cy="150" r="4" class="gs-luz"/></svg><div class="gs-toques"><i></i><i></i><i></i></div></div>`,
   erguer: () => `<div class="gs-alvo gs-erguer"><div class="gs-linha-alvo"></div><div class="gs-escudo">${arteItem({ ...K().item, slot: "manto", rar: "raro", forma: K().item.formas ? "S" : null }, { tam: 190 })}</div></div>`,
-  runa: rank => `<div class="gs-alvo gs-runa"><svg viewBox="-10 -10 120 120" aria-hidden="true"><path d="M12 -4C30 -12 70 -12 88 -4C104 30 104 70 88 104C70 112 30 112 12 104C-4 70 -4 30 12 -4Z" class="gs-testa"/><path d="${RUNAS[rank].d}" class="gs-guia"/><path class="gs-traco" d=""/><circle class="gs-inicio" cx="${RUNAS[rank].pontos[0][0]}" cy="${RUNAS[rank].pontos[0][1]}" r="5"/></svg></div>`,
+  runa: rank => `<div class="gs-alvo gs-runa"><svg viewBox="-10 -10 120 120" aria-hidden="true"><path d="M12 -4C30 -12 70 -12 88 -4C104 30 104 70 88 104C70 112 30 112 12 104C-4 70 -4 30 12 -4Z" class="gs-testa"/><path class="gs-olho" d="M20 97Q30 90 42 98Q30 104 20 97ZM80 97Q70 90 58 98Q70 104 80 97Z"/><path d="${RUNAS[rank].d}" class="gs-guia"/><path class="gs-traco" d=""/><circle class="gs-inicio" cx="${RUNAS[rank].pontos[0][0]}" cy="${RUNAS[rank].pontos[0][1]}" r="5"/></svg></div>`,
 };
 export function gestoFx({ rank = "D", cor = "var(--glow)", titulo = "", sub = "", arte = "", chance = "" } = {}) {
   const c = K(), tipo = c.gesto.tipo;
@@ -75,7 +75,7 @@ export function gestoFx({ rank = "D", cor = "var(--glow)", titulo = "", sub = ""
         if (max >= alcance()) { y0 = null; som(k => { tone(k, { f: 70, d: .8, type: "sine", v: .35, slide: 40 }); noise(k, 0, .3, .3); }); sair(true); } };
       alvo.onpointerup = alvo.onpointercancel = () => { if (y0 == null) return; y0 = null; esc2.style.transform = ""; o.style.setProperty("--p", 0); errou(); };
     } else if (tipo === "runa") {
-      const svg = o.querySelector("svg"), traco = o.querySelector(".gs-traco"), alvos = RUNAS[rank].pontos; let pts = null;
+      const svg = alvo.querySelector("svg"), traco = o.querySelector(".gs-traco"), alvos = RUNAS[rank].pontos; let pts = null;
       const p = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 120 - 10, (e.clientY - r.top) / r.height * 120 - 10]; };
       alvo.onpointerdown = e => { pts = [p(e)]; alvo.setPointerCapture?.(e.pointerId); som(k => noise(k, 0, .5, .06)); };
       alvo.onpointermove = e => { if (!pts) return; pts.push(p(e)); traco.setAttribute("d", "M" + pts.map(q => q.map(v => v.toFixed(1)).join(" ")).join("L")); };

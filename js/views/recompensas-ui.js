@@ -1,4 +1,5 @@
 // Sequências de telas das recompensas (cada passo espera o anterior fechar).
+import { momento, momentoFx, voltando } from "../momentos.js";
 import { go, refresh } from "../core.js";
 import { S, save } from "../store.js";
 import { today, esc, fmt, iso, weekday, WEEKDAYS } from "../util.js";
@@ -77,7 +78,7 @@ export async function telaMissaoConcluida(events, pos, w = null) {
   await celebrate(todos);
   const li = levelInfo();
   const corposNovos = pos.marcos.filter(m => !m.corpo?.retido).length, retidos = pos.marcos.filter(m => m.corpo?.retido);
-  await aviso("Missão diária concluída", `<p class="small muted" style="margin:0">[ O Sistema reconhece o seu esforço ]</p>
+  await aviso("Missão diária concluída", `${momento(voltando() ? "volta" : "missao")}<p class="small muted" style="margin:0">[ O Sistema reconhece o seu esforço ]</p>
     <ul class="list">${todos.filter(e => e.xp || e.gold || e.hp || e.motivo).map(linhaEv).join("")}
       ${pos.linhas.map(linhaTxt).join("")}${pos.marcos.map(m => linhaTxt(`Marco: ${m.texto}`)).join("")}</ul>
     <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${K().t.guardado(corposNovos)} esperando no Exército` : ""}
@@ -133,6 +134,7 @@ export async function mostrarItem(it) {
 export async function mostrarRecordes() {
   const lista = recordesNaoVistos(); save();
   for (const r of lista.slice(0, 4)) await recordeFx(esc(r.nome), fmt(r.de), fmt(r.para));
+  if (lista.length) await momentoFx("recorde");
   if (lista.length) {
     const novos = lista.length, ret = lista.filter(r => typeof r.corpo === "string");
     const lbl = `${novos} recorde${novos > 1 ? "s" : ""}`, t = K().t;
@@ -170,7 +172,7 @@ export function escolhaDeClasse() {
       if (!escolherClasse(b.dataset.classe)) return;
       const c = classeDe(S.classe); save(); o._fim = null; closeModal(); refresh();
       if (precisaDespertar()) { await mudancaDeClasse(); return res(); }
-      await aviso(`Aprendiz de ${c.nome}`, `<p class="mid glow">“${c.palavra}.”</p><p>${c.lema} Cada recorde, marco e Dungeon vencida já deixa ${c.t.f || c.t.pf ? "uma" : "um"} <b>${c.t.pista}</b> esperando por você.</p>
+      await aviso(`Aprendiz de ${c.nome}`, `<p class="mid glow">“${c.palavra}.”</p><p>${c.lema} Cada recorde, marco e Dungeon vencida já deixa ${c.t.pf ? "uma" : "um"} <b>${c.t.pista}</b> esperando por você.</p>
         <p class="small muted">Vença a Dungeon de Rank D, <b>${esc(c.chefes.D.dungeon)}</b>, para abrir a classe.</p>`, { botao: "Começar" });
       res();
     });

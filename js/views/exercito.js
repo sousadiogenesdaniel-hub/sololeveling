@@ -6,7 +6,7 @@ import { esc, fmt, fmtDate, addDays, today, $ } from "../util.js";
 import { header, panel, toast, confirmBox, aviso, modal, showEvents } from "../ui.js";
 import { extracaoFx, falhaFx, soundOn, audio, tone } from "../fx.js";
 import { gestoFx, poderFx, cenaFx } from "../fx-classe.js";
-import { weekStart, levelInfo, isObligated } from "../game.js";
+import { weekStart, levelInfo } from "../game.js";
 import { bonus, arsenalFinal, HP } from "../premios.js";
 import { K, desperto, classeAtual, chefeDe, grauDe, formaAtual, nomeForma, itemClasse, poderEquipado, RANKS_REG } from "../classes.js";
 import { precisaDespertar, sombras, corpos, corDe, nomeSombra, nivelSombra, poderSombra, poderTotal, levantar, chanceExtracao, invocar, podeInvocar,
@@ -17,6 +17,8 @@ import { checarConquistas } from "../conquistas.js";
 import { trackById } from "../tracks.js";
 import { arteCol } from "../arte-colecao.js";
 import { cenaEzer, pegadaForma, LUGAR } from "../arte/ezer.js";
+import { rosto } from "../arte/rostos.js";
+import { faltouEm } from "../momentos.js";
 import { registroPanel, comCatalogo, nPeca } from "./registros.js";
 import { mostrarTitulos, escolhaDeClasse, mudancaDeClasse, listaClasses, mostrarCrescimento } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
@@ -37,7 +39,6 @@ function aprendizPanel() {
 }
 
 // ---- no topo: o que a classe tem de mais seu ----------------------------------------------------------
-const faltouEm = d => isObligated(d) && !!S.days[d]?.closed && !S.days[d]?.workout?.done;
 const FORMAS = () => { const i = RANKS_REG.indexOf(formaAtual()); return RANKS_REG.map((r, k) => ({ r, k, tem: k <= i, atual: k === i })); };
 function ezerCard() {
   const f = formaAtual(), v = S.hp || 0, hoje = today(), folga = (S.folgas || []).includes(hoje);
@@ -58,14 +59,6 @@ function mantoCard() {
       <div class="mt-meu">${rosto({ nome: S.profile?.nome || "Você" }, true)}</div></div>
     <div class="row between"><b class="glow">${esc(nomeForma(f))}</b><span class="small muted">${n} de 100 rostos</span></div>
     <div class="formas-fut">${FORMAS().map(({ r, tem, atual }) => `<span class="${atual ? "atual" : tem ? "tem" : ""}"><svg viewBox="0 0 40 46" width="30" height="34" aria-hidden="true"><path d="M20 2C28 4 33 14 36 44H4C7 14 12 4 20 2Z" fill="${tem ? "rgba(60,195,196,.18)" : "#0a0e14"}" stroke="${tem ? "var(--glow)" : "#5a6475"}" stroke-width="1.500"/><path d="M13 18C14 10 26 10 27 18C27 26 24 30 20 31C16 30 13 26 13 18Z" fill="#05090d"/></svg><small>${tem ? r : "???"}</small></span>`).join("")}</div></section>`;
-}
-// rosto simples do forro: varia pelo nome
-function rosto(s, meu = false) {
-  let h = 7; for (const ch of s.nome) h = (h * 31 + ch.charCodeAt(0)) & 0x7fffffff;
-  const pele = ["#e8c4a0", "#c99a72", "#a87850", "#8a5c3c", "#f0d4b8", "#6e4830"][h % 6], cab = ["#1c1410", "#3a2418", "#6a4a2c", "#8a8a90", "#4a1c14", "#c0a060"][(h >> 3) % 6], est = (h >> 6) % 4;
-  return `<svg class="rosto${meu ? " meu" : ""}" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 4C30 4 33 12 32 22C31 32 26 39 20 40C14 39 9 32 8 22C7 12 10 4 20 4Z" fill="${pele}"/>
-    <path d="${["M8 20C6 6 14 1 20 1C27 1 34 6 32 20C30 12 26 9 20 9C14 9 10 12 8 20Z", "M7 26C4 8 12 1 20 1C28 1 36 8 33 26C32 14 28 10 20 10C12 10 8 14 7 26Z", "M8 16C10 3 30 3 32 16C26 9 14 9 8 16Z", "M6 18C6 4 34 4 34 18L30 12H10Z"][est]}" fill="${cab}"/>
-    <g class="olho"><ellipse cx="15" cy="22" rx="2.200" ry="1.500" fill="#10141a"/><ellipse cx="25" cy="22" rx="2.200" ry="1.500" fill="#10141a"/></g><path d="M16 32C18 ${33 + h % 3} 22 ${33 + h % 3} 24 32" stroke="#5a3424" stroke-width="1.300" fill="none" stroke-linecap="round"/>${(h >> 9) % 3 === 0 ? `<path d="M12 30C14 38 26 38 28 30C26 36 24 34 20 34C16 34 14 36 12 30Z" fill="${cab}"/>` : ""}</svg>`;
 }
 const topoClasse = () => K().id === "ranger" ? ezerCard() : K().id === "assassino" ? mantoCard() : "";
 
@@ -172,9 +165,11 @@ actions.fichaSombra = ({ id }) => {
   const c = catBase(s.cat), cor = corDe(s), n = nivelSombra(s), k = s.cmd ? chefeDe(s.cmd) : null, t = K().t, terra = c && t.terras?.[c.rank];
   const prox = s.grau === "soldado" ? "elite" : s.grau === "elite" ? "cavaleiro" : null;
   const faltaXp = n >= NIVEL.max ? 0 : n * NIVEL.porNivel - (s.xp || 0), li = (a, b) => `<li><span class="grow">${a}</span>${b}</li>`;
+  const bate = soundOn() && audio();
+  if (bate && K().id === "tanque") [0, .22].forEach(x => tone(bate, { f: 140, t: x, d: .09, type: "square", v: .1, slide: 90 })); // bate duas vezes na madeira
   const DET = { assassino: "Disfarce", tanque: "Antes da guerra", mago: "Função na Torre", ranger: "O que é" };
   modal(`<div class="row between"><span class="raro-chip" style="color:${cor}">${c ? nPeca(c) : ""} · ${grauDe(s.grau).nome}</span><button class="btn sm ghost" data-close>Fechar</button></div>
-    <div style="display:grid;place-items:center;margin:6px 0">${arteCol(comCatalogo(s), { tam: 180 })}</div>
+    <div class="ficha-arte fa-${K().id}">${arteCol(comCatalogo(s), { tam: 180 })}</div>
     <h3 class="center" style="margin:0;color:${cor};text-transform:none">${esc(nomeSombra(s))}</h3>
     ${k?.quem ? `<p class="center small" style="font-style:italic">${esc(k.quem)}</p>` : ""}
     <ul class="list small" style="margin-top:10px">
@@ -245,7 +240,7 @@ const escolherOpcao = k => new Promise(res => {
 async function chamar(cmds, usar, trocando = false) {
   const a = K().ativo, ks = cmds.map(chefeDe), todos = cmds.length > 1;
   if (!await confirmBox(trocando ? `Trocar por ${nomeCurto(ks[0])}` : todos ? a.todos : `${a.verbo}: ${nomeCurto(ks[0])}`,
-    ks.map(k => `${todos ? nomeCurto(k) + " · " : ""}${k.poder}: ${k.efeito}${(k.dias || 1) > 1 ? `, por ${k.dias} dias` : ""}.`).join(" "), trocando ? "Trocar" : a.verbo)) return;
+    ks.map(k => `${todos ? nomeCurto(k) + " · " : ""}${k.poder}: ${k.efeito}.`).join(" "), trocando ? "Trocar" : a.verbo)) return;
   const escolhas = {};
   for (const [i, k] of ks.entries()) if (k.opcoes) { const e = await escolherOpcao(k); if (e == null) return; escolhas[cmds[i]] = e; }
   if (!usar(escolhas)) return toast("Não dá para usar agora.");

@@ -1,4 +1,5 @@
 // O Sistema — inicialização, rotas e delegação de eventos
+import { momento } from "./momentos.js";
 import { $, $$, today } from "./util.js";
 import { S, load, save } from "./store.js";
 import { actions, views, setRender } from "./core.js";
@@ -114,7 +115,7 @@ function closeDays() {
   if (!report.length) return !!kcal;
   const falhou = report.some(r => r.falta);
   return showEvents(falhou ? "Missão diária falhou" : "Relatório do Sistema", report,
-    falhou ? `<p class="bad">Você entrou na <b>Zona de Penalidade</b>.</p><a class="btn primary block" href="#/penalidade" data-close>Resolver agora</a>` : ""); // Promise
+    falhou ? `${momento("falta")}<p class="bad">Você entrou na <b>Zona de Penalidade</b>.</p><a class="btn primary block" href="#/penalidade" data-close>Resolver agora</a>` : ""); // Promise
 }
 
 // Ao abrir ou voltar para o app: fecha os dias e mostra, em sequência, o relatório do dia e os avisos do Sistema

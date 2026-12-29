@@ -1,6 +1,7 @@
 // Arsenal: a coleção de itens da classe (armas, itens de chance, itens de XP e o item da classe).
 // Itens não obtidos aparecem como silhueta "???" com a raridade; tocar num obtido abre a ficha, e tocar no desenho
 // da ficha toca a animação e o som dele. Aqui também ficam a energia da classe e o dia de folga.
+import { momento } from "../momentos.js";
 import { views, actions, refresh } from "../core.js";
 import { S, save } from "../store.js";
 import { esc, fmt, fmtDate, today, $ } from "../util.js";
@@ -25,7 +26,7 @@ function energiaPanel() {
       <span class="small muted">${n} folga${n === 1 ? "" : "s"} usada${n === 1 ? "" : "s"}</span></div>
     <div class="enbar" style="margin:8px 0"><i style="width:${S.hp / HP.max * 100}%"></i></div>
     <p class="small muted" style="margin:0">+1 por missão cumprida e por Dungeon vencida; nas atividades do dia, +1 em 250 kcal, +1 em 500 e +2 acima de 700. Uma falta tira 25.
-      Com ${HP.folga}, dá para usar <b>${e.folga}</b>: ${e.folgaTxt[0].toLowerCase() + e.folgaTxt.slice(1)} Só no próprio dia e antes de cumprir a missão.</p>
+      Com ${HP.folga}, dá para usar <b>${e.folga}</b>: ${K().id === "ranger" ? e.folgaTxt : e.folgaTxt[0].toLowerCase() + e.folgaTxt.slice(1)} Só no próprio dia e antes de cumprir a missão.</p>
     ${pf.ok ? `<button class="btn primary block" style="margin-top:10px" data-act="usarFolga">${e.folga} hoje (−${HP.folga} ${e.nome})</button>`
       : hoje ? `<p class="ok small" style="margin-bottom:0">${e.folga}: hoje é o seu dia de folga.</p>` : ""}`);
 }
@@ -130,5 +131,5 @@ actions.usarFolga = async () => {
   if (!await confirmBox(e.folga, `${e.folgaTxt} Gasta ${HP.folga} de ${e.nome}.`, "Usar a folga")) return;
   const ev = usarFolga(); if (!ev) return toast(podeFolga().motivo);
   save(); refresh();
-  showEvents(e.folga, [ev], `<p class="small muted">${e.folgaFim}</p>`);
+  showEvents(e.folga, [ev], `${momento("folga")}<p class="small muted">${e.folgaFim}</p>`);
 };
