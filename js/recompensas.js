@@ -8,6 +8,7 @@ import { crescerSombras, invocacaoHoje, poderesHoje } from "./colecao.js";
 import { K, desperto, chefeDe, poderEquipado } from "./classes.js";
 import { checarMarcos, checarConquistas } from "./conquistas.js";
 import { finalizarCampo } from "./portoes.js";
+import { aPremiar } from "./saber.js";
 
 // Os efeitos dos poderes chamados (ver os tipos em classes.js) somados num só, para a missão e o baú
 const MINIMOS = ["comum", "raro", "epico", "lendario"];
@@ -60,6 +61,18 @@ export function posMissao(w, date = today()) {
   const titulos = checarConquistas();
   save();
   return { ev, linhas, bau, bau2, criticos: ef.criticos, marcos, titulos, niveis: cres.niveis, evolucoes: cres.evolucoes, campo };
+}
+
+// Material do Salão do Saber concluído: o prêmio de uma missão (XP, Ouro e um baú com a sorte de sempre). Não conta como
+// missão na etapa, na sequência nem nos títulos. Devolve [{ m, eventos, bau }].
+export function premiarMateriais() {
+  const l = aPremiar().map(m => {
+    m.premiadoEm = today();
+    const ev = grant(R.treinoXp, R.treinoOuro, `Material concluído: ${m.nome}`), bau = abrirBau({ sorte: bonus().sorteTotal, motivo: "Baú do Salão do Saber" });
+    return { m, eventos: [ev], bau };
+  });
+  if (l.length) save();
+  return l;
 }
 
 // ---- Tábua de Esmeralda: trocar a escolha do poder 1 vez, mesmo depois de ver o prêmio ----------------------

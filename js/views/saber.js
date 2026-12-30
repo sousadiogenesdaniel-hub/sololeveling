@@ -2,7 +2,10 @@
 import { views, actions, refresh, go } from "../core.js";
 import { S, save } from "../store.js";
 import { today, addDays, esc, fmt, num, fmtDate, fmtShort, weekday, WEEKDAYS, $, $$ } from "../util.js";
-import { header, panel, modal, closeModal, toast, confirmBox, sysMessage, showEvents, xpIco, ouroIco } from "../ui.js";
+import { header, panel, modal, closeModal, toast, confirmBox, sysMessage, aviso, showEvents, xpIco, ouroIco } from "../ui.js";
+import { bauFx, ganhoFx } from "../fx.js";
+import { RAR } from "../premios.js";
+import { premiarMateriais } from "../recompensas.js";
 import { R, isRestDay, emViagemDia } from "../game.js";
 import { copyText, nativo, temAnki, ankiStatus, ankiPedir, syncNative } from "../native.js";
 import * as B from "../saber.js";
@@ -10,6 +13,7 @@ import * as B from "../saber.js";
 const dm = d => fmtDate(d, { day: "2-digit", month: "2-digit" });
 const barra = (v, max, cls = "") => `<div class="bar ${cls}"><i style="width:${max ? Math.min(100, v / max * 100) : 0}%"></i></div>`;
 export const premioSaber = () => `<span class="ok num">+${R.saberXp} ${xpIco()}</span> <span class="gold num">+${R.saberOuro} ${ouroIco()}</span>`;
+const premioFim = () => `<span class="ok num">+${R.treinoXp} ${xpIco()}</span> <span class="gold num">+${R.treinoOuro} ${ouroIco()}</span> e um baú`;
 const lista = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l.at(-1)}` : l[0] || "";
 
 // O que falta hoje, para os Lembretes do Início: { txt, det } ou null
@@ -128,23 +132,37 @@ export function conferirAnki() {
   return !!evs.mudou;
 }
 
-const comemorar = ev => { if (ev?.xp > 0) showEvents("Estudo cumprido", [ev]); };
+const comemorar = async ev => { if (ev?.xp > 0) await showEvents("Estudo cumprido", [ev]); };
+// Material concluído: o prêmio de uma missão, com o baú. Chamado depois de tudo o que pode concluir um material.
+async function festejarConclusao() {
+  for (const { m, eventos, bau } of premiarMateriais()) {
+    refresh();
+    await showEvents("Material concluído", eventos, `<p class="mid glow">${esc(m.nome)}</p>`);
+    await bauFx(bau.raridade, RAR[bau.raridade].nome, RAR[bau.raridade].cor, bau.premios);
+    await ganhoFx({ ouro: bau.ouro });
+  }
+}
 actions.sbLeitura = async (d, form) => {
   const m = B.materialDe(form.dataset.id), p = num(d.pag); if (!m) return;
   if (p === null || p < 0) return toast(`Escreva em que ${m.un} você parou.`);
   if (p > m.total) return toast(`Este material vai até ${B.ateOnde(m, m.total)}.`);
+  if (p === m.total && m.estado === "ativo" && !await confirmBox("Terminou o material?", `${m.nome}: você chegou ao fim, ${B.ateOnde(m, m.total)}?`, "Terminei")) return;
   const r = B.registrarLeitura(m.id, p); refresh();
   if (r.terminou) {
-    await sysMessage("Material terminado", `<p class="mid glow">${esc(m.nome)}</p><p>${m.prova ? "Falta a prova final para concluir." : "Você leu tudo."}</p>
-      <a class="btn primary block" href="#/material/${m.id}" data-close>${m.prova ? "Ir para a prova final" : "Ver o material"}</a>`, { botao: "Fechar", onEnd: () => comemorar(r.ev) });
+    await comemorar(r.ev);
+    if (m.prova) return aviso("Material terminado", `<p class="mid glow">${esc(m.nome)}</p><p>Falta a prova final para concluir${B.curto(m) ? "" : ` e receber o prêmio: ${premioFim()}`}.</p>
+      <a class="btn primary block" href="#/material/${m.id}" data-close>Ir para a prova final</a>`, { botao: "Depois" });
+    if (B.curto(m)) return aviso("Material concluído", `<p class="mid glow">${esc(m.nome)}</p><p>Você leu tudo.</p>`);
+    await festejarConclusao();
   } else if (r.ev) comemorar(r.ev); else toast(r.cumpriu ? "Leitura do dia feita. ✔" : r.cumpriu === false ? "Registrado. Ainda falta para a meta de hoje." : "Registrado.");
 };
 actions.sbAnki = ({ sim }) => { const ev = B.marcarAnki(!!sim); refresh(); if (ev) comemorar(ev); else if (sim) toast("Anki de hoje feito. ✔"); };
 actions.sbConferirAnki = () => { const ok = conferirAnki(); refresh(); if (!ok) { const r = B.diaSaber(); toast(r.anki ? "Anki conferido. ✔" : "Ainda há cards para hoje nesse baralho."); } };
-actions.sbOntem = d => {
+actions.sbOntem = async d => {
   const paginas = {}; for (const [k, v] of Object.entries(d)) if (k.startsWith("p-") && num(v) !== null) paginas[k.slice(2)] = num(v);
   const r = B.corrigirOntem({ paginas, anki: d.anki === "on" }); refresh();
-  if (r?.ok) showEvents("Estudo de ontem", [r.ev]); else toast("Ainda falta para fechar o estudo de ontem.", 4000);
+  if (r?.ok) await showEvents("Estudo de ontem", [r.ev]); else toast("Ainda falta para fechar o estudo de ontem.", 4000);
+  await festejarConclusao();
 };
 actions.sbDia = ({ d }) => { const s = B.saber(), n = +d; B.mudarDias(s.dias.includes(n) ? s.dias.filter(x => x !== n) : [...s.dias, n]); refresh(); };
 actions.sbLigarAnki = (_, el) => { B.ligarAnki(el.checked); syncNative(); refresh(); };
@@ -177,6 +195,7 @@ function formMaterial(m) {
         <div class="field"><label for="sm-sem">Por semana</label><input id="sm-sem" name="metaSem" inputmode="numeric" value=""></div>
         <div class="field"><label for="sm-prazo">Dias até o fim</label><input id="sm-prazo" name="prazo" inputmode="numeric" value=""></div></div>
       <p class="small muted" id="sm-conta" style="margin:0" data-prazo="${prazo}"></p></div>
+    <p class="small muted" style="margin:0">Concluir dá o prêmio de uma missão: ${premioFim()}. Vale para material que leve pelo menos ${B.MIN_DIAS} dias.</p>
     <label class="row sb-chk"><input type="checkbox" name="comProva" id="sm-cp" ${m?.prova ? "checked" : ""}><span><b>Prova final</b><br><span class="small muted">No fim, o Sistema monta o pedido e aplica a prova.</span></span></label>
     <div id="sm-prova" ${m?.prova ? "" : "hidden"}><div class="grid3"><div class="field"><label for="sm-fe">Fechadas</label><input id="sm-fe" name="fechadas" inputmode="numeric" value="${m?.prova?.fechadas ?? 20}"></div>
       <div class="field"><label for="sm-ab">Abertas</label><input id="sm-ab" name="abertas" inputmode="numeric" value="${m?.prova?.abertas ?? 5}"></div>
@@ -254,6 +273,7 @@ views.material = id => {
       ${barra(m.atual, m.total, m.estado === "concluido" ? "ok" : "")}<p class="small muted num" style="margin:4px 0 10px">${m.atual} de ${B.quant(m, m.total)} (${Math.floor(m.atual / m.total * 100)}%)</p>
       ${m.estado === "ativo" ? `<div class="grid3">${tile("Por dia", hoje, B.UNIDADES[m.un])}${tile("Na semana", hoje * B.porSemana(), B.UNIDADES[m.un])}${tile("Fim", dm(prev), `prazo ${dm(m.fim)}`)}</div>
         ${atrasado ? `<p class="small warn">Nesse ritmo passa do prazo. A meta sobe até o dobro da combinada (${m.metaBase}); acima disso, ajuste o prazo.</p>` : ""}` : m.concluidoEm ? `<p class="ok">Concluído em ${fmtDate(m.concluidoEm)}.</p>` : ""}
+      ${m.estado === "concluido" || (m.lidoEm && B.curto(m)) ? "" : `<p class="small center sb-premio">${premioFim()} <span class="muted">${m.prova ? "ao passar na prova final" : "ao terminar"}</span></p>`}
       ${m.exTotal ? `<div class="sb-item"><div class="row between"><b>✏️ Exercícios</b><span class="num">${m.exFeitos} de ${m.exTotal}</span></div>${barra(m.exFeitos, m.exTotal, m.exFeitos >= m.exTotal ? "ok" : "")}
         <form class="row sb-reg" data-act="sbEx" data-id="${m.id}"><label class="small muted" for="sb-ex">Feitos até agora</label><input id="sb-ex" name="n" inputmode="numeric" value="${m.exFeitos || ""}" autocomplete="off"><button class="btn sm">Salvar</button></form></div>` : ""}
       <div class="row" style="margin-top:12px"><button class="btn grow" data-act="sbEditar" data-id="${m.id}">Editar</button>
@@ -327,7 +347,8 @@ actions.sbCorrigir = (d, form) => {
   const m = B.materialDe(form.dataset.id), pts = {}; for (const [k, v] of Object.entries(d)) if (/^n\d+$/.test(k)) pts[k.slice(1)] = Number(v);
   resultado(m, B.fecharProva(m, pts));
 };
-function resultado(m, p) {
+async function resultado(m, p) {
   go(`prova/${m.id}:${p.id}`); refresh(); scrollTo(0, 0);
-  sysMessage(p.ok ? "Aprovado" : "Reprovado", `<p class="big glow num" style="margin:0">${fmt(p.nota, 1)}</p><p>${p.ok ? `<b>${esc(m.nome)}</b> está concluído.` : `A nota mínima é ${fmt(p.minima, 1)}. Revise e peça uma prova nova.`}</p>`);
+  await aviso(p.ok ? "Aprovado" : "Reprovado", `<p class="big glow num" style="margin:0">${fmt(p.nota, 1)}</p><p>${p.ok ? `<b>${esc(m.nome)}</b> está concluído.` : `A nota mínima é ${fmt(p.minima, 1)}. Revise e peça uma prova nova.`}</p>`);
+  await festejarConclusao();
 }

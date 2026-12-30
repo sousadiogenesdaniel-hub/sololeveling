@@ -270,4 +270,6 @@ README e no Manual).
       no mesmo celular. Sem o app, vale o check do jogador. **Falta testar num celular de verdade.**
     - **Prova final:** o app monta o pedido (material, nº de questões fechadas e abertas), o jogador leva ao Claude e importa a
       prova; as fechadas se corrigem sozinhas e as abertas, pelo gabarito.
-    - **[discutir]** Concluir um material ou passar na prova ainda não dá prêmio.
+    - **[decidido em 30/12, feito]** Concluir um material dá o prêmio de uma missão: +100 XP, +100 Ouro e um baú, uma vez por
+      material. Com prova final, só ao passar nela. Material de menos de 7 dias, do cadastro ao fim, conclui sem prêmio (senão
+      um texto curto por dia viraria farm de XP). Não conta como missão na etapa, na sequência nem nos títulos.

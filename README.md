@@ -81,7 +81,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   o Anki do dia. Um resultado por dia de estudo: tudo feito dá +5 XP e +10 Ouro; faltou, −10 XP e −20 Ouro. O jogador
   escolhe os dias de estudo; descanso e viagem não cobram, o primeiro dia não cobra e o estudo de ontem pode ser
   corrigido hoje. **Prova final** opcional: o app monta o pedido para levar ao Claude e importa a prova; as fechadas se
-  corrigem sozinhas, as abertas pelo gabarito, e o material só conclui com a nota mínima. No app Android 3.0, o Anki é
+  corrigem sozinhas, as abertas pelo gabarito, e o material só conclui com a nota mínima. Concluir um material dá o prêmio
+  de uma missão (+100 XP, +100 Ouro e um baú), uma vez, se ele levou pelo menos 7 dias. No app Android 3.0, o Anki é
   conferido no AnkiDroid do mesmo celular (zerou o baralho escolhido, o dia é marcado sozinho).
 - **Loja:** só abre de sexta a domingo. Uma semana perfeita (6 treinos = 600 de Ouro) paga exatamente uma pizza.
 - **Dungeon de Campo (no lugar da antiga missão bônus de GPS):** opcional: o jogador escolhe entrar (animação com som)

@@ -220,6 +220,13 @@ export function ankiDoAndroid(feitos = [], t = today()) {
   return evs;
 }
 
+// ---- concluir um material ---------------------------------------------------------------------------
+// Terminou de ler (ou, com prova final, passou nela): paga como uma missão, uma vez por material (js/recompensas.js).
+// Material de menos de uma semana, do cadastro ao fim, conclui sem esse prêmio: senão um texto curto por dia viraria XP.
+export const MIN_DIAS = 7;
+export const curto = m => addDays(m.criado, MIN_DIAS) > (m.lidoEm || m.concluidoEm || today());
+export const aPremiar = () => materiais().filter(m => m.estado === "concluido" && m.concluidoEm && !m.premiadoEm && !curto(m));
+
 // ---- prova final --------------------------------------------------------------------------------------
 // O app monta o pedido, o jogador leva ao Claude e importa o arquivo da prova. As fechadas se corrigem sozinhas; as
 // abertas, o jogador confere pelo gabarito (0, metade ou inteira).
