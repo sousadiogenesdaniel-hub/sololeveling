@@ -47,11 +47,12 @@ export function syncNative() {
     passes: passesParaAndroid(), // passe de viagem (app 2.6): o Android só aceita o que chegar antes das 20h da noite
     viagem: emViagemDia(), // 3.0: na Zona de Penalidade, o passe só libera com o modo viagem ligado
     frases: { pen: curtas("penalidade"), toque: curtas("noite") }, // Meu porquê: uma linha nas telas de bloqueio (app 2.0)
+    anki: S.saber?.anki?.on && S.saber.anki.baralho ? String(S.saber.anki.baralho.id) : "", // Salão do Saber: o baralho que o app 3.0 confere
     ...(cfg.lembreteHora != null ? { reminderHour: cfg.lembreteHora } : {}),
   };
   const j = JSON.stringify(payload);
   if (j === ultimo) return;
-  ultimo = j;
+  ultimo = j; ankiEm = 0;
   try { nativo.sync(j); ultimoSync = { em: new Date().toLocaleTimeString("pt-BR"), penalty: payload.penalty, ok: true }; }
   catch (e) { ultimoSync = { em: new Date().toLocaleTimeString("pt-BR"), penalty: payload.penalty, ok: false, erro: String(e?.message || e) }; }
 }
@@ -61,6 +62,16 @@ export const gpsNativo = () => typeof nativo?.trackStart === "function";
 export function nativeTrack(cmd, ...args) {
   try { const r = nativo[cmd](...args); return typeof r === "string" && r.startsWith("{") ? JSON.parse(r) : r; } catch { return null; }
 }
+
+// Anki (app Android 3.0): o AnkiDroid informa quantos cards faltam em cada baralho, com a permissão do jogador.
+// ankiStatus: { instalado, permissao, baralhos: [{ id, nome, faltam }], feitos: ["AAAA-MM-DD", …] }
+export const temAnki = () => typeof nativo?.ankiStatus === "function";
+let ankiEm = 0, ankiUlt = null; // a leitura leva uns décimos de segundo: uma vale por 3 s
+export function ankiStatus() {
+  if (Date.now() - ankiEm > 3000) { try { ankiUlt = JSON.parse(nativo.ankiStatus()); } catch { ankiUlt = null; } ankiEm = Date.now(); }
+  return ankiUlt;
+}
+export function ankiPedir() { ankiEm = 0; try { nativo.ankiPedir(); } catch { /* app antigo */ } }
 
 // Versão publicada do app Android (download/versao.json sem cache) × a instalada
 export let atualizacao = null; // { instalada, nova, url } quando há versão nova

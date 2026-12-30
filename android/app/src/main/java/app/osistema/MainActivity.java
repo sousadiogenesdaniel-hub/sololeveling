@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     static final String BASE = "https://" + HOST + "/sololeveling/";
     private static final int REQ_FILE = 10, REQ_GEO = 11, REQ_NOTIF = 12;
     static final int REQ_LOC = 13; // localização pedida pelo rastreamento de atividade
+    static final int REQ_ANKI = 15; // ler os baralhos do AnkiDroid (Salão do Saber)
     static final int REQ_PASSOS = 14; // "Atividade física": contador de passos na caminhada, trilha e corrida
 
     private WebView web;

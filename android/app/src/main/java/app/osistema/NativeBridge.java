@@ -115,6 +115,10 @@ final class NativeBridge {
                 .putString("lastSync", LocalDate.now().toString());
             if (o.has("reminderHour")) ed.putInt("reminderHour", Math.max(-1, Math.min(23, o.optInt("reminderHour", 20))));
             ed.putBoolean("viagem", o.optBoolean("viagem", false)); // modo viagem: o passe passa a valer na Zona de Penalidade (3.0)
+            if (o.has("anki")) { // Salão do Saber: trocou de baralho, os dias do antigo não valem
+                String b = o.optString("anki", "").replaceAll("\\D", "");
+                if (!b.equals(Anki.baralho(a))) ed.putString("ankiBaralho", b).remove("ankiFeitos");
+            }
             // saldo do jogador: o toque de recolher só libera se der para pagar
             if (o.has("gold")) ed.putInt("saldoOuro", o.optInt("gold", 0));
             if (o.has("xp")) ed.putInt("saldoXp", o.optInt("xp", 0));
@@ -176,6 +180,15 @@ final class NativeBridge {
         Prefs.sp(a).edit().putBoolean("blockingEnabled", true).putLong("disableAt", 0).apply();
         Scheduler.evaluate(a);
     }
+
+    // ---- Anki, no Salão do Saber (3.0) ----
+
+    /** {instalado, permissao, baralhos: [{id, nome, faltam}], feitos: ["aaaa-mm-dd"]} (roda fora da thread principal) */
+    @JavascriptInterface
+    public String ankiStatus() { return Anki.status(a).toString(); }
+
+    @JavascriptInterface
+    public void ankiPedir() { a.runOnUiThread(() -> a.requestPermissions(new String[]{Anki.PERMISSAO}, MainActivity.REQ_ANKI)); }
 
     // ---- rastreamento de atividade por GPS, com a tela bloqueada (TrackerService) ----
 

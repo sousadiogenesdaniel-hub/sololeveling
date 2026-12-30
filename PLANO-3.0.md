@@ -242,27 +242,32 @@ README e no Manual).
 38. **[feito]** **Duas medições por semana**, +15 XP cada, com dois dias escolhidos pelo jogador (no mínimo um dia de intervalo) e
     lembrete nos dois.
 
-### Aguardando o jogador
+### Itens 9 a 12 da lista de 29/12 (aprovados em 30/12)
 
-39. **[aguarda aprovação]** **Frases da classe** na abertura do app, menos na primeira do dia: 8 por classe, em rodízio, no
-    documento "Frases das classes" (https://claude.ai/artifact/X6q2KEvYwEFFmBEiyt5iUC). Só entram no código depois da aprovação.
-40. **[discutir]** **Grandes premiações:** uma por rank (D a S), cadastradas pelo jogador no começo do jogo, em hierarquia de valor,
-    com foto opcional. Ficam na Loja em destaque, com cadeado, e abrem com animação própria depois das outras ao subir de rank.
-    - Proposta: são da pessoa, não do personagem (senão cada personagem novo daria mais 5); sem custo em Ouro (o rank é o
-      preço); depois de liberado, fica liberado; o prêmio trava quando a Dungeon de Rank dele abre; ao resgatar, guarda a data e
-      uma foto; preço estimado opcional, com quanto guardar por mês até o rank.
-41. **[discutir]** **Janela de Status:** FOR igual (nas trilhas só de corrida, velocidade nos tiros); AGI em relação ao rank S da
-    trilha; INT passa a ser os estudos (item 42); PER passa a ser a meta de calorias (a INT de hoje); VIT e DIS iguais.
-    - Proposta: AGI com até 80 pontos pela distância e o resto pelo ritmo (na meia, o rank A já corre a distância do S);
-      trilhas sem corrida usam 10 km como referência; FOR da corrida pelo melhor 1 km no GPS.
-42. **[discutir]** **Estudos** (nome proposto: Salão do Saber): livro, curso ou material com páginas e exercícios, meta por dia, por
-    semana e prazo, prova final com nota mínima, check da leitura e do Anki todo dia, em Lembretes. Feito: +5 XP e +10 Ouro; não
-    feito: −10 XP e −20 Ouro.
-    - Proposta: o jogador escolhe os dias de estudo da semana (descanso e viagem não cobram); um prêmio só por dia, com os dois
-      feitos; a leitura é registrada pela página em que parou, e a meta se recalcula; INT = regularidade nos últimos 30 dias com
-      um bônus pela sequência, para uma falha não zerar tudo.
-    - **Anki comprovado:** o AnkiDroid tem uma API oficial (`FlashCardsContract`, no repositório ankidroid/Anki-Android) que
-      informa, com a permissão do jogador, quantos cards faltam em cada baralho (aprendendo, revisar, novos). O app Android
-      pode conferir sozinho se o baralho do dia foi zerado. Vale só para o AnkiDroid no mesmo celular.
-    - **Prova final:** o app monta o pedido pronto (material, nº de questões fechadas e abertas) para o jogador levar ao Claude e
-      importa a prova; as fechadas são corrigidas sozinhas e as abertas, pelo gabarito.
+39. **[feito]** **Frases da classe** na abertura do app, menos na primeira do dia: 8 por classe (`js/frases-classe.js`), em rodízio
+    (todas passam antes de repetir), alternando com as mensagens do jogador. Sem mensagens próprias, só as da classe.
+40. **[feito]** **Grandes Prêmios** (`js/grandes.js`): um por rank (D a S), do mundo real, em hierarquia de valor, com foto e preço
+    opcionais. Ficam no topo da Loja, com cadeado, e abrem com animação própria, a última da subida de rank.
+    - São da pessoa, não do personagem; sem custo em Ouro (o rank é o preço); liberado fica liberado, mesmo perdendo o rank; o
+      prêmio trava quando a Dungeon de Rank dele abre; ao resgatar, guarda a data e uma foto; com o preço, mostra quanto guardar
+      por mês até o rank. Lugar vazio de um rank já conquistado abre assim que o prêmio é escolhido, e não muda mais.
+    - Falta: entrar no cadastro do primeiro acesso, junto com a classe e a trilha (item do primeiro acesso). Hoje o convite
+      aparece na abertura do app, uma vez, e continua em Lembretes.
+41. **[feito]** **Janela de Status:** FOR igual (nas trilhas só de corrida, o 1 km mais rápido no GPS: 7:00/km vale 10 pontos e 3:10/km,
+    100); AGI em relação à corrida do rank S da trilha (10 km, meia ou maratona), até 80 pontos pela distância e o resto pelo ritmo
+    projetado; sem corrida na trilha, a referência são os 10 km; INT = Salão do Saber; PER = meta de calorias (a INT antiga); VIT e
+    DIS iguais. Tempos do S: 41 min, 1h30 e 3h10 nas combinadas; 38 min, 1h22 e 2h50 nas só de corrida (mulheres: 12% a mais).
+    - O melhor 1 km é medido durante o percurso, na web e no Android (`Percurso.java`). Corridas antigas usam o ritmo médio.
+42. **[feito na web; Android compilado e testado só em testes automáticos]** **Salão do Saber** (`js/saber.js`): livro, curso ou material
+    com páginas e exercícios, meta por dia, por semana ou prazo (uma calcula as outras), prova final com nota mínima, leitura e Anki
+    todo dia, em Lembretes. Feito: +5 XP e +10 Ouro; não feito: −10 XP e −20 Ouro.
+    - O jogador escolhe os dias de estudo (descanso e viagem não cobram); um resultado só por dia, com os dois feitos; a leitura é
+      registrada pela página em que parou, e a meta se recalcula; ontem pode ser corrigido hoje; mudanças valem a partir do dia
+      seguinte, e o primeiro dia dá prêmio sem cobrar.
+    - INT = regularidade nos últimos 30 dias (80%) e sequência (20%), média da leitura e do Anki de quem usa os dois.
+    - **Anki comprovado** (`Anki.java`): o app Android 3.0 lê no AnkiDroid, com a permissão do jogador, quantos cards faltam no
+      baralho escolhido, ao abrir, na hora do lembrete, às 23h50 e às 3h50 (o dia do Anki vira às 4h). Só vale para o AnkiDroid
+      no mesmo celular. Sem o app, vale o check do jogador. **Falta testar num celular de verdade.**
+    - **Prova final:** o app monta o pedido (material, nº de questões fechadas e abertas), o jogador leva ao Claude e importa a
+      prova; as fechadas se corrigem sozinhas e as abertas, pelo gabarito.
+    - **[discutir]** Concluir um material ou passar na prova ainda não dá prêmio.

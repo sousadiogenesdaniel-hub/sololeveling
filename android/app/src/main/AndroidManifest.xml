@@ -35,9 +35,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- contador de passos do celular durante caminhada, trilha e corrida (2.2) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Salão do Saber (3.0): ler no AnkiDroid quantos cards faltam no baralho escolhido (só leitura, e só se você permitir) -->
+    <uses-permission android:name="com.ichi2.anki.permission.READ_WRITE_DATABASE" />
 
     <!-- só para saber se os apps bloqueáveis estão instalados (Android 11+ exige declarar) -->
     <queries>
+        <package android:name="com.ichi2.anki" />
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.google.android.gm" />

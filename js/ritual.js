@@ -7,6 +7,7 @@ import { today, addDays, daysBetween, esc, fmt, fmtDate } from "./util.js";
 import { inPenalty, isObligated, isRestDay, levelInfo, weightOn, weekStart } from "./game.js";
 import { workoutFor } from "./tracks.js";
 import { portaoAberto, nomeados } from "./portoes.js";
+import { FRASES_CLASSE } from "./frases-classe.js";
 
 export const CONTEXTOS = {
   geral: { nome: "Geral", desc: "Sorteada no dia a dia." },
@@ -46,16 +47,31 @@ export function mensagemDoDia(t = today()) {
   return null;
 }
 
-// Mensagem de abertura: toda vez que o jogo abre (ou volta depois de 1 min fora), uma das suas mensagens, sem foto,
-// por uns 2 s e pulável. Desliga em Meu porquê. Pela mesma escolha do ritual (contexto do momento, sem repetir as 3 últimas).
-export const aberturaLigada = () => S.porqueAbertura !== false && ritual().msgs.length > 0;
-export function mensagemAbertura() {
-  const m = mensagemDoDia(); if (!m) return null;
-  const r = ritual(); r.ultimas = [m.msg.id, ...r.ultimas.filter(id => id !== m.msg.id)].slice(0, 3);
-  save();
-  return m.msg.txt;
+// Mensagem de abertura: toda vez que o jogo abre (ou volta depois de 1 min fora), uma frase sem foto, por uns 2 s e
+// pulável. Desliga em Meu porquê. Uma vez vem uma mensagem sua (a mesma escolha do ritual: contexto do momento, sem
+// repetir as 3 últimas); na outra, uma frase da classe (3.0). Na primeira abertura do dia a da classe não aparece.
+export const frasesDaClasse = () => FRASES_CLASSE[S.classe] || [];
+export const aberturaLigada = () => S.porqueAbertura !== false && (ritual().msgs.length > 0 || frasesDaClasse().length > 0);
+// A próxima frase da classe: todas passam uma vez, embaralhadas, antes de qualquer uma repetir
+function proximaFraseClasse() {
+  const l = frasesDaClasse(); if (!l.length) return null;
+  const f = S.frasesClasse?.classe === S.classe ? S.frasesClasse : (S.frasesClasse = { classe: S.classe, fila: [], ultima: null });
+  if (!f.fila.length) {
+    f.fila = l.map((_, i) => i).sort(() => Math.random() - .5);
+    if (f.fila[0] === f.ultima) f.fila.push(f.fila.shift()); // a primeira da volta nova não repete a última da anterior
+  }
+  f.ultima = f.fila.shift();
+  return l[f.ultima];
 }
-
+export function mensagemAbertura(t = today()) {
+  const r = ritual(), primeira = S.aberturaDia !== t; S.aberturaDia = t;
+  const vezDaClasse = !primeira && frasesDaClasse().length && (!r.msgs.length || S.ultimaAbertura !== "classe");
+  if (vezDaClasse) { S.ultimaAbertura = "classe"; const txt = proximaFraseClasse(); save(); return txt; }
+  const m = mensagemDoDia();
+  if (m) { S.ultimaAbertura = "sua"; r.ultimas = [m.msg.id, ...r.ultimas.filter(id => id !== m.msg.id)].slice(0, 3); }
+  save();
+  return m?.msg.txt || null;
+}
 // Fotos: Antes e Meta você sobe (tipo "ritual-antes" / "ritual-meta"); Agora é a de frente mais recente de Fotos
 export async function fotosRitual() {
   const todas = await photos.all();
@@ -140,5 +156,6 @@ export async function mostrarRitual({ previa = false } = {}) {
 export async function ritualDoDia() {
   if (!S.profile || ritual().dia === today() || !configurado()) return false;
   await mostrarRitual();
+  S.aberturaDia = today(); save(); // a primeira abertura do dia foi esta
   return true;
 }

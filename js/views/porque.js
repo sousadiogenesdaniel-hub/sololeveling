@@ -49,7 +49,7 @@ views.porque = () => `${header()}<div class="stack">
     <p class="small muted">Tudo aqui fica só neste aparelho. As fotos não entram no backup: para guardá-las, Perfil → <b>Baixar fotos</b>.</p>
     <button class="btn primary block" data-act="previaRitual">Ver o ritual agora</button>
     <label class="row" style="gap:10px;margin-top:14px;align-items:flex-start"><input type="checkbox" data-chg="porqueAbertura" ${S.porqueAbertura !== false ? "checked" : ""} style="width:auto;margin-top:4px">
-      <span><b>Mensagem ao abrir o jogo</b><br><span class="small muted">Toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma das suas mensagens aparece por uns 2 segundos, sem foto. Um toque pula.</span></span></label>`)}
+      <span><b>Mensagem ao abrir o jogo</b><br><span class="small muted">Toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma frase aparece por uns 2 segundos, sem foto: uma vez a sua, na outra a da sua classe. A da classe não aparece na primeira abertura do dia. Um toque pula.</span></span></label>`)}
   ${fotosPanel()}${novaPanel()}${mensagensPanel()}</div>`;
 
 views.porque.after = async () => {

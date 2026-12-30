@@ -87,6 +87,8 @@ final class Rastreio {
         r.lastLat = d(p, "lat"); r.lastLon = d(p, "lon"); r.lastAlt = d(p, "alt");
         r.lastT = p.getLong("t", 0);
         r.pontos = p.getInt("pontos", 0);
+        r.km1 = p.getFloat("km1", 0);
+        r.lerJanela(p.getString("janela", ""));
         return r;
     }
 
@@ -98,7 +100,8 @@ final class Rastreio {
         if (r.add(lat, lon, alt, acc, t, Percurso.maxKmh(p.getString("tipo", "")))) {
             e.putFloat("dist", (float) r.dist).putFloat("elev", (float) r.elev)
                 .putLong("lat", Double.doubleToRawLongBits(r.lastLat)).putLong("lon", Double.doubleToRawLongBits(r.lastLon))
-                .putLong("alt", Double.doubleToRawLongBits(r.lastAlt)).putLong("t", r.lastT).putInt("pontos", r.pontos);
+                .putLong("alt", Double.doubleToRawLongBits(r.lastAlt)).putLong("t", r.lastT).putInt("pontos", r.pontos)
+                .putFloat("km1", (float) r.km1).putString("janela", r.janelaTexto());
         }
         e.apply();
     }
@@ -118,6 +121,7 @@ final class Rastreio {
             o.put("dist", p.getFloat("dist", 0));
             o.put("elev", p.getFloat("elev", 0));
             o.put("pontos", p.getInt("pontos", 0));
+            o.put("km1", Math.round(p.getFloat("km1", 0) * 10) / 10.0); // o 1 km mais rápido, em segundos (3.0)
             o.put("acc", p.getFloat("acc", -1));
             o.put("fixAt", p.getLong("fixAt", 0));
             o.put("gps", c.getSystemService(LocationManager.class).isProviderEnabled(LocationManager.GPS_PROVIDER));

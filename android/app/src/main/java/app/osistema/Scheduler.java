@@ -92,12 +92,23 @@ final class Scheduler {
         if (Prefs.shouldBlock(c) || (Toque.ativo(c) && !Toque.manhaLiberada(c))) set(c, 9, ACT_EVAL, now + VIGIA_MS);
         long toqueDes = Prefs.sp(c).getLong("toqueDesligarEm", 0);
         if (toqueDes > now) set(c, 8, ACT_EVAL, toqueDes + 1000);
+        // Anki: olha o baralho pouco antes da meia-noite e pouco antes das 4h, quando o dia do Anki vira
+        if (Anki.ligado(c)) {
+            set(c, 10, ACT_EVAL, toMillis(proximo(LocalDateTime.now(), 23, 50)));
+            set(c, 11, ACT_EVAL, toMillis(proximo(LocalDateTime.now(), Anki.VIRADA - 1, 50)));
+        }
         int hora = Prefs.sp(c).getInt("reminderHour", 20);
         if (hora >= 0) {
             LocalDateTime r = LocalDate.now().atTime(hora, 0);
             if (toMillis(r) <= now) r = r.plusDays(1);
             set(c, 4, ACT_LEMBRETE, toMillis(r));
         }
+    }
+
+    /** A próxima vez que o relógio marca essa hora. */
+    static LocalDateTime proximo(LocalDateTime agora, int hora, int min) {
+        LocalDateTime t = agora.toLocalDate().atTime(hora, min);
+        return t.isAfter(agora) ? t : t.plusDays(1);
     }
 
     static void reminder(Context c) {

@@ -9,6 +9,7 @@ import { trackById, ativas, CONF_DIAS } from "../tracks.js";
 import { principalId, precisaEscolherPrincipal, tornarPrincipal, perdasAcima, rankAoPromover, rotuloRank, nomeTrilha, MINIMO } from "../principal.js";
 import { K, chefeDe, itemClasse, noExercito } from "../classes.js";
 import { mostrarClasseSePreciso } from "./recompensas-ui.js";
+import { mostrarGrandes } from "./grandes.js";
 
 // Janela de sim/não com HTML no corpo
 const escolher = (titulo, html, sim, nao = "Cancelar") => new Promise(res => {
@@ -73,6 +74,7 @@ export async function trocarPrincipal(id, { promocao = false } = {}) {
     ${res.degraus ? `<p class="small">Próximo degrau: Dungeon de Rank de confirmação em ${CONF_DIAS} dias.</p>` : ""}
     ${ativas().length > 1 && min ? `<p class="small muted">Mínimo de ${min} treinos da principal por semana.</p>` : ""}`);
   await mostrarClasseSePreciso();
+  await mostrarGrandes();
   return true;
 }
 // A secundária subiu de rank e alcançou (ou passou) a principal

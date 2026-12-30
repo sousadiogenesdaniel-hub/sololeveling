@@ -69,4 +69,36 @@ public class PercursoTest {
         p.add(LAT + 47 * PASSO, LON, Double.NaN, 5, 604_000, A_PE);
         assertEquals(22.2, p.dist, 0.5);
     }
+
+    /** n passos de ~11,1 m, um a cada ms. Devolve a hora do último ponto. */
+    private static long correr(Percurso p, int[] onde, int n, long t, long ms) {
+        for (int i = 0; i < n; i++) p.add(LAT + ++onde[0] * PASSO, LON, Double.NaN, 5, t += ms, A_PE);
+        return t;
+    }
+
+    @Test public void melhorKm_achaOTrechoMaisRapidoNoMeio() {
+        Percurso p = new Percurso();
+        int[] x = {0};
+        p.add(LAT, LON, Double.NaN, 5, 0, A_PE);
+        long t = correr(p, x, 80, 0, 4000);   // ~890 m devagar (6:00/km)
+        assertEquals(0, p.km1, 0.01);         // ainda não deu 1 km
+        t = correr(p, x, 100, t, 2500);       // ~1.112 m rápidos: 2,5 s a cada 11,1 m = 225 s por km
+        correr(p, x, 80, t, 4000);
+        assertEquals(225, p.km1, 3);
+    }
+
+    @Test public void melhorKm_continuaDepoisDeSalvarENaoAtravessaAPausa() {
+        Percurso p = new Percurso();
+        int[] x = {0};
+        p.add(LAT, LON, Double.NaN, 5, 0, A_PE);
+        long t = correr(p, x, 60, 0, 3000);
+        Percurso q = new Percurso(); // o Android fechou o app e o percurso foi lido de volta
+        q.dist = p.dist; q.lastLat = p.lastLat; q.lastLon = p.lastLon; q.lastT = p.lastT; q.km1 = p.km1; q.lerJanela(p.janelaTexto());
+        t = correr(q, x, 40, t, 3000);
+        assertEquals(270, q.km1, 3); // 3 s a cada 11,1 m
+        q.lastLat = q.lastLon = Double.NaN; // pausa: recomeça de outro ponto, sem emendar os trechos
+        q.add(LAT + x[0] * PASSO, LON, Double.NaN, 5, t + 600_000, A_PE);
+        correr(q, x, 50, t + 600_000, 2000);
+        assertEquals(270, q.km1, 3); // ~555 m rápidos depois da pausa não fecham 1 km
+    }
 }

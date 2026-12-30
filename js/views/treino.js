@@ -17,6 +17,7 @@ import { derrotarChefe, avancarForma } from "../colecao.js";
 import { K, chefeDe, desperto, noExercito, oExercito } from "../classes.js";
 import { arteCol } from "../arte-colecao.js";
 import { telaMissaoConcluida, mostrarRecordes, mostrarClasseSePreciso, mostrarFormaNova } from "./recompensas-ui.js";
+import { mostrarGrandes } from "./grandes.js";
 import { botaoCompartilhar } from "../cartao.js";
 import { trilhaFx, serieFx, RANK_COLORS } from "../fx.js";
 import { botaoDoente } from "./doenca.js";
@@ -262,6 +263,7 @@ actions.submitTest = async data => {
     await showEvents("Degrau confirmado", [ev], textoChefe(ch, ph, trilha) + `<p>Rank <b class="glow">${ph.rank}</b> reconhecido.
       ${ev.falta ? `O próximo degrau abre em ${fmtDate(addDays(today(), CONF_DIAS))}, até o rank medido (${RANK_ORDER[progress().phase]}).` : "Você chegou ao rank que mediu: a trilha está confirmada."}</p>`);
     await mostrarRecordes(); await mostrarClasseSePreciso(); if (await mostrarFormaNova(avancarForma({ venceu: true }))) refresh();
+    await mostrarGrandes(ph.rank); // por último: o prêmio do mundo real daquele rank
     return;
   }
   const ev = passTest(st.early), pri = ev.principal;
@@ -275,6 +277,7 @@ actions.submitTest = async data => {
     : `<p>Rank <b class="glow">${ph.rank}</b>${multi() ? ` na ${trilha}` : ""}${media ? " (pela média das duas entradas)" : ""}. Nova meta revelada: <b class="glow">${prox.nome}</b>, rumo ao rank ${prox.rank}. Os treinos já são os da fase nova.</p>`));
   await mostrarRecordes(); await mostrarClasseSePreciso();
   if (pri && await mostrarFormaNova(avancarForma({ venceu: true }))) refresh();
+  if (pri) await mostrarGrandes(ph.rank); // por último: o prêmio do mundo real daquele rank
   if (!pri && podePromover(id)) await perguntarPromocao(id);
 };
 
@@ -339,7 +342,7 @@ actions.submitMedicao = async data => {
       : res.principal ? `<p>A trilha vai para a fase do rank ${RANK_ORDER[res.r]}. ${res.conf != null ? `O seu rank entra no <b>${RANK_ORDER[res.conf]}</b> e sobe um degrau a cada ${CONF_DIAS} dias até o ${RANK_ORDER[res.r]}, pela Dungeon de Rank de confirmação.` : `O seu rank agora é <b>${RANK_ORDER[res.r]}</b>.`}</p>${textoPremios(res.premios)}`
       : `<p>A ${nomeTrilha(id)} vai direto para a fase do rank ${rm}, com rank provisório: ele se confirma quando ela vencer uma Dungeon de Rank.</p>`}`);
   await mostrarRecordes();
-  if (res.principal) await mostrarClasseSePreciso();
+  if (res.principal) { await mostrarClasseSePreciso(); await mostrarGrandes(); }
   else if (res.subiu && podePromover(id)) await perguntarPromocao(id);
 };
 

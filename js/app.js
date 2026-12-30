@@ -26,6 +26,8 @@ import "./views/porque.js";
 import "./views/dungeons.js";
 import "./views/doenca.js";
 import "./views/diario.js";
+import "./views/grandes.js";
+import { conferirAnki } from "./views/saber.js";
 import { missaoAberturaFx } from "./fx.js";
 import { carregarAbertura, imagemAbertura, centroAbertura } from "./abertura.js";
 import { workoutFor } from "./tracks.js";
@@ -132,6 +134,7 @@ async function aoAbrir(sempre = false, abrindo = false) {
   try {
     if (await ritualDoDia()) render(); // primeira abertura do dia: o ritual vem antes de tudo
     else if (abrindo && aberturaLigada() && !document.querySelector(".overlay, .fx")) { const txt = mensagemAbertura(); if (txt) await porqueFx(txt); }
+    conferirAnki(); // antes de fechar os dias: o Anki que o app Android já viu zerado não vira falta
     const r = closeDays();
     if (r || sempre) render();
     if (r instanceof Promise) await r;

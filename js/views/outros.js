@@ -4,10 +4,13 @@ import { S, day, save, photos } from "../store.js";
 import { today, esc, fmt, num, fmtDate, fmtShort, signed, shrinkImage, uid, daysBetween, $, WEEKDAYS } from "../util.js";
 import { header, panel, modal, closeModal, toast, showEvents, confirmBox, sysMessage } from "../ui.js";
 import { nativo } from "../native.js";
+import { vitrine, fotosDaVitrine } from "./grandes.js";
+import { temSaber, cobrado } from "../saber.js";
 import { K, desperto, rotuloClasse, nomeExercito } from "../classes.js";
 import { weightOn, emViagemDia, diasMedidas, diasMedidasSel, semanalDaXp, MEDICOES } from "../game.js";
 import { grant, R, inPenalty, daysToShop, pendingDebts, monthDebt, BONUS, campoXp, metaCampo, levelInfo, CAMPO, bonusWeek, cleanWeek, dietWeek, weekStart, weekEnd } from "../game.js";
 
+const estudoChip = () => { if (!temSaber()) return ""; const r = S.days[today()]?.saber; return r?.pago ? `<span class="chip ok">Feito</span>` : r && cobrado(today(), r) ? `<span class="chip warn">Hoje</span>` : ""; };
 const maiuscula = s => s[0].toUpperCase() + s.slice(1);
 // ---- Mais -----------------------------------------------------------------------
 views.mais = () => {
@@ -25,12 +28,13 @@ views.mais = () => {
     ${item("impulso", "⚡", "Impulso", "Bateu a vontade? Um desafio na hora")}
     ${item("relatorio", "📊", "Relatório semanal", "A sua semana comparada com a anterior")}
     ${item("extras", "🚶", "Atividades extras", "Caminhada, bike, esporte... somam no gasto do dia", S.tracking ? `<span class="chip warn">Ao vivo</span>` : "")}
+    ${item("saber", "📚", "Salão do Saber", "Livros, cursos, Anki e provas: a INT da Janela de Status", estudoChip())}
     ${item("porque", "🔥", "Meu porquê", "As fotos e as mensagens do ritual do dia")}
     ${item("diario", "📓", "Diário", "Escreva sobre o seu dia; só no celular, com PIN")}
     ${item("condicao", "🌙", "Condição", "Sono, foco, energia e celular na cama")}
     ${item("medidas", "📏", "Medidas", "Peso e abdômen diários, medidas semanais")}
     ${item("fotos", "📸", "Fotos", "Registro semanal e antes × depois")}
-    ${item("loja", "🛒", "Loja", "Sexta a domingo: troque Ouro pelo direito de comer besteira")}
+    ${item("loja", "🛒", "Loja", "Os seus Grandes Prêmios e, de sexta a domingo, a troca de Ouro por besteira")}
     ${item("penalidade", "⚠️", "Penalidades", "Multas por PIX e pessoas do grupo", pend ? `<span class="chip bad">${pend}</span>` : "")}
     ${item("historico", "📜", "Registro do Sistema", "Histórico de XP e Ouro")}
     ${item("bloqueio", "🔒", nativo ? "Bloqueio de apps" : "App Android", nativo ? "Zona de Penalidade e toque de recolher (20h às 8h)" : "Bloqueio de apps na Zona de Penalidade e lembretes")}
@@ -212,7 +216,7 @@ views.fotos = () => `${header()}<div class="stack">
 
 views.fotos.after = async () => {
   urls.forEach(URL.revokeObjectURL); urls = [];
-  photoCache = (await photos.all()).filter(p => p.tipo !== "prova" && p.tipo !== "abertura-missao" && !String(p.tipo || "").startsWith("ritual")).sort((a, b) => b.date.localeCompare(a.date) || a.angulo.localeCompare(b.angulo));
+  photoCache = (await photos.all()).filter(p => p.tipo !== "prova" && p.tipo !== "abertura-missao" && p.tipo !== "grande" && !String(p.tipo || "").startsWith("ritual")).sort((a, b) => b.date.localeCompare(a.date) || a.angulo.localeCompare(b.angulo));
   const area = $("#photo-area"); if (!area) return;
   const dates = [...new Set(photoCache.map(p => p.date))];
   // Antes × depois: escolha qualquer foto de cada lado (sempre visível)
@@ -274,7 +278,7 @@ views.loja = () => {
     : aberta ? `<p class="ok">A Loja está aberta hoje.</p>`
       : `<p class="muted">A Loja abre de sexta a domingo (próxima abertura em ${dias} ${dias === 1 ? "dia" : "dias"}).</p>`;
   const compras = [...S.purchases].reverse().slice(0, 10);
-  return `${header()}<div class="stack">
+  return `${header()}<div class="stack">${vitrine()}
     ${panel("Loja", `${status}<p class="small muted">Cada treino rende ${R.treinoOuro} de Ouro. Uma semana perfeita (6 treinos) paga exatamente uma pizza.
       Cada compra libera uma cota de ${R.cotaPorOuro} kcal por Ouro gasto naquele dia (pizza = ${fmt(600 * R.cotaPorOuro)} kcal), sem penalidade na dieta.</p>
       <ul class="list">${S.shop.map(i => `<li><span style="font-size:1.5rem">${i.icone}</span>
@@ -293,6 +297,8 @@ views.loja = () => {
     ${panel("Compras", compras.length ? `<ul class="list small">${compras.map(c => `<li><span class="muted num">${fmtShort(c.date)}</span>
       <span class="grow">${c.icone} ${esc(c.nome)}</span><span class="gold num">−${fmt(c.custo)} ◆</span></li>`).join("")}</ul>` : `<p class="muted">Nenhuma compra ainda.</p>`)}</div>`;
 };
+
+views.loja.after = () => { fotosDaVitrine(); };
 
 actions.buy = async ({ id }) => {
   const i = S.shop.find(x => x.id === id);

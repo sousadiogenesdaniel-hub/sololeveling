@@ -10,6 +10,7 @@ import { GERAIS, DE_TRILHA } from "./lista-titulos.js";
 import { novoCorpo } from "./feitos.js";
 import { RAR, ORDEM_RAR } from "./premios.js";
 import { CLASSES, RANKS_REG, desperto, formaAtual } from "./classes.js";
+import { inteligencia } from "./saber.js";
 
 // ---- contadores da vida inteira ------------------------------------------------------------
 // Somam tudo o que foi feito (missão, Dungeon de Rank, Avaliação e dungeons; ver feitosExercicios), por família de movimento.
@@ -311,33 +312,58 @@ export function numeroVivo() {
 // ---- atributos da Janela de Status (10 a 100; 100 = nível de Monarca) ----------------------
 const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const escala = f => 10 + Math.round(90 * Math.max(0, Math.min(1, f)));
+// Corridas de verdade rastreadas por GPS, com tempo: [{ km, min, km1 }] (km1 = o 1 km mais rápido, em segundos)
+const corridasGps = () => Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e) && e.dados?.tempo > 0).map(e => ({ km: e.gps.km || 0, min: e.dados.tempo, km1: e.gps.km1 || null })));
+// A corrida do rank S da trilha: a maior distância das trilhas ativas e o tempo de quem chega lá. Trilha com força tem
+// tempos próprios (o corpo carrega as duas coisas). Sem corrida na trilha, a referência são os 10 km.
+const TEMPOS_S = { combinada: { 10: 41, 21: 90, 42: 190 }, corrida: { 10: 38, 21: 82, 42: 170 } };
+const FEM = 1.12; // diferença média entre os tempos de elite de homens e mulheres
+export function corridaS(g = tagsTrilha()) {
+  const d = !g.has("corrida") ? 10 : g.has("maratona") ? 42 : g.has("longa") ? 21 : 10, forca = g.has("calistenia") || g.has("academia");
+  return { km: { 10: 10, 21: 21.1, 42: 42.2 }[d], min: TEMPOS_S[forca || !g.has("corrida") ? "combinada" : "corrida"][d] * (S.profile?.sexo === "feminino" ? FEM : 1),
+    nome: { 10: "10 km", 21: "meia maratona", 42: "maratona" }[d] };
+}
+const ritmo = min => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}/km`; };
+const LENTO = 8;              // min/km: daqui para cima o ritmo vale zero
+const KM1 = { zero: 420, s: 190 }; // melhor 1 km, em segundos: 7:00 vale zero, 3:10 é o rank S
+// O 1 km mais rápido no GPS. Percurso sem essa medida (app antigo): o ritmo médio, que nunca é melhor que o melhor km.
+export function melhorKm() {
+  const l = corridasGps().filter(c => c.km >= 1).map(c => c.km1 || c.min * 60 / c.km); return l.length ? Math.min(...l) : null;
+}
+// Melhor ritmo projetado para a distância do rank S (fórmula de Riegel), só de corridas com pelo menos 1/5 dela (3 km no mínimo)
+function ritmoProjetado(alvo) {
+  const l = corridasGps().filter(c => c.km >= Math.max(3, alvo.km / 5)).map(c => c.km >= alvo.km ? c.min / c.km : c.min * (alvo.km / c.km) ** 1.06 / alvo.km);
+  return l.length ? Math.min(...l) : null;
+}
 export function atributos() {
-  const t = today();
+  const t = today(), g = tagsTrilha(), soCorrida = g.has("corrida") && !g.has("calistenia") && !g.has("academia"), fem = S.profile?.sexo === "feminino" ? FEM : 1;
+  const lim = x => Math.max(0, Math.min(1, x));
   const metasS = { flexoes: 100, mergulhos: 50, barra: 30, agachamentos: 300, abdominais: 300, prancha: 300 };
   const cal = media(Object.entries(metasS).map(([k, m]) => Math.min(1, (pr(k) || 0) / m)));
   // academia (× o peso): de 60% da meta do rank D (quem nunca treinou já levanta isso) até a meta do S
   const fasesG = trackById("academia")?.phases || [], provasS = fasesG.at(-1)?.tests || [];
-  const gym = media(provasS.map(([n, m], i) => { const b = .6 * fasesG[0].tests[i][1]; return Math.max(0, Math.min(1, ((pr(TEST_KEY[n]) || 0) - b) / (m - b))); }));
-  const forca = Math.max(cal, gym);
-  // só corrida pelo GPS (a maratona é corrida): caminhada e trilha não contam, nem uma "corrida" em ritmo de caminhada
-  const kmMax = maiorCorrida();
+  const gym = media(provasS.map(([n, m], i) => { const b = .6 * fasesG[0].tests[i][1]; return lim(((pr(TEST_KEY[n]) || 0) - b) / (m - b)); }));
+  const km1 = soCorrida ? melhorKm() : null, forca = soCorrida ? (km1 ? lim((KM1.zero * fem - km1) / ((KM1.zero - KM1.s) * fem)) : 0) : Math.max(cal, gym);
+  // AGI: até 80 pontos pela maior corrida sem parar (GPS; caminhada não conta) e 20 pelo ritmo, rumo ao rank S da trilha
+  const alvo = corridaS(g), kmMax = maiorCorrida(), rit = ritmoProjetado(alvo), ritS = alvo.min / alvo.km;
+  const agi = .8 * lim(kmMax / (alvo.km - .15)) + .2 * (rit ? lim((LENTO - rit) / (LENTO - ritS)) : 0); // 0,15 km: a folga normal do GPS
   const p0 = S.profile?.pesoInicial, meta = weightGoal()?.alvo, pa = weightOn(t);
   const vit = p0 && meta && p0 !== meta ? (p0 - pa) / (p0 - meta) : 0;
   const ult = n => [...Array(n)].map((_, i) => addDays(t, -i - 1));
-  const per = ult(30).filter(d => S.days[d]?.peso || S.days[d]?.abdomen).length / 30; // na viagem não tem balança: a fita conta
   const metaK = S.profile?.metaKcal;
   // dieta: últimos 60 dias (ou desde o começo do jogo), cada dia com a meta que valia nele
-  const nInt = Math.max(1, Math.min(60, S.profile?.criado ? daysBetween(S.profile.criado, t) : 60));
-  const intel = metaK ? ult(nInt).filter(d => { const k = totalDieta(S.days[d]?.meals || mealsOf(d)).kcal;
-    return k > 0 && k <= (S.days[d]?.dietaMeta ?? metaK) + cotaKcal(d); }).length / nInt : 0;
+  const nPer = Math.max(1, Math.min(60, S.profile?.criado ? daysBetween(S.profile.criado, t) : 60));
+  const per = metaK ? ult(nPer).filter(d => { const k = totalDieta(S.days[d]?.meals || mealsOf(d)).kcal;
+    return k > 0 && k <= (S.days[d]?.dietaMeta ?? metaK) + cotaKcal(d); }).length / nPer : 0;
+  const est = inteligencia(t);
   const obrig = ult(90).filter(d => isObligated(d));
   const dis = obrig.length ? obrig.filter(d => S.days[d]?.workout?.done).length / obrig.length : 0;
   return [
-    { id: "FOR", nome: "Força", v: escala(forca), como: "Seus máximos de calistenia ou de academia (vale o maior) comparados às metas do rank S." },
-    { id: "AGI", nome: "Agilidade", v: escala(kmMax / 42), como: `Maior distância corrida sem parar (${fmt(kmMax, 1)} km) rumo à maratona. Só corrida: caminhada e trilha não contam.` },
-    { id: "INT", nome: "Inteligência", v: escala(intel), como: `Dias dentro da meta de calorias nos últimos ${nInt < 60 ? `${nInt} (desde o começo; a conta vai até 60)` : 60}, cada um com a meta que valia nele.` },
+    { id: "FOR", nome: "Força", v: escala(forca), como: soCorrida ? `Seu 1 km mais rápido no GPS (${km1 ? ritmo(km1 / 60) : "ainda nenhum"}) rumo a ${ritmo(KM1.s * fem / 60)}, o do rank S.` : "Seus máximos de calistenia ou de academia (vale o maior) comparados às metas do rank S." },
+    { id: "AGI", nome: "Agilidade", v: escala(agi), como: `Rumo à corrida do rank S${g.has("corrida") ? " da sua trilha" : ""} (${alvo.nome}${g.has("corrida") ? "" : ", a referência de quem não corre na trilha"}): até 80 pontos pela maior distância sem parar (${fmt(kmMax, 1)} de ${fmt(alvo.km, 1)} km) e o resto pelo ritmo (${rit ? `${ritmo(rit)}, projetado para a distância toda` : "ainda sem corrida longa o bastante no GPS"}; meta ${ritmo(ritS)}). Caminhada e trilha não contam.` },
+    { id: "INT", nome: "Inteligência", v: escala(est.v), como: est.partes.length ? `Salão do Saber: ${est.partes.map(p => `${p.tipo === "anki" ? "Anki" : "leitura"} em ${Math.round(p.reg * 100)}% dos dias de estudo dos últimos 30 (${p.seq} seguidos)`).join(" e ")}. A regularidade vale 80% e a sequência, 20%.` : "A sua regularidade na leitura e no Anki. Comece no Salão do Saber (menu Mais)." },
     { id: "VIT", nome: "Vitalidade", v: escala(vit), como: meta ? "Quanto do caminho até o seu peso-meta você já percorreu." : "Defina um peso-meta no Perfil." },
-    { id: "PER", nome: "Percepção", v: escala(per), como: "Dias com peso registrado nos últimos 30." },
+    { id: "PER", nome: "Percepção", v: escala(per), como: `Dias dentro da meta de calorias nos últimos ${nPer < 60 ? `${nPer} (desde o começo; a conta vai até 60)` : 60}, cada um com a meta que valia nele.` },
     { id: "DIS", nome: "Disciplina", v: escala(dis), como: "Missões cumpridas nos dias cobrados dos últimos 90." },
   ];
 }

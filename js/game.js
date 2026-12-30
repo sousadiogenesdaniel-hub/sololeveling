@@ -4,6 +4,7 @@ import { today, addDays, weekday, daysBetween, fmt, fmtDate, parseDay } from "./
 import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById } from "./tracks.js";
 import { RANK_ORDER, rankJogadorIdx, principalId } from "./rank.js";
 import { K, escudoDaFalta } from "./classes.js";
+import { fecharSaber } from "./saber.js";
 export { RANK_ORDER };
 
 export const R = {
@@ -23,6 +24,8 @@ export const R = {
   dietaTolerancia: 100,                // kcal acima da meta sem punição (erro de registro)
   dietaPor100: 10,                     // −XP e −Ouro a cada 100 kcal acima da meta
   dietaXpMax: 150, dietaOuroMax: 100,  // limite por dia
+  saberXp: 5, saberOuro: 10,           // Salão do Saber: leitura e Anki do dia feitos
+  saberFaltaXp: -10, saberFaltaOuro: -20, // dia de estudo sem os dois
   cotaPorOuro: 2,                      // compra na Loja libera 2 kcal por Ouro gasto naquele dia
 };
 
@@ -553,6 +556,8 @@ export function processDays() {
     if (S.profile?.metaKcal) rec.dietaMeta = S.profile.metaKcal; // a meta daquele dia fica guardada (quadro da dieta)
     const dieta = dietVerdict(d, rec);
     if (dieta) report.push(grant(dieta.xp, dieta.gold, dieta.motivo, d));
+    const estudo = fecharSaber(d); // Salão do Saber: dia de estudo sem a leitura ou o Anki
+    if (estudo) report.push(estudo);
     // fim da semana do jogo: bônus da semana inteira dentro da meta de calorias
     if (d === weekEnd(d) && dietWeek(d, true).every(Boolean) && cleanWeek(d)) {
       const ev = payBonus(d, "dieta", BONUS.dietaOuro, "Bônus da dieta: semana inteira dentro da meta de calorias");

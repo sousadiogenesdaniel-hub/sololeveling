@@ -279,6 +279,29 @@ export function porqueFx(texto) {
     <div class="fx-porque-pular">toque para pular</div></div>`, ms);
 }
 
+// Grande Prêmio liberado (3.0): o cadeado do rank treme, racha e estoura, e o prêmio aparece numa moldura de luz.
+// Sempre a última animação da subida de rank. url = foto do prêmio (sem foto: o losango do rank).
+export function grandePremioFx(rank, nome, url) {
+  const cor = RANK_COLORS[rank];
+  navigator.vibrate?.([40, 460, 60, 380, 90, 300, 260]);
+  const ctx = soundOn() && audio();
+  if (ctx) {
+    [.95, 1.45, 1.9].forEach((t, i) => { noise(ctx, t, .16, .12 + i * .06); tone(ctx, { f: 170 + i * 30, t, d: .16, type: "square", v: .05 }); }); // o cadeado resiste
+    tone(ctx, { f: 160, t: .9, d: 1.5, type: "sawtooth", v: .03, slide: 640 });
+    tone(ctx, { f: 80, t: 2.4, d: 1.3, type: "sine", v: .34, slide: 36 }); noise(ctx, 2.4, .8, .34);
+    [392, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => tone(ctx, { f, t: 2.7 + i * .1, d: 2.6, v: .06 }));
+    [1567.98, 1975.53, 2349.32].forEach((f, i) => tone(ctx, { f, t: 3.3 + i * .14, d: 1, type: "sine", v: .045 }));
+  }
+  const cacos = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 360 + Math.random() * 14; return `<i style="--a:${a}deg;--d:${120 + Math.random() * 130}px;--s:${6 + Math.random() * 12}px"></i>`; }).join("");
+  return overlay("fx-grande", `<div style="display:contents;--c:${cor}"><div class="fx-dark"></div><div class="gpx-raios"></div>
+    <div class="fx-type">${typing("[ O SISTEMA ] Um Grande Prêmio foi liberado.")}</div>
+    <div class="gpx-cad"><svg viewBox="0 0 120 150" aria-hidden="true"><path class="arco" d="M32 68V44a28 28 0 0 1 56 0v24" fill="none" stroke="currentColor" stroke-width="11"/><path d="M14 66h92v74H14z" fill="#0a0e18" stroke="currentColor" stroke-width="5"/>
+      <path class="racha" d="M60 66l-8 20 14 12-12 16 9 26M14 92l20 8 8-8M106 110l-18-6-10 9" fill="none" stroke="#fff" stroke-width="2.5"/><text x="60" y="118" text-anchor="middle" font-size="42" font-weight="800" fill="currentColor">${rank}</text></svg></div>
+    <div class="gpx-cacos">${cacos}</div><div class="gpx-clarao"></div>
+    <div class="gpx-moldura">${url ? `<img src="${url}" alt="">` : `<span class="gpx-los"><b>${rank}</b></span>`}</div>
+    <div class="gpx-nome">${esc(nome)}</div><div class="gpx-sub">Grande Prêmio do rank ${rank} · é seu, vá buscar</div></div>`, 9000);
+}
+
 // Dungeon que se fechou pelo prazo (ou foi perdida): o portal gira, encolhe até um ponto e some num clarão
 export function dungeonFechouFx(nome, cor, linha) {
   navigator.vibrate?.([300, 80, 120]);

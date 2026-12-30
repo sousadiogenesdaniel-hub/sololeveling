@@ -17,6 +17,7 @@ import { checarConquistas, relatorioPendente } from "../conquistas.js";
 import { recordesNaoVistos } from "../feitos.js";
 import { bauPendente, marcarBauAberto, iniciarRecompensas, escolhasAbertas } from "../recompensas.js";
 import { atualizarPortoes, TIPOS, atualizarNomeados, NOMEADOS, NOM, migrarRegistroDungeons } from "../portoes.js";
+import { mostrarGrandes, convidarGrandes } from "./grandes.js";
 import { dungeonRankAberta, trackById } from "../tracks.js";
 import { migrarPrincipal, principalId } from "../principal.js";
 import { avisoPrincipal } from "./principal-ui.js";
@@ -274,8 +275,9 @@ export async function avisosDoSistema() {
   const dr = await anunciarDungeonRank();
   await mostrarClasseSePreciso();
   const forma = await mostrarFormaNova(avancarForma()); // quem entrou num rank alto avança uma forma por semana
+  const gp = await mostrarGrandes() || await convidarGrandes(); // Grandes Prêmios: o que abriu, ou o convite para escolher
   const med = await avisoMedidas();
-  return mostrou || pri || dr || forma || med;
+  return mostrou || pri || dr || forma || gp || med;
 }
 
 // Dias fixos das medidas semanais (dois por semana): um aviso na primeira abertura do dia (o Início também lembra até medir)

@@ -15,8 +15,11 @@ import { recadoDoDia, nomeSombra, catBase, sombras } from "../colecao.js";
 import { arteCol } from "../arte-colecao.js";
 import { ATIV } from "./extras.js";
 import { bauPendente } from "../recompensas.js";
+import { faltaEscolher, quantos } from "../grandes.js";
+import { ontemPendente } from "../saber.js";
 import { abrirBauAnimado } from "./recompensas-ui.js";
 import { janelaStatus } from "./titulos.js";
+import { lembreteSaber, premioSaber } from "./saber.js";
 
 // Portão aberto (ou em andamento) e baú da missão ainda fechado
 function portaoCard() {
@@ -182,6 +185,9 @@ function reminders() {
   if (emViagemDia(t) ? !d.abdomen : !d.peso || !d.abdomen) items.push([emViagemDia(t) ? "Registrar o abdômen de hoje" : "Registrar peso e abdômen de hoje", `+${R.medidasXp} XP`, "medidas", "Registrar", emViagemDia(t) ? "modo viagem: só a fita, sem balança" : ""]);
   if (condicaoPendente(addDays(t, -1))) items.push(["Registrar a Condição de ontem", `+${R.condicaoXp} XP`, "condicao/ontem", "Registrar", "vale só até hoje"]);
   if (condicaoPendente(t)) items.push(["Registrar a Condição de hoje", `+${R.condicaoXp} XP`, "condicao/hoje", "Registrar", "sono, celular na cama, energia e foco; vale até amanhã"]);
+  if (faltaEscolher() && S.grandes?.avisado) items.push([quantos() ? `Grandes Prêmios: faltam ${5 - quantos()}` : "Escolher os seus Grandes Prêmios", "", "grandes", "Escolher", "cinco na vida inteira, um por rank"]);
+  const est = lembreteSaber(); if (est) items.push([est.txt, premioSaber(), "saber", "Estudar", est.det]);
+  if (ontemPendente(t)) items.push(["Estudo de ontem sem registro", "", "saber", "Corrigir", "se você fez, ainda dá para registrar hoje"]);
   // medidas semanais: nos dois dias fixos (escolhidos em Medidas → Semanais) e, se um passou em branco, até medir
   const xpW = semanalDaXp(t) ? `+${R.semanalXp} XP` : "", atraso = medicaoAtrasada(t);
   if (diaDeMedirHoje(t)) items.push(["Hoje é dia de medir", xpW, "medidas/semanal", "Medir", "medição da semana: 2 leituras de cada; de manhã, antes de treinar, junto com o abdômen"]);

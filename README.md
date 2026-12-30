@@ -13,11 +13,11 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 
 | Tela | Conteúdo |
 |---|---|
-| **Início** | Topo maior, com o título em destaque, Ouro e a energia da classe (rank D em diante); tocar no losango do rank abre o resumo do jogador (foto meta, rank, nível, artefatos, coleção e Janela de Status). Resumo do dia: missão diária (com a barra do caminho até a Dungeon de Rank: o que já foi, o que hoje soma e o que falta), impulso, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
+| **Início** | Topo maior, com o título em destaque, Ouro e a energia da classe (rank D em diante); tocar no losango do rank abre o resumo do jogador (foto meta, rank, nível, artefatos, coleção e Janela de Status). Resumo do dia: missão diária (com a barra do caminho até a Dungeon de Rank: o que já foi, o que hoje soma e o que falta), impulso, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas, o estudo do dia), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
 | **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Dungeon de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
 | **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas (com as médias do período: consumo, gasto estimado, déficit e quanto ele dá em kg de gordura por semana, ao lado do ritmo real da balança e da fita), medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou até 100 kcal acima, a margem de erro; amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima; cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
-| **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais, com duas leituras e dois dias fixos), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
+| **Mais** | Salão do Saber (estudos), Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais, com duas leituras e dois dias fixos), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
 
 ## Regras do jogo
 
@@ -72,6 +72,17 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Sair da Zona de Penalidade:** pagar a multa por PIX a cada Auditor do Sistema (cadastrados em Penalidades),
   enviar o print de cada comprovante para o app ler (valor, data, hora e recebedor; o mesmo comprovante não vale
   duas vezes) e concluir um treino. Cada dia com multa pendente custa 30 XP. As imagens não são guardadas.
+- **Grandes Prêmios** (topo da Loja): cinco na vida inteira, um por rank, do D ao S. São coisas do mundo real que o próprio
+  jogador escolhe, da menos à mais valiosa, com foto e preço opcionais (com o preço, o app diz quanto guardar por mês).
+  Ficam com cadeado até vencer a Dungeon de Rank daquele rank; aí abrem com animação própria, a última da subida. Não custam
+  Ouro. Dá para trocar um prêmio até a Dungeon de Rank dele abrir; depois, trava. Liberado, fica liberado para sempre.
+  Ao buscar o prêmio, registra-se a data e uma foto.
+- **Salão do Saber** (Mais): livro, curso ou material de estudo, com páginas, exercícios e meta por dia, por semana ou prazo, e
+  o Anki do dia. Um resultado por dia de estudo: tudo feito dá +5 XP e +10 Ouro; faltou, −10 XP e −20 Ouro. O jogador
+  escolhe os dias de estudo; descanso e viagem não cobram, o primeiro dia não cobra e o estudo de ontem pode ser
+  corrigido hoje. **Prova final** opcional: o app monta o pedido para levar ao Claude e importa a prova; as fechadas se
+  corrigem sozinhas, as abertas pelo gabarito, e o material só conclui com a nota mínima. No app Android 3.0, o Anki é
+  conferido no AnkiDroid do mesmo celular (zerou o baralho escolhido, o dia é marcado sozinho).
 - **Loja:** só abre de sexta a domingo. Uma semana perfeita (6 treinos = 600 de Ouro) paga exatamente uma pizza.
 - **Dungeon de Campo (no lugar da antiga missão bônus de GPS):** opcional: o jogador escolhe entrar (animação com som)
   e escolhe o percurso. Lá dentro é **um percurso só**, rastreado pelo GPS do começo ao fim (pode pausar; não dá para
@@ -204,11 +215,13 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Recordes e marcos:** superar o melhor histórico numa prova (Avaliação ou Dungeon de Rank) mostra "Novo recorde!".
   Contadores da vida inteira (flexões, agachamentos, abdominais, barras, mergulhos, remadas, prancha, km) têm marcos
   (100, 500, 1.000…). **Relatório semanal** ao abrir o app no começo da semana do jogo, comparando com a anterior.
-- **Janela de Status:** atributos de 10 a 100 tirados dos dados reais, nesta ordem: Força (máximos × metas do rank S),
-  Agilidade (maior distância corrida sem parar × maratona; só corrida pelo GPS ou a prova de corrida: caminhada,
-  trilha e "corrida" em ritmo de caminhada, até 5 km/h, não contam), Inteligência (dias na meta de calorias nos últimos
-  60, ou desde o começo, cada dia com a meta que valia nele), Vitalidade (caminho até o peso-meta), Percepção (dias com
-  peso registrado nos últimos 30) e Disciplina (missões nos dias cobrados dos últimos 90).
+- **Janela de Status:** atributos de 10 a 100 tirados dos dados reais, nesta ordem: Força (máximos × metas do rank S; em
+  trilha só de corrida, o 1 km mais rápido no GPS, de 7:00 a 3:10), Agilidade (rumo à corrida do rank S da trilha, 10 km,
+  meia ou maratona: até 80 pontos pela maior distância sem parar e o resto pelo ritmo; quem não corre na trilha usa os
+  10 km; caminhada, trilha e "corrida" em ritmo de caminhada, até 5 km/h, não contam), Inteligência (Salão do Saber: 80%
+  a regularidade nos últimos 30 dias e 20% a sequência, na leitura e no Anki), Vitalidade (caminho até o peso-meta),
+  Percepção (dias na meta de calorias nos últimos 60, ou desde o começo, cada dia com a meta que valia nele) e
+  Disciplina (missões nos dias cobrados dos últimos 90).
 - **Títulos** com raridade (Comum, Raro, Épico, Lendário, Mítico), alguns secretos, na Sala dos Títulos: 24 para todos, 24
   de trilha (cada personagem vê os das modalidades da trilha dele) e 9 por classe. A raridade segue o ponto da jornada em
   que o título cai no melhor ritmo (`js/lista-titulos.js`). Ex.: **O Incansável** = 295 km correndo (7 maratonas). O título
@@ -363,7 +376,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   Noite e da Zona de Penalidade com até 90 caracteres também aparecem numa linha nas telas de bloqueio (app Android 2.0).
   **Mensagem ao abrir:** toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma das suas mensagens aparece
   por uns 2 segundos, sem foto ("[ O SISTEMA ]"), pela mesma escolha do ritual; um toque pula. No dia em que o ritual
-  aparece, ele já traz a mensagem. Liga e desliga em Mais → Meu porquê. Tudo fica só no aparelho.
+  aparece, ele já traz a mensagem. Da segunda abertura do dia em diante, as suas mensagens se alternam com frases da
+  classe (8 por classe, em rodízio). Liga e desliga em Mais → Meu porquê. Tudo fica só no aparelho.
 - **Diário** (Mais → Diário): escrita livre, por data, com o dia em volta (missão, impulsos vencidos, sono). Não dá XP:
   é um lugar fora do jogo. Protegido por um PIN de 4 a 8 números e guardado criptografado (AES-GCM, chave tirada do PIN
   por PBKDF2): o backup leva o diário embaralhado. Sem o PIN não há como recuperar; dá só para apagar e começar de
@@ -451,6 +465,7 @@ js/app.js, core.js                        inicialização, rotas e eventos
 js/store.js                               estado e fotos no IndexedDB
 js/game.js                                XP, nível, rank, Ouro, fechamento dos dias, penalidades
 js/tracks.js                              trilhas, fases, exercícios e progressão de carga
+js/saber.js, grandes.js                   Salão do Saber (estudos, Anki, prova final) e Grandes Prêmios
 js/carga.js                               academia: máximo estimado, provas × o peso e carga de cada exercício
 js/rank.js, principal.js                  trilha principal, rank do jogador, promoção, Medição e mínimo semanal
 js/ocr.js                                 leitura dos comprovantes de PIX (Tesseract.js, no aparelho)

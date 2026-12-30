@@ -23,6 +23,10 @@ num WebView preso a esse endereço e adiciona o que o navegador não faz:
   (`TYPE_STEP_COUNTER`, o mesmo que o app de saúde usa) e soma só a diferença entre as leituras, fora da pausa
   (`Rastreio.somaPassos`, testada em `PassosTest`). Pede a permissão "Atividade física" ao começar; sem ela, rastreia
   do mesmo jeito, só sem passos. Os passos aparecem na notificação, na tela do rastreamento e ficam na atividade salva.
+- **O 1 km mais rápido** (3.0): na corrida rastreada, uma janela de 1 km anda junto com o percurso (`Percurso.km1`, coberto por
+  testes). Alimenta a Força de quem está numa trilha só de corrida. A pausa começa uma janela nova.
+- **Anki** (3.0): com a permissão do jogador, lê pela API oficial do AnkiDroid quantos cards faltam no baralho escolhido. Confere
+  ao abrir o app, nos alarmes do vigia, às 23h50 e às 3h50 (o dia do Anki vira às 4h; `Anki`, coberto por `AnkiTest`).
 - **Lembrete** à noite se a missão do dia não foi feita. Backup salvo em Downloads.
 - **Toque de recolher** (1.8): 20h às 8h, o vigia cobre os apps de vício (lista da penalidade + Chrome) com a opção de
   pagar Ouro e XP (15 min, preço dobrando por noite; mesma lista da penalidade; regras em `Toque`, cobertas por `ToqueTest`), vencer o impulso
@@ -53,6 +57,7 @@ Sem bibliotecas de terceiros: só o SDK do Android.
 | Sobrepor a outros apps | Desenhar a tela da Zona de Penalidade por cima dos apps bloqueados | Ler a tela ou tocar por você |
 | Localização (durante o uso) | Ponto e rastreamento de atividade, com a tela bloqueada só enquanto a notificação "Rastreando" estiver aberta | Localização em segundo plano: o app não pede "permitir o tempo todo" |
 | Notificações | Lembrete e aviso da penalidade | Ler notificações de outros apps |
+| AnkiDroid: ler os baralhos (3.0, opcional) | Conferir se o baralho escolhido no Salão do Saber foi zerado no dia (`Anki`, só leitura) | O app não lê o conteúdo dos cards nem muda nada no AnkiDroid |
 
 O app **não pede** Acessibilidade, acesso a notificações, SMS, contatos, microfone nem câmera própria.
 A página fala com o Android só pelos comandos de `NativeBridge.java`; ela não recebe a lista de apps usados.

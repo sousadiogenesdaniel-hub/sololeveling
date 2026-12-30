@@ -216,7 +216,7 @@ async function salvarCampo(tr) {
   const est = estimate(tr.tipo, dados, "moderada", tr.date), venceu = km >= meta;
   day(tr.date).extras ||= [];
   S.days[tr.date].extras.push({ id: uid(), tipo: tr.tipo, dados, intensidade: "moderada", ...est,
-    gps: { km, tipo: tr.tipo, ...(tr.passos > 0 ? { passos: tr.passos } : {}) }, campo: { venceu, meta }, salvo: Date.now() });
+    gps: { km, tipo: tr.tipo, ...(tr.passos > 0 ? { passos: tr.passos } : {}), ...(tr.km1 ? { km1: tr.km1 } : {}) }, campo: { venceu, meta }, salvo: Date.now() });
   const ev = [];
   const bonus = checkGpsBonus(tr.date); if (bonus) ev.push(bonus);
   const campo = bonus ? finalizarCampo(tr.date) : null; if (campo) ev.push(...campo.eventos);
@@ -410,15 +410,24 @@ actions.stopTrack = async () => {
   const tr = S.tracking; if (!tr) return;
   if (tr.campo && tr.dist / 1000 < metaTr(tr) && !await confirmBox("Finalizar a Dungeon de Campo",
     `Você tem ${fmt(tr.dist / 1000, 2)} de ${metaTr(tr)} km. Finalizar agora encerra a tentativa ${CAMPO[tr.tipo].nome} de hoje.`, "Finalizar")) return;
-  if (tr.nativo) { const st = nativeTrack("trackStop"); if (st) { tr.dist = st.dist || 0; tr.elev = st.elev || 0; tr.passos = st.passos; copiaPausa(tr, st); } }
+  if (tr.nativo) { const st = nativeTrack("trackStop"); if (st) { tr.dist = st.dist || 0; tr.elev = st.elev || 0; tr.passos = st.passos; if (st.km1 > 0) tr.km1 = st.km1; copiaPausa(tr, st); } }
   stopWatch(); keepScreenOn(false);
   delete S.tracking; save(); refresh();
   if (tr.campo) return salvarCampo(tr);
   const tempo = Math.max(1, Math.round(ativoMs(tr) / 60000));
-  form({ date: tr.date, tipo: tr.tipo, gps: { km: Math.round(tr.dist / 10) / 100, tipo: tr.tipo, ...(tr.passos > 0 ? { passos: tr.passos } : {}) },
+  form({ date: tr.date, tipo: tr.tipo, gps: { km: Math.round(tr.dist / 10) / 100, tipo: tr.tipo, ...(tr.passos > 0 ? { passos: tr.passos } : {}), ...(tr.km1 ? { km1: tr.km1 } : {}) },
     dados: { dist: tr.dist >= 50 ? Math.round(tr.dist / 10) / 100 : "", tempo, elev: tr.elev >= 5 ? Math.round(tr.elev) : "" } });
 };
 
+// O 1 km mais rápido do percurso: uma janela que anda junto com os pontos (a mesma conta do Percurso.java no Android).
+// A pausa começa uma janela nova. tr.km1 em segundos.
+export function melhor1km(tr, t) {
+  const j = tr.jan ||= []; j.push([Math.round(tr.dist * 10) / 10, t]);
+  while (j.length > 2 && tr.dist - j[1][0] >= 1000) j.shift();
+  const m = tr.dist - j[0][0]; if (m < 1000) return;
+  const s = (t - j[0][1]) / m; // ms por metro = segundos por km
+  if (!tr.km1 || s < tr.km1) tr.km1 = Math.round(s * 10) / 10;
+}
 export function startWatch() {
   if (watch !== null || !S.tracking || S.tracking.nativo || !navigator.geolocation) return;
   navigator.wakeLock?.request("screen").then(w => { wake = w; }).catch(() => {});
@@ -435,9 +444,11 @@ export function startWatch() {
       if (d < Math.max(8, c.accuracy * 0.6)) return; // parado / ruído do GPS
       if (d / Math.max(1, (pt.t - tr.last.t) / 1000) * 3.6 <= maxKmh(tr.tipo)) {
         tr.dist += d;
+        if (tr.tipo === "corrida") melhor1km(tr, pt.t);
         if (pt.alt != null && tr.last.alt != null && pt.alt - tr.last.alt > 2) tr.elev = (tr.elev || 0) + pt.alt - tr.last.alt;
       }
     }
+    else if (tr.tipo === "corrida") tr.jan = [[tr.dist, pt.t]]; // primeiro ponto, ou o primeiro depois da pausa
     tr.last = pt;
     const el = $("#tr-dist"); if (el) el.textContent = `${fmt(tr.dist / 1000, 2)} km`;
     const m = $("#tr-meta"); if (m && tr.campo) m.style.width = `${Math.min(100, tr.dist / 10 / metaTr(tr))}%`;
