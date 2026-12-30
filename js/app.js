@@ -39,7 +39,7 @@ import { syncNative, keepScreenOn } from "./native.js";
 import { startWatch } from "./views/extras.js";
 import { onboarding } from "./views/perfil.js";
 
-const TAB_OF = { inicio: "inicio", treino: "treino", comida: "comida", evolucao: "evolucao" }; // o resto fica em "Mais"
+const TAB_OF = { inicio: "inicio", treino: "treino", comida: "comida", evolucao: "evolucao", relatorio: "evolucao" }; // o resto fica em "Mais"
 
 function render() {
   const app = $("#app"), nav = $("#nav");
@@ -65,7 +65,7 @@ function render() {
     a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  view.after?.();
+  view.after?.(same); // same: redesenho da mesma tela (não rolar de novo)
   syncNative(); // app Android: informa o estado da Zona de Penalidade
   if (entrouNaMissao) abrirMissao();
 }

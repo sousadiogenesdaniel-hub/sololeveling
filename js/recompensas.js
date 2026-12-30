@@ -29,7 +29,7 @@ export function somarEfeitos(poderes, sorteio = Math.random) {
   return e;
 }
 
-// Depois de completeWorkout: bênçãos, o poder chamado, Ouro da coleção, bônus do Arsenal (arma e anel), a energia da
+// Depois de completeWorkout: bênçãos, o poder chamado, Ouro da coleção, bônus do Salão dos Artefatos (arma e anel), a energia da
 // classe, crescimento da coleção, marcos, títulos e o Baú do Sistema (sorteado agora; a animação só revela).
 export function posMissao(w, date = today()) {
   const ev = [], linhas = [], t = K().t;

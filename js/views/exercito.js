@@ -1,5 +1,5 @@
 // Tela do Exército: a coleção da classe (sombras, feras, Fedayeen, irmãos de armas ou golens), o poder da semana e os
-// chefes. Os nomes e os textos vêm de js/classes/. O equipamento fica no Arsenal.
+// chefes. Os nomes e os textos vêm de js/classes/. O equipamento fica no Salão dos Artefatos.
 import { views, actions, refresh } from "../core.js";
 import { S, save } from "../store.js";
 import { esc, fmt, fmtDate, addDays, today, $ } from "../util.js";
@@ -32,7 +32,7 @@ function aprendizPanel() {
   if (!c) return `${panel("Exército", `<p style="margin-top:0">Escolha a sua classe para começar. Você entra como <b>Aprendiz</b>; ao vencer o chefe do rank <b>D</b>, ela abre de verdade.</p>
     <button class="btn primary block" data-act="abrirClasse">Escolher a classe</button>`)}${panel("As classes", listaClasses())}`;
   return `${panel(maiuscula(c.exercito), `<div class="row" style="align-items:flex-start">${arteCol({ cmd: "D" }, { tam: 96, bloqueado: true })}
-    <div class="grow"><p style="margin-top:0">Você é <b>Aprendiz de ${c.nome}</b>. Vença a Dungeon de Rank D, <b>${esc(chefeDe("D").dungeon)}</b>, e a classe abre de verdade: ${c.exercitoArt === "os" ? "os" : c.exercitoArt} <b>${c.exercito}</b>, o Arsenal e o poder da semana.</p>
+    <div class="grow"><p style="margin-top:0">Você é <b>Aprendiz de ${c.nome}</b>. Vença a Dungeon de Rank D, <b>${esc(chefeDe("D").dungeon)}</b>, e a classe abre de verdade: ${c.exercitoArt === "os" ? "os" : c.exercitoArt} <b>${c.exercito}</b>, o Salão dos Artefatos e o poder da semana.</p>
     <p class="small">Os seus feitos já valem: <b class="glow">${c.t.guardado(n)}</b> esperando por você.</p></div></div>
     ${precisaDespertar() ? `<button class="btn primary block" data-act="abrirDespertar">Fazer a mudança de classe</button>` : `<button class="btn block" data-act="abrirClasse">Trocar de classe (só até o rank D)</button>`}
     <p class="small muted" style="margin-bottom:0">${c.t.linhaCombustivel}</p>`)}`;
@@ -147,7 +147,7 @@ function retidosPanel() {
 
 views.exercito = () => `${header()}<div class="stack">${desperto()
   ? `${topoClasse()}${recadoPanel()}${exercitoPanel()}${corposPanel()}${retidosPanel()}${esmeraldaPanel()}${poderPanel()}${chefesPanel()}${registroPanel()}
-    ${panel("Arsenal", `<p class="small" style="margin-top:0">${maiuscula(K().slotsPl.livro)}: <b>${arsenalFinal().livros}/6</b>. ${K().t.final} exige ${K().t.finalExige}.</p><a class="btn block" href="#/arsenal">Abrir o Arsenal</a>`)}`
+    ${panel("Salão dos Artefatos", `<p class="small" style="margin-top:0">${maiuscula(K().slotsPl.livro)}: <b>${arsenalFinal().livros}/6</b>. ${K().t.final} exige ${K().t.finalExige}.</p><a class="btn block" href="#/arsenal">Abrir o Salão dos Artefatos</a>`)}`
   : aprendizPanel() + retidosPanel()}</div>`;
 
 // Ao entrar na tela (não a cada redesenho): Ezer chega, o Manto abre, os escudos batem no chão

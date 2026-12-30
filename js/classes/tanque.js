@@ -132,7 +132,7 @@ export default {
     passivos: "Escudeiro +1, Templário +3, até +40", sorte: "Sargento +1%, até +10%",
     recado: null,
     cartaoTopo: "NOVO IRMÃO DE ARMAS", cartaoTxt: n => `Fique atrás de mim. ${n} agora segura a Linha comigo.`,
-    final: "Primeiro Templário", finalExige: "os 6 símbolos no Arsenal e o escudo na forma Beauséant", finalNega: "O portão ainda aguenta",
+    final: "Primeiro Templário", finalExige: "os 6 símbolos no Salão dos Artefatos e o escudo na forma Beauséant", finalNega: "O portão ainda aguenta",
     finalFalha: ["“AINDA NÃO.”", "ele não larga a porta"], finalNunca: "ele nunca sai do portão",
     linhaCombustivel: "Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank atende um chamado.",
   },

@@ -38,7 +38,7 @@ function conteudo(tipo, d) {
     case "sombra": return { cor: d.cor || "#b58cff", topo: K().t.cartaoTopo, titulo: d.nome, linhas: [d.grau], arte: d.arte,
       texto: K().t.cartaoTxt(d.nome) };
     case "item": return { cor: RAR[d.rar].cor, topo: "ITEM DO ARSENAL", titulo: d.nome, linhas: [`${d.tipo} · ${RAR[d.rar].nome}`.toUpperCase()], arte: d.arte, quadrada: true,
-      texto: `${d.nome} (${RAR[d.rar].nome}) agora está no meu Arsenal.` };
+      texto: `${d.nome} (${RAR[d.rar].nome}) agora está no meu Salão dos Artefatos.` };
     case "portao": return { cor: d.cor, topo: "DUNGEON VENCIDA", titulo: d.nome, linhas: [`Rank ${d.rank}`, d.tempo ? `${d.tempo} min` : ""],
       texto: `Venci a ${d.nome} (rank ${d.rank}) no O Sistema.` };
     default: return { cor: "#3fb8ff", topo: "RELATÓRIO SEMANAL", titulo: `${d.missoes}/${d.cobradas} missões`, linhas: [`+${d.xp} XP`, `Nível ${d.nivelIni} → ${d.nivelFim}`],

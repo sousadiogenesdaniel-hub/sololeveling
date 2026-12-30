@@ -134,7 +134,7 @@ export default {
     passivos: "Batedor +1, Guardião +3, até +40", sorte: "Caçador +1%, até +10%",
     recado: null,
     cartaoTopo: "FERA LEAL", cartaoTxt: n => `Corra comigo. ${n} agora corre ao meu lado.`,
-    final: "Ancestral", finalExige: "os 6 chamados no Arsenal e Ezer na forma lendária", finalNega: "Ninguém aparece na trilha",
+    final: "Ancestral", finalExige: "os 6 chamados no Salão dos Artefatos e Ezer na forma lendária", finalNega: "Ninguém aparece na trilha",
     finalFalha: ["ELE SEGUIU ADIANTE", "seguiu adiante"], finalNunca: "nunca esfria",
     linhaCombustivel: "Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank deixa um rastro.",
   },

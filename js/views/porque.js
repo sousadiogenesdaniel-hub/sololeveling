@@ -3,17 +3,15 @@ import { views, actions, refresh } from "../core.js";
 import { S, save, photos } from "../store.js";
 import { today, esc, fmt, num, fmtDate, shrinkImage, uid, $ } from "../util.js";
 import { header, panel, toast, confirmBox, modal, closeModal } from "../ui.js";
-import { ritual, CONTEXTOS, CURTA, fotosRitual, mostrarRitual } from "../ritual.js";
+import { ritual, CONTEXTOS, CURTA, PORQUE_MAX, fotosRitual, mostrarRitual } from "../ritual.js";
 import { syncNative } from "../native.js";
 
 let urls = [];
-const contar = ctx => ritual().msgs.filter(m => m.ctx === ctx).length;
-const vaiParaBloqueio = m => (m.ctx === "noite" || m.ctx === "penalidade") && m.txt.length <= CURTA;
+const vaiParaBloqueio = m => m.ctx === "noite" && m.txt.length <= CURTA;
 
 function mensagensPanel() {
   const r = ritual();
-  return panel("Mensagens", `<p class="small muted" style="margin-top:0">O ritual usa uma mensagem do contexto do dia; sem nenhuma, sorteia uma Geral. Não repete as últimas 3.
-      As de <b>Noite</b> e da <b>Zona de Penalidade</b> com até ${CURTA} caracteres também aparecem nas telas de bloqueio do Android (app 2.0).</p>
+  return panel("Mensagens ao abrir o jogo", `<p class="small muted" style="margin-top:0">Uma delas aparece quando o jogo abre, sem repetir as últimas 3.</p>
     ${Object.entries(CONTEXTOS).map(([k, c]) => {
       const lista = r.msgs.filter(m => m.ctx === k);
       return `<h3 style="margin:14px 0 2px">${c.nome} <span class="small muted">(${lista.length})</span></h3><p class="small muted" style="margin:0 0 6px">${c.desc}</p>
@@ -22,6 +20,14 @@ function mensagensPanel() {
           <button class="btn sm ghost" data-act="editarMsg" data-id="${m.id}" aria-label="Editar">✎</button>
           <button class="btn sm danger" data-act="apagarMsg" data-id="${m.id}" aria-label="Apagar">✕</button></li>`).join("")}</ul>` : `<p class="small muted" style="margin:0">Nenhuma ainda.</p>`}`;
     }).join("")}`);
+}
+
+function frasePanel() {
+  const r = ritual();
+  return panel("A frase do ritual", `<form data-act="salvarPorque"><div class="field"><label for="pq-frase">Por que você começou?</label>
+      <textarea id="pq-frase" name="txt" rows="3" maxlength="${PORQUE_MAX}" placeholder="Uma frase sua. É a única que o ritual mostra.">${esc(r.porque)}</textarea></div>
+      <button class="btn primary block">Salvar</button></form>
+    <p class="small muted" style="margin-bottom:0">Ela também aparece na tela de bloqueio da Zona de Penalidade, no app Android.</p>`);
 }
 
 function novaPanel() {
@@ -45,12 +51,13 @@ function fotosPanel() {
 }
 
 views.porque = () => `${header()}<div class="stack">
-  ${panel("Meu porquê", `<p style="margin-top:0">Na primeira abertura de cada dia, antes de qualquer aviso, o Sistema mostra as suas fotos e uma das suas mensagens. O botão <b>Eu lembro</b> só ativa depois de 5 segundos, e você precisa segurá-lo.</p>
+  ${panel("Meu porquê", `<p style="margin-top:0">Na primeira abertura de cada dia, antes de qualquer aviso, o Sistema mostra o seu rank, as suas fotos e a sua frase. O botão <b>Eu lembro</b> só ativa depois de 5 segundos, e você precisa segurá-lo.</p>
     <p class="small muted">Tudo aqui fica só neste aparelho. As fotos não entram no backup: para guardá-las, Perfil → <b>Baixar fotos</b>.</p>
     <button class="btn primary block" data-act="previaRitual">Ver o ritual agora</button>
-    <label class="row" style="gap:10px;margin-top:14px;align-items:flex-start"><input type="checkbox" data-chg="porqueAbertura" ${S.porqueAbertura !== false ? "checked" : ""} style="width:auto;margin-top:4px">
+    <label class="row" style="gap:10px;margin:14px 0 0;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--text)"><input type="checkbox" data-chg="porqueAbertura" ${S.porqueAbertura !== false ? "checked" : ""} style="width:auto;margin-top:4px">
       <span><b>Mensagem ao abrir o jogo</b><br><span class="small muted">Toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma frase aparece por uns 2 segundos, sem foto: uma vez a sua, na outra a da sua classe. A da classe não aparece na primeira abertura do dia. Um toque pula.</span></span></label>`)}
-  ${fotosPanel()}${novaPanel()}${mensagensPanel()}</div>`;
+  ${frasePanel()}${fotosPanel()}${novaPanel()}${mensagensPanel()}
+  <a class="btn ghost block" href="#/perfil">Voltar ao Perfil</a></div>`;
 
 views.porque.after = async () => {
   urls.forEach(URL.revokeObjectURL); urls = [];
@@ -68,6 +75,10 @@ views.porque.after = async () => {
 actions.porqueAbertura = (_, el) => { S.porqueAbertura = el.checked; save(); toast(el.checked ? "Mensagem ao abrir o jogo ligada." : "Mensagem ao abrir o jogo desligada."); };
 actions.previaRitual = () => mostrarRitual({ previa: true });
 
+actions.salvarPorque = d => {
+  ritual().porque = String(d.txt || "").trim().slice(0, PORQUE_MAX); save(); syncNative(); refresh();
+  toast(ritual().porque ? "Frase do ritual salva." : "O ritual ficou sem frase.");
+};
 actions.addMsgs = (d, form) => {
   const linhas = String(d.txt || "").split("\n").map(l => l.replace(/^\s*(\d+[.)]|[-•])\s*/, "").trim()).filter(Boolean);
   if (!linhas.length) return toast("Escreva pelo menos uma mensagem.");
@@ -77,7 +88,7 @@ actions.addMsgs = (d, form) => {
   toast(`${linhas.length} mensage${linhas.length > 1 ? "ns adicionadas" : "m adicionada"}.`);
 };
 actions.apagarMsg = async ({ id }) => {
-  if (!await confirmBox("Apagar mensagem", "Ela sai do ritual e das telas de bloqueio.", "Apagar")) return;
+  if (!await confirmBox("Apagar mensagem", "Ela não aparece mais ao abrir o jogo nem na tela do toque de recolher.", "Apagar")) return;
   const r = ritual(); r.msgs = r.msgs.filter(m => m.id !== id); save(); syncNative(); refresh();
 };
 actions.editarMsg = ({ id }) => {

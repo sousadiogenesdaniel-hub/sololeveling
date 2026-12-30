@@ -46,7 +46,7 @@ function folgaCard() {
   if (!podeFolga().ok) return "";
   const e = K().energia;
   return panel(e.folga, `<p class="small" style="margin-top:0">${e.f ? "A" : "O"} ${e.nome} chegou a <b class="hpv">${HP.folga}</b>. Dá para usar hoje um dia sem missão e sem penalidade, ou guardar para quando precisar.</p>
-    <a class="btn block" href="#/arsenal">Ver no Arsenal</a>`);
+    <a class="btn block" href="#/arsenal">Ver no Salão dos Artefatos</a>`);
 }
 // Itens que avisam do futuro: Glamdring (Emergência amanhã) e Palantír (a missão de amanhã)
 function avisoItens() {
@@ -54,7 +54,7 @@ function avisoItens() {
   if (emergenciaAmanha()) l.push(`<li><span class="grow"><b class="glow">${esc(poderEquipado("alarme").nome)} está brilhando em azul.</b><br><span class="small muted">Amanhã abre uma Dungeon de Emergência. Durma bem.</span></span></li>`);
   const v = poderEquipado("vidente"), m = v && S.track && !isRestDay(am) && !emViagemDia(am) ? workoutFor(am) : null;
   if (m) l.push(`<li><span class="grow"><b class="glow">${esc(v.nome)}</b><br><span class="small muted">A missão de amanhã: ${esc(m.titulo)}, ${m.itens.length} exercícios.</span></span></li>`);
-  return l.length ? panel("Aviso do Arsenal", `<ul class="list">${l.join("")}</ul>`) : "";
+  return l.length ? panel("Aviso do Salão dos Artefatos", `<ul class="list">${l.join("")}</ul>`) : "";
 }
 // Relatório do dia (Assassino) e Bilhete do dia (Mago)
 function recadoCard() {

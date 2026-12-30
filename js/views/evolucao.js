@@ -7,6 +7,7 @@ import { totals, spent, mealsOf, weightGoal, weightTrend } from "../game.js";
 import { WEEKLY } from "./outros.js";
 import { attendanceBoard, dietBoard } from "./assiduidade.js";
 import { contadoresPanel } from "./contadores.js";
+import { relatorioSecao } from "./titulos.js";
 import { METRICAS, ORDEM, situacao, valorEm, fmtMetrica } from "../proporcoes.js";
 
 let period = 90, charts = [], propSel = null;
@@ -142,7 +143,8 @@ views.evolucao = () => {
     ${panel("Calorias: consumidas × gastas", box("c-kcal") + kcalMedias())}
     ${panel("Medidas semanais (cm)", box("c-week"))}
     ${panel("Treinos por semana", box("c-treinos"))}
-    ${contadoresPanel()}</div>`;
+    ${contadoresPanel()}
+    ${relatorioSecao()}</div>`;
 };
 
 actions.evoPeriod = ({ v }) => { period = +v; refresh(); };

@@ -1,4 +1,4 @@
-// Recompensas: raridades, Baú do Sistema, o Arsenal, a energia da classe (o HP) e a soma dos bônus. Vale para toda classe.
+// Recompensas: raridades, Baú do Sistema, o Salão dos Artefatos, a energia da classe (o HP) e a soma dos bônus. Vale para toda classe.
 import { S } from "./store.js";
 import { today, uid } from "./util.js";
 import { grant, levelInfo, isRestDay, RANK_ORDER } from "./game.js";
@@ -13,7 +13,7 @@ export const RAR = {
 };
 export const ORDEM_RAR = ["comum", "raro", "epico", "lendario", "mitico"];
 
-// ---- Arsenal -----------------------------------------------------------------------------
+// ---- Salão dos Artefatos -----------------------------------------------------------------------------
 // Coleção finita, por classe (js/classes/): 9 armas, 6 itens de chance, 5 de XP e o item da classe.
 // Por rank: D 5 (com o da classe), C 8, B 4, A 3, S 1. Raridades: 10 Comuns, 5 Raros, 4 Épicos e 2 Lendários.
 // O item da classe vem com a mudança de classe; os Lendários só caem nas Dungeons nomeadas (Inferno no A, Trono no S);
@@ -90,7 +90,7 @@ export function arsenalFinal() {
   return { livros, total: l.length, manto, ok: livros === l.length && manto };
 }
 
-// Os 17 itens provisórios (antes do Arsenal) viram Ouro; o Manto do Necromante continua.
+// Os 17 itens provisórios (antes do Salão dos Artefatos) viram Ouro; o Manto do Necromante continua.
 const PROVISORIOS = { "adagas-enferrujadas": "comum", "adagas-primeiro-portao": "raro", "lamina-rubra": "epico", "espada-cacador": "epico",
   "adaga-rei-silencioso": "lendario", "lamina-monarca": "mitico", "foice-lua": "lendario", "capa-viajante": "comum", "capuz-vigia": "raro",
   "manto-noite": "epico", "manto-carmesim": "lendario", "anel-cobre": "comum", "colar-sobrevivente": "raro", "anel-impulso": "raro",
@@ -106,7 +106,7 @@ export function migrarArsenal() {
   S.equip = eq;
   const manto = registroItem("manto-necromante");
   if (manto) { manto.rank ??= "D"; S.hp ??= 0; if (!eq.manto) eq.manto = "manto-necromante"; }
-  const ev = ouro ? grant(0, ouro, `Arsenal: ${velhos.length} ${velhos.length > 1 ? "itens provisórios viraram" : "item provisório virou"} Ouro`) : null;
+  const ev = ouro ? grant(0, ouro, `Artefatos: ${velhos.length} ${velhos.length > 1 ? "itens provisórios viraram" : "item provisório virou"} Ouro`) : null;
   return { velhos: velhos.length, ouro, ev };
 }
 
@@ -167,7 +167,7 @@ export function bonusEquip(xp, ouro, onde, date = today()) {
 // ---- Baú do Sistema ----------------------------------------------------------------------
 // Chances base: Comum 70% · Raro 22% · Épico 7% · Lendário 1%. "sorte" (pontos %) tira do Comum e dá 60/30/10
 // para Raro/Épico/Lendário. "minimo" garante a raridade mínima (invocação, Portões). O baú dá Ouro (e às vezes a
-// bênção do XP em dobro); itens do Arsenal não caem do baú.
+// bênção do XP em dobro); itens do Salão dos Artefatos não caem do baú.
 const BASE = { comum: 70, raro: 22, epico: 7, lendario: 1 };
 const ORD_BAU = ["comum", "raro", "epico", "lendario"];
 export function chances(sorte = 0, minimo = "comum") {

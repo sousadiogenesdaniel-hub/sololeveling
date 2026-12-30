@@ -1,4 +1,4 @@
-// Arsenal: a coleção de itens da classe (armas, itens de chance, itens de XP e o item da classe).
+// Salão dos Artefatos: a coleção de itens da classe (armas, itens de chance, itens de XP e o item da classe).
 // Itens não obtidos aparecem como silhueta "???" com a raridade; tocar num obtido abre a ficha, e tocar no desenho
 // da ficha toca a animação e o som dele. Aqui também ficam a energia da classe e o dia de folga.
 import { momento } from "../momentos.js";
@@ -42,9 +42,9 @@ function classePanel() {
 
 function resumo() {
   const eq = equipados(), its = itensAtuais(), n = its.filter(i => possui(i.id)).length, m = arsenalFinal(), c = K();
-  return panel(`Arsenal do ${c.nome}`, `<p style="margin-top:0">${desperto()
+  return panel("Salão dos Artefatos", `<p style="margin-top:0">${desperto()
       ? `<b class="glow">${n}</b> de ${its.length} itens. Cada um tem história, poder e animação própria.`
-      : `Os itens são da classe: o Arsenal abre quando você virar ${c.nome}, no rank D. Até lá, tudo fica em silhueta.`}</p>
+      : `Os itens são da classe: o Salão dos Artefatos abre quando você virar ${c.nome}, no rank D. Até lá, tudo fica em silhueta.`}</p>
     <ul class="list small">${["arma", "livro", "anel", "manto"].map(k => { const b = eq[k] && itemBase(eq[k]);
       return `<li><span class="muted" style="width:6em">${slotNome(k)}</span><span class="grow">${b ? `<b style="color:${RAR[b.rar].cor}">${esc(b.dado === "classe" ? nomeForma() : b.nome)}</b><br><span class="muted">${efeitoTxt(b)}</span>` : `<span class="muted">vazio</span>`}</span></li>`; }).join("")}</ul>
     <p class="small muted" style="margin-bottom:0">Caem das Dungeons (nunca repetido); os Lendários, só das Dungeons do Inferno e do Trono.

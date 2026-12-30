@@ -382,7 +382,7 @@ export function extracaoFx({ grau, arte, nome, sub, cor, faixa = "", palavra = K
     <div class="ex-toque">toque para continuar</div></div>`, (T.dur + 3) * 1000);
 }
 
-// ---- Arsenal -----------------------------------------------------------------------------
+// ---- Salão dos Artefatos -----------------------------------------------------------------------------
 // Som de cada item (sintetizado): o tipo dá o timbre e a posição no catálogo dá a nota, então cada um soa diferente.
 // arma = corte metálico; livro = acorde baixo com brilho; anel = sino; manto = sopro grave; Lendário = impacto + acorde.
 export function playItem(it, i = 0) {
@@ -395,12 +395,12 @@ export function playItem(it, i = 0) {
   if (it.rar === "lendario") { tone(ctx, { f: 65, t: .05, d: 1.2, type: "sine", v: .3, slide: 40 }); [1, 1.26, 1.5, 2].forEach(m => tone(ctx, { f: base * m, t: .3, d: 1.8, v: .05 })); }
 }
 
-// Item do Arsenal obtido (Portão, mudança de classe)
+// Item do Salão dos Artefatos obtido (Portão, mudança de classe)
 export function itemFx({ arte, nome, sub, cor, lendario = false, item = null }) {
   navigator.vibrate?.(lendario ? [80, 50, 80, 50, 400] : [60, 40, 120]);
   lendario ? playRank() : item ? playItem(item) : playLevel();
   return overlay(`fx-item${lendario ? " lendario" : ""}`, `<div class="fx-dark"></div>
-    <div class="fx-type">${typing("[ AVISO DO SISTEMA ] Item obtido para o Arsenal.")}</div>
+    <div class="fx-type">${typing("[ AVISO DO SISTEMA ] Item obtido para o Salão dos Artefatos.")}</div>
     <div class="fx-item-arte" style="--c:${cor}">${arte}</div>
     <div class="fx-item-nome" style="--c:${cor}">${nome}</div>
     <div class="fx-item-sub" style="--c:${cor}">${sub.toUpperCase()}</div>

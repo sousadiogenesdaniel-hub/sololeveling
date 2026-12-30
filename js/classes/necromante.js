@@ -69,7 +69,7 @@ export default {
     passivos: "Soldado +1, Cavaleiro +3, até +40", sorte: "Elite +1%, até +10%",
     recado: null,
     cartaoTopo: "SOMBRA EXTRAÍDA", cartaoTxt: n => `Levante-se. ${n} agora faz parte do meu exército.`,
-    final: "Marechal", finalExige: "os 6 livros de invocação e o Manto no Arsenal", finalNega: "O Marechal não responde",
+    final: "Marechal", finalExige: "os 6 livros de invocação e o Manto no Salão dos Artefatos", finalNega: "O Marechal não responde",
     finalFalha: ["O MARECHAL RECUOU", "recuou para as sombras"], finalNunca: "nunca vira cinzas",
     linhaCombustivel: "Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank deixa um corpo.",
   },

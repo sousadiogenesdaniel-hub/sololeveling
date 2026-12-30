@@ -6,7 +6,7 @@
 // - palavra / gesto: o que o jogador diz e faz para obter uma peça (tipo: toque, segurar, bater, erguer ou runa)
 // - energia: o nome do HP (Vínculo, Sigilo…) e do dia de folga · barra: o nome da vida dos chefes
 // - item: o item que define a classe; formas = uma por rank (D a S), ou null (Necromante)
-// - slots: nome dos espaços do Arsenal. As chaves são sempre arma (Ouro), livro (chance), anel (XP) e manto (classe)
+// - slots: nome dos espaços do Salão dos Artefatos. As chaves são sempre arma (Ouro), livro (chance), anel (XP) e manto (classe)
 // - graus: nome e cor. As chaves são sempre soldado, elite, cavaleiro, comandante e marechal
 // - chefes[rank].ef: o efeito do poder. bauMin (raridade mínima), bauPct (% de Ouro no baú), xpPct e ouroPct (% da missão),
 //   rolagens (sorteia o baú N vezes e vale o melhor), sorte, segundoBau (true ou a raridade mínima), critico {alvo, chance,
@@ -29,7 +29,7 @@ export const classeDe = id => CLASSES.find(c => c.id === id) || null;
 export const classeAtual = () => classeDe(S.classe);
 // A classe para textos e nomes. Sem classe escolhida, usa o Necromante (os nomes das Dungeons de Rank de sempre).
 export const K = () => classeAtual() || necromante;
-// No rank E o jogador é Aprendiz: a classe já está escolhida, mas a coleção, os poderes e o Arsenal só abrem quando ele
+// No rank E o jogador é Aprendiz: a classe já está escolhida, mas a coleção, os poderes e o Salão dos Artefatos só abrem quando ele
 // vence a Dungeon de Rank D (S.classeEm = o dia em que virou de verdade).
 export const desperto = () => !!classeAtual() && !!S.classeEm;
 export const rotuloClasse = () => { const c = classeAtual(); return !c ? "Sem classe" : S.classeEm ? c.nome : `Aprendiz de ${c.nome}`; };

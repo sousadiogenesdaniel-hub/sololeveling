@@ -8,6 +8,7 @@ import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemD
 import { janelaStatus } from "./titulos.js";
 import { trilhaFx, missaoAberturaFx } from "../fx.js";
 import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
+import { ritual } from "../ritual.js";
 import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress, nomeDungeonRank, confirmacaoStatus } from "../tracks.js";
 import { principalId, rotuloRank, precisaEscolherPrincipal, MINIMO, minimoSemanal } from "../principal.js";
 import "./principal-ui.js"; // ações tornarPrincipal e escolherPrincipal
@@ -156,6 +157,8 @@ views.perfil = () => {
         <div class="small">○ ${confirmacaoStatus(principalId()) ? `Vencer a Dungeon de Rank ${nr.rank} de confirmação (um degrau a cada 14 dias)` : `Vencer a Dungeon de Rank ${nr.rank} (${nomeDungeonRank(nr.rank)})${multi() ? " na trilha principal" : ""}`}</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
       <p class="small muted">O rank vem da Dungeon de Rank: venceu, sobe na hora, em qualquer nível${multi() ? " (o seu rank é o da trilha principal ★)" : ""}. O nível mede a sua constância.
       <br>Metabolismo de repouso estimado: ${fmt(tmb())} kcal/dia (peso ${fmt(weightOn(), 1)} kg).</p>`)}
+    ${panel("Meu porquê", `${ritual().porque ? `<blockquote class="rt-msg" style="margin:0 0 12px">${esc(ritual().porque)}</blockquote>` : `<p style="margin-top:0">A frase e as fotos que o Sistema mostra na primeira abertura de cada dia. Ainda sem frase.</p>`}
+      <a class="btn block" href="#/porque">Editar a frase e as fotos</a>`)}
     ${panel("Casa (para o ponto)", `<p>${p.home?.acc ? `Casa cadastrada <span class="ok">✔</span> <span class="small muted num">(precisão ±${p.home.acc} m)</span>`
       : p.home ? `<span class="warn">Recadastre a casa: o cadastro antigo não tinha checagem de precisão do GPS.</span>` : `<span class="warn">Casa ainda não cadastrada.</span>`}</p>
       <p class="small muted">Esteja dentro de casa ao tocar no botão. O ponto de treino só vale a mais de ${fmt(Math.max(1000, p.minDist ?? 1000) / 1000, 1)} km daqui. O GPS precisa estar preciso (Android: Chrome com "Usar local preciso" ligado). A localização fica guardada só neste aparelho.</p>

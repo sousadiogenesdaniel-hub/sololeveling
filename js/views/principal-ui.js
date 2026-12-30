@@ -31,7 +31,7 @@ function listaPerdas(l) {
   if (l.classe) it.push("a classe");
   if (l.sombras.length) it.push(`${plural(l.sombras.length, K().t.peca, K().t.pecas)} do Exército`);
   if (l.corpos.length) it.push(`${K().t.guardado(l.corpos.length)} à espera`);
-  if (l.itens.length) it.push(`${plural(l.itens.length, "item", "itens")} do Arsenal${l.itens.some(i => i.base === itemClasse()?.id) ? ` (com ${K().item.nome} e ${K().energia.f ? "a" : "o"} ${K().energia.nome})` : ""}`);
+  if (l.itens.length) it.push(`${plural(l.itens.length, "item", "itens")} do Salão dos Artefatos${l.itens.some(i => i.base === itemClasse()?.id) ? ` (com ${K().item.nome} e ${K().energia.f ? "a" : "o"} ${K().energia.nome})` : ""}`);
   return it.length ? `<ul class="small" style="text-align:left">${it.map(x => `<li>${x}</li>`).join("")}</ul>` : `<p class="small muted">Nada do que você tem foi ganho acima desse rank.</p>`;
 }
 const resumoPerdas = p => [p.classe ? "a classe" : "", p.sombras ? plural(p.sombras, K().t.peca, K().t.pecas) : "", p.corpos ? K().t.guardado(p.corpos) : "",

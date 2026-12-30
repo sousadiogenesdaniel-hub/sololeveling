@@ -12,14 +12,10 @@ import { impulso, novoImpulso, vencerImpulso, IMPULSO } from "../recompensas.js"
 import { checarConquistas } from "../conquistas.js";
 import { linhaEv, mostrarTitulos, mostrarItem } from "./recompensas-ui.js";
 import { botaoCompartilhar } from "../cartao.js";
+import { registroSecao } from "./dungeons.js";
 
 const relogio = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function historico() {
-  const n = (S.dungeons || []).length;
-  return `${panel("Registro de Dungeons", `<p class="small muted" style="margin-top:0">${n ? `${n} dungeon${n > 1 ? "s" : ""} vencida${n > 1 ? "s" : ""} na sua coleção.` : "As dungeons que você vencer viram cards numerados aqui."}</p>
-    <a class="btn block" href="#/dungeons">Ver a coleção</a>`)}${historicoLista()}`;
-}
 function historicoLista() {
   const lista = Object.values(S.portoes || {}).filter(p => ["vencido", "falhou", "expirou", "ignorado"].includes(p.status)).sort((a, b) => b.ws.localeCompare(a.ws)).slice(0, 8);
   if (!lista.length) return "";
@@ -42,7 +38,7 @@ function nomeadoPanel(k) {
       return `<li><span class="grow">${x.nome}</span><b class="num ${feito >= x.km ? "ok" : ""}">${g.status === "ativo" ? `${fmt(feito, 1)} / ` : ""}${x.km} km</b></li>`; }).join("")}</ul>`;
   const topo = `<p style="margin-top:0">Guarda <b style="color:${RAR[it.rar].cor}">${esc(it.nome)}</b> (Lendário). O resto é surpresa.</p>`;
   let corpo;
-  if (g.status === "vencido") corpo = `<p class="ok" style="margin:0">Vencido em ${fmtDate(g.vencidoEm)}. ${esc(it.nome)} está no seu Arsenal.</p>`;
+  if (g.status === "vencido") corpo = `<p class="ok" style="margin:0">Vencido em ${fmtDate(g.vencidoEm)}. ${esc(it.nome)} está no seu Salão dos Artefatos.</p>`;
   else if (g.status === "espera") corpo = `${topo}<p class="small muted" style="margin-bottom:0">${chance}. Ele abre sem aviso; quando abrir, você terá ${NOM.escolher} dias para escolher o dia.</p>`;
   else if (g.status === "esgotado") corpo = `<p class="small muted" style="margin:0">As ${NOM.chances} chances do rank ${g.fase} acabaram. ${g.fase === "S" ? `Ele volta em ${fmtDate(g.abreEm)}.` : "Ele volta no próximo rank."}</p>`;
   else if (g.status === "aberto" || g.status === "marcado") {
@@ -76,7 +72,7 @@ actions.concluirNomeado = async ({ k }) => {
   const it = itemBase(r.item);
   await celebrate(r.eventos);
   await mostrarItem(it);
-  await aviso(`${N.nome} vencida`, `<ul class="list">${r.eventos.map(linhaEv).join("")}</ul><p>${esc(it.nome)} agora está no seu Arsenal, e ${K().t.bando(5)} esperam ${noExercito()}.</p>
+  await aviso(`${N.nome} vencida`, `<ul class="list">${r.eventos.map(linhaEv).join("")}</ul><p>${esc(it.nome)} agora está no seu Salão dos Artefatos, e ${K().t.bando(5)} esperam ${noExercito()}.</p>
     ${botaoCompartilhar("portao", { nome: N.nome, cor: N.cor, rank: g.fase })}`);
   await mostrarTitulos(checarConquistas()); save(); refresh();
 };
@@ -92,7 +88,7 @@ views.portao = () => {
   if (!p) return `${header()}<div class="stack">${nomeadosHtml()}${panel("Dungeons", `<p style="margin-top:0">Nenhuma Dungeon aberta agora.</p>
     <p class="small muted" style="margin-bottom:0">Uma Dungeon se abre em algum dia de cada semana, sem aviso, com um desafio calculado pelos seus máximos.
     A maioria é opcional (só prêmio). A <b style="color:${TIPOS.vermelho.cor}">Red Dungeon</b> é mais difícil e, depois de entrar, não tem volta.
-    A <b style="color:${TIPOS.emergencia.cor}">Dungeon de Emergência</b> é rara e obrigatória: ignorar ou falhar custa ${-PENA.emergencia.xp} XP e ${-PENA.emergencia.ouro} Ouro (sem Zona de Penalidade).</p>`)}${historico()}</div>`;
+    A <b style="color:${TIPOS.emergencia.cor}">Dungeon de Emergência</b> é rara e obrigatória: ignorar ou falhar custa ${-PENA.emergencia.xp} XP e ${-PENA.emergencia.ouro} Ouro (sem Zona de Penalidade).</p>`)}${historicoLista()}${registroSecao()}</div>`;
   const T = TIPOS[p.tipo], estilo = `style="--pc:${T.cor}"`;
   if (p.status === "aberto") {
     return `${header()}<div class="stack">${nomeadosHtml()}${panel(`${T.nome} · rank ${p.rank}`, `<p style="margin-top:0">Aberta até <b>${fmtDate(p.fecha)}, à meia-noite</b>. O desafio só aparece quando você entra.</p>
@@ -104,7 +100,7 @@ views.portao = () => {
       ${temAcademia() ? `<p class="small">Com a Academia ativa, escolha como fazer a parte de força: com o <b>peso do corpo</b> (em qualquer lugar) ou <b>na academia</b>, com carga pelos seus máximos. O resto do desafio é o mesmo.</p>
         <div class="row" style="gap:8px"><button class="btn primary grow" data-act="entrarPortao" data-v="corpo">Peso do corpo</button>
         <button class="btn primary grow" data-act="entrarPortao" data-v="academia">🏋️ Academia</button></div>`
-        : `<button class="btn primary block" data-act="entrarPortao">Entrar na Dungeon</button>`}`, "portao")}</div>`.replace('class="panel portao"', `class="panel portao" ${estilo}`);
+        : `<button class="btn primary block" data-act="entrarPortao">Entrar na Dungeon</button>`}`, "portao")}${registroSecao()}</div>`.replace('class="panel portao"', `class="panel portao" ${estilo}`);
   }
   const d = p.desafio, feitos = p.feitos || [];
   return `${header()}<div class="stack">${nomeadosHtml()}${panel(`${T.nome} · ${esc(d.titulo)}`, `<div class="timer num" id="pt-timer" style="color:${T.cor}">00:00</div>
@@ -120,6 +116,10 @@ views.portao = () => {
     <button class="btn ghost sm block" data-act="sairPortao" style="margin-top:8px">${p.tipo === "normal" ? "Sair (volta depois, o tempo zera)" : "Desistir (conta como falha)"}</button>`, "portao")}</div>`
     .replace('class="panel portao"', `class="panel portao" ${estilo}`);
 };
+
+// O endereço antigo do Registro (#/dungeons) abre Dungeons já nessa parte
+views.dungeons = () => views.portao();
+views.dungeons.after = mesma => { views.portao.after(); if (!mesma) document.getElementById("sec-registro")?.scrollIntoView(); };
 
 let tick = null;
 views.portao.after = () => {
@@ -169,7 +169,7 @@ async function resultado(r, p) {
   await aviso(`${T.nome} vencida`, `<p>Em <b>${p.minutos} min</b> (limite ${p.desafio.limite}).</p>
     <ul class="list">${r.eventos.filter(e => e.xp || e.hp).map(linhaEv).join("")}
       <li><span class="grow" style="text-align:left">${noExercito().replace("n", "N")}: ${r.corpo.qtd ? K().t.bando(r.corpo.qtd) : K().t.pistaGrau[r.corpo.grau]}${r.esquadrao ? ` e ${K().t.bando(r.esquadrao.qtd)}` : ""}</span></li>
-      ${r.item ? `<li><span class="grow" style="text-align:left">Arsenal: <b style="color:${RAR[r.item.rar].cor}">${esc(r.item.nome)}</b>${r.bau ? "" : " (só a joia desta vez)"}</span></li>` : ""}</ul>
+      ${r.item ? `<li><span class="grow" style="text-align:left">Artefato: <b style="color:${RAR[r.item.rar].cor}">${esc(r.item.nome)}</b>${r.bau ? "" : " (só a joia desta vez)"}</span></li>` : ""}</ul>
     ${botaoCompartilhar("portao", { nome: T.nome, cor: T.cor, rank: p.rank, tempo: p.minutos })}`);
   await mostrarTitulos(checarConquistas()); save();
   refresh();

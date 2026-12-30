@@ -247,7 +247,7 @@ export function desistirPortao() {
 }
 
 // Conclui: vence se tudo foi feito dentro do tempo. Prêmios: XP (+ anel), corpo, +1 HP e, às vezes, um item do
-// Arsenal; com item, metade das vezes vem só ele (sem baú), na outra metade item e baú. Sem item, baú.
+// Salão dos Artefatos; com item, metade das vezes vem só ele (sem baú), na outra metade item e baú. Sem item, baú.
 export function concluirPortao(tudoFeito) {
   const p = portaoAberto(); if (!p || p.status !== "ativo") return null;
   const tempo = minutos(p), gpsOk = gpsCumprido(p), venceu = tudoFeito && gpsOk && tempo <= p.desafio.limite, T = TIPOS[p.tipo];
@@ -277,7 +277,7 @@ export function concluirPortao(tudoFeito) {
   if (item) p.item = item.id;
   const T_ = K().t, corpos = [corpo.qtd ? T_.bando(corpo.qtd) : T_.pistaGrau[grau], esquadrao && T_.bando(esquadrao.qtd)];
   p.reg = registrarDungeon({ tipo: p.tipo, rank: p.rank, dif: p.dif, desafio: p.desafio, minutos: p.minutos,
-    premios: premiosTxt(eventos, [bau && `Baú ${RAR[bau.raridade].nome}`, item && `Arsenal: ${item.nome}`, ...corpos]) }).id;
+    premios: premiosTxt(eventos, [bau && `Baú ${RAR[bau.raridade].nome}`, item && `Artefato: ${item.nome}`, ...corpos]) }).id;
   return { venceu: true, eventos, bau, corpo, esquadrao, item };
 }
 
@@ -303,7 +303,7 @@ function registrarDungeon({ tipo, rank, dif = null, desafio = {}, minutos = null
   return reg;
 }
 // Dungeon de Campo vencida no dia (o Ouro já foi pago por checkGpsBonus): entra no Registro e tem uma chance pequena
-// de surpresa (um baú). Sem itens do Arsenal e sem corpos, para não estragar as coleções.
+// de surpresa (um baú). Sem itens do Salão dos Artefatos e sem corpos, para não estragar as coleções.
 export const CAMPO_SURPRESA = .12;
 export function finalizarCampo(date = today()) {
   const b = (S.bonus || []).find(x => x.date === date && x.tipo === "gps" && !x.reg); if (!b) return null;
@@ -324,15 +324,15 @@ export function migrarRegistroDungeons() {
   S.dungeonsV = 1;
   const antigas = Object.values(S.portoes || {}).filter(p => p.status === "vencido" && !p.reg).sort((a, b) => (a.fim || 0) - (b.fim || 0));
   for (const p of antigas) p.reg = registrarDungeon({ tipo: p.tipo, rank: p.rank, desafio: p.desafio, minutos: p.minutos, d: p.abertoEm || p.ws,
-    premios: [`+${TIPOS[p.tipo].xp} XP`, p.item && itemBase(p.item) && `Arsenal: ${itemBase(p.item).nome}`].filter(Boolean) }).id;
+    premios: [`+${TIPOS[p.tipo].xp} XP`, p.item && itemBase(p.item) && `Artefato: ${itemBase(p.item).nome}`].filter(Boolean) }).id;
   for (const [k, g] of Object.entries(S.nomeados || {})) if (g.status === "vencido" && !g.reg)
     g.reg = registrarDungeon({ tipo: k, rank: g.fase, desafio: { titulo: NOMEADOS[k].nome, itens: g.desafio?.itens, gps: g.desafio?.gps }, d: g.vencidoEm,
-      premios: [`+${NOM.xp} XP`, `+${NOM.ouro} Ouro`, `Arsenal: ${itemBase(NOMEADOS[k].item).nome}`] }).id;
+      premios: [`+${NOM.xp} XP`, `+${NOM.ouro} Ouro`, `Artefato: ${itemBase(NOMEADOS[k].item).nome}`] }).id;
   return antigas.length;
 }
 
 // ---- Portões nomeados ---------------------------------------------------------------------
-// Portão do Inferno (abre no rank A) e Portão do Trono (no S): os únicos que dão os Lendários do Arsenal. Feitos
+// Portão do Inferno (abre no rank A) e Portão do Trono (no S): os únicos que dão os Lendários do Salão dos Artefatos. Feitos
 // para ser quase impossíveis de primeira. São 3 chances por rank: cada abertura avisa e dá 7 dias para escolher o
 // dia; no dia marcado, quem entra não deve a missão diária (o Portão é muito mais pesado). Falhou ou deixou passar,
 // a próxima chance abre de 2 a 6 semanas depois. Gastou as 3, volta no rank seguinte; no S, 3 meses depois.
@@ -428,6 +428,6 @@ export function concluirNomeado(k) {
   const hp = eventoHp(HP.portao, `${K().item.nome}: ${N.nome} vencida`); if (hp) eventos.push(hp);
   g.reg = registrarDungeon({ tipo: k, rank: g.fase, minutos: g.inicio ? Math.round((Date.now() - g.inicio) / 60000) : null,
     desafio: { titulo: N.nome, desc: "Prova de um dia inteiro: força a 110–120% dos máximos, em até 2 séries, e resistência pelo GPS.", itens: g.desafio.itens, gps: g.desafio.gps },
-    premios: premiosTxt(eventos, [`Arsenal: ${itemBase(N.item).nome}`, K().t.bando(5)]) }).id;
+    premios: premiosTxt(eventos, [`Artefato: ${itemBase(N.item).nome}`, K().t.bando(5)]) }).id;
   return { venceu: true, item: N.item, eventos };
 }

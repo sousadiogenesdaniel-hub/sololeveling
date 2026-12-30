@@ -132,7 +132,7 @@ export default {
     passivos: "Informante +1, Infiltrado +3, até +40", sorte: "Agente +1%, até +10%",
     recado: { titulo: "Relatório do dia" },
     cartaoTopo: "NOVO FEDAI", cartaoTxt: n => `Seja meus olhos. ${n} agora trabalha para mim.`,
-    final: "Ancião da Montanha", finalExige: "as 6 fontes no Arsenal e o Manto na forma do Senhor das Dádivas", finalNega: "Ninguém sabe onde fica o Ninho",
+    final: "Ancião da Montanha", finalExige: "as 6 fontes no Salão dos Artefatos e o Manto na forma do Senhor das Dádivas", finalNega: "Ninguém sabe onde fica o Ninho",
     finalFalha: ["O SALÃO ESTAVA VAZIO", "o chá ainda estava quente"], finalNunca: "a rede sempre o encontra de novo",
     linhaCombustivel: "Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank traz uma informação.",
   },

@@ -28,7 +28,7 @@ export function despertarClasse() {
   darItem(itemClasse().id, "Mudança de classe (rank D)");
   return true;
 }
-// 3.0: o jogador que importa o jogo da versão 2 escolhe a classe de novo, e nada se perde. A coleção e o Arsenal das cinco
+// 3.0: o jogador que importa o jogo da versão 2 escolhe a classe de novo, e nada se perde. A coleção e o Salão dos Artefatos das cinco
 // classes têm a mesma estrutura: a peça nº 12 de uma vira a nº 12 da outra (mesmo rank e grau, com o nível, a data e a
 // origem dela); cada item vira o do mesmo espaço e rank. As pistas (S.corpos) já são iguais em todas. O item da classe
 // começa na primeira forma e avança uma por semana, como em quem entra num rank alto.

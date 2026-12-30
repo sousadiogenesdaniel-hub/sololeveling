@@ -19,26 +19,24 @@ views.mais = () => {
     <a class="grow" href="#/${rota}" style="text-decoration:none;color:inherit"><b>${nome}</b><br><span class="small muted">${desc}</span></a>${extra}<span class="muted">›</span></li>`;
   const pend = pendingDebts().length;
   const corpos = (S.corpos || []).length, portao = Object.values(S.portoes || {}).some(p => p.status === "aberto" || p.status === "ativo");
+  const pecas = desperto() ? `${K().t.pecas === nomeExercito() ? "Espiões" : maiuscula(K().t.pecas)}, ${K().t.pistas} e ${K().ativo.nome}` : S.classe ? `${rotuloClasse()} · ${K().t.guardado(corpos)}` : "Escolha a sua classe";
+  const vencidas = (S.dungeons || []).length;
   return `${header()}<div class="stack">${panel("Menu", `<ul class="list">
-    ${item("exercito", "🗡️", nomeExercito(), desperto() ? `${K().t.pecas === nomeExercito() ? "Espiões" : maiuscula(K().t.pecas)}, ${K().t.pistas} e ${K().ativo.nome}` : S.classe ? `${rotuloClasse()} · ${K().t.guardado(corpos)}` : "Escolha a sua classe", corpos ? `<span class="chip">${corpos}</span>` : "")}
-    ${item("arsenal", "⚔️", "Arsenal", `${maiuscula(K().slotsPl.arma)}, ${K().slotsPl.livro}, ${K().slotsPl.anel} e ${K().energia.nome}`, typeof S.hp === "number" && S.hp >= 100 ? `<span class="chip hpv">Folga</span>` : "")}
-    ${item("titulos", "🏆", "Sala dos Títulos", "Títulos por raridade, do Comum ao Mítico")}
-    ${item("portao", "🌀", "Dungeons", "Uma por semana, sem aviso; e as do Inferno e do Trono", portao ? `<span class="chip warn">Aberta</span>` : "")}
-    ${item("dungeons", "🗂️", "Registro de Dungeons", "A coleção das dungeons vencidas", (S.dungeons || []).length ? `<span class="chip">${S.dungeons.length}</span>` : "")}
-    ${item("impulso", "⚡", "Impulso", "Bateu a vontade? Um desafio na hora")}
-    ${item("relatorio", "📊", "Relatório semanal", "A sua semana comparada com a anterior")}
+    ${item("perfil", "👤", "Perfil", "Status, Meu porquê, metas, casa, trilha e backup")}
+    ${item("condicao", "🌙", "Condição", "Sono, energia, celular na cama e o que mais você quiser acompanhar")}
+    ${item("medidas", "📏", "Medidas", "Peso, abdômen, medidas da semana e fotos")}
     ${item("extras", "🚶", "Atividades extras", "Caminhada, bike, esporte... somam no gasto do dia", S.tracking ? `<span class="chip warn">Ao vivo</span>` : "")}
     ${item("saber", "📚", "Salão do Saber", "Livros, cursos, Anki e provas: a INT da Janela de Status", estudoChip())}
-    ${item("porque", "🔥", "Meu porquê", "As fotos e as mensagens do ritual do dia")}
+    ${item("portao", "🌀", "Dungeons", "Uma por semana, sem aviso; as do Inferno e do Trono; e o registro das vencidas", portao ? `<span class="chip warn">Aberta</span>` : vencidas ? `<span class="chip">${vencidas}</span>` : "")}
+    ${item("titulos", "🏆", "Salão dos Títulos", "Títulos por raridade, do Comum ao Mítico")}
+    ${item("exercito", "🗡️", nomeExercito(), pecas, corpos ? `<span class="chip">${corpos}</span>` : "")}
+    ${item("arsenal", "⚔️", "Salão dos Artefatos", `${maiuscula(K().slotsPl.arma)}, ${K().slotsPl.livro}, ${K().slotsPl.anel} e ${K().energia.nome}`, typeof S.hp === "number" && S.hp >= 100 ? `<span class="chip hpv">Folga</span>` : "")}
     ${item("diario", "📓", "Diário", "Escreva sobre o seu dia; só no celular, com PIN")}
-    ${item("condicao", "🌙", "Condição", "Sono, foco, energia e celular na cama")}
-    ${item("medidas", "📏", "Medidas", "Peso e abdômen diários, medidas semanais")}
-    ${item("fotos", "📸", "Fotos", "Registro semanal e antes × depois")}
     ${item("loja", "🛒", "Loja", "Os seus Grandes Prêmios e, de sexta a domingo, a troca de Ouro por besteira")}
     ${item("penalidade", "⚠️", "Penalidades", "Multas por PIX e pessoas do grupo", pend ? `<span class="chip bad">${pend}</span>` : "")}
+    ${item("impulso", "⚡", "Impulso", "Bateu a vontade? Um desafio na hora")}
     ${item("historico", "📜", "Registro do Sistema", "Histórico de XP e Ouro")}
     ${item("bloqueio", "🔒", nativo ? "Bloqueio de apps" : "App Android", nativo ? "Zona de Penalidade e toque de recolher (20h às 8h)" : "Bloqueio de apps na Zona de Penalidade e lembretes")}
-    ${item("perfil", "👤", "Perfil e ajustes", "Status, metas, casa, trilha e backup")}
   </ul>
   <div class="row between small muted" style="margin-top:10px"><span>Versão do jogo: <b id="versao-jogo">…</b></span>
     <button class="btn sm ghost" data-act="buscarAtualizacao">Procurar atualização</button></div>`)}</div>`;
@@ -91,7 +89,7 @@ views.medidas = arg => {
           : `<p class="small muted">Meça sempre no mesmo horário, de preferência ao acordar. Registrar os dois hoje vale +${R.medidasXp} XP (e a Condição de ontem, mais +${R.condicaoXp}).</p>`}`)}
       ${panel("Últimos registros", hist.length ? `<table class="t"><tr><th>Data</th><th>Peso</th><th>Abdômen</th></tr>
         ${hist.map(k => `<tr><td>${fmtDate(k)}</td><td class="num">${S.days[k].peso ? fmt(S.days[k].peso, 1) + " kg" : "—"}</td><td class="num">${S.days[k].abdomen ? fmt(S.days[k].abdomen, 1) + " cm" : "—"}</td></tr>`).join("")}</table>`
-        : `<p class="muted">Nenhum registro ainda.</p>`)}</div>`;
+        : `<p class="muted">Nenhum registro ainda.</p>`)}${fotosSecao()}</div>`;
   }
   const keys = Object.keys(S.weekly).sort(), last = S.weekly[keys[keys.length - 1]] || {}, prev = S.weekly[keys[keys.length - 2]];
   const cur = S.weekly[today()] || {}, dias = diasMedidasSel();
@@ -120,7 +118,7 @@ views.medidas = arg => {
     ${panel("Última medição", keys.length ? `<p class="small muted" style="margin-top:0">${fmtDate(keys[keys.length - 1])}${prev ? " · variação desde a medição anterior" : ""}</p>
       <table class="t">${WEEKLY.map(([k, n]) => `<tr><td>${n}</td><td class="num">${last[k] ? fmt(last[k], 1) + " cm" : "—"}${last.leituras?.[k]
         ? `<br><span class="small muted">${last.leituras[k].map(v => fmt(v, 1)).join(" · ")}</span>` : ""}</td>
-      <td class="num small muted">${prev && last[k] && prev[k] ? signed(last[k] - prev[k]) : ""}</td></tr>`).join("")}</table>` : `<p class="muted">Nenhuma medição semanal ainda.</p>`)}</div>`;
+      <td class="num small muted">${prev && last[k] && prev[k] ? signed(last[k] - prev[k]) : ""}</td></tr>`).join("")}</table>` : `<p class="muted">Nenhuma medição semanal ainda.</p>`)}${fotosSecao()}</div>`;
 };
 
 // Duas leituras por medida: a média vai para a medida (é ela que os gráficos usam) e as leituras ficam em
@@ -143,6 +141,7 @@ function lerLeituras(d) {
 
 // Média na hora, enquanto digita
 views.medidas.after = () => {
+  carregarFotos();
   const f = document.querySelector('form[data-act="saveWeekly"]'); if (!f) return;
   const upd = () => {
     const d = Object.fromEntries(new FormData(f)), { rec = {}, longe = [] } = lerLeituras(d);
@@ -205,8 +204,11 @@ let urls = [];
 const urlOf = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
 let photoCache = [];
 
-views.fotos = () => `${header()}<div class="stack">
-  ${panel("Nova foto", `<form data-act="addPhoto"><div class="row">
+// 3.0: as Fotos ficam no fim de Medidas. O endereço antigo (#/fotos) abre Medidas já nessa parte.
+views.fotos = () => views.medidas();
+views.fotos.after = async mesma => { await carregarFotos(); if (!mesma) $("#sec-fotos")?.scrollIntoView(); };
+const fotosSecao = () => `<div class="stack" id="sec-fotos">
+  ${panel("Fotos", `<form data-act="addPhoto"><div class="row">
       <div class="field grow"><label for="pd">Data</label><input id="pd" type="date" name="data" value="${today()}" max="${today()}"></div>
       <div class="field grow"><label for="pa">Ângulo</label><select id="pa" name="angulo">${ANGULOS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select></div></div>
       <div class="field"><label for="pf">Foto</label><input id="pf" type="file" name="foto" accept="image/*" required></div>
@@ -214,7 +216,7 @@ views.fotos = () => `${header()}<div class="stack">
       <p class="small muted">Mesma luz, mesma distância e mesma pose toda semana. As fotos ficam só neste aparelho.</p>`)}
   <div id="photo-area"><p class="muted center">Carregando fotos…</p></div></div>`;
 
-views.fotos.after = async () => {
+async function carregarFotos() {
   urls.forEach(URL.revokeObjectURL); urls = [];
   photoCache = (await photos.all()).filter(p => p.tipo !== "prova" && p.tipo !== "abertura-missao" && p.tipo !== "grande" && !String(p.tipo || "").startsWith("ritual")).sort((a, b) => b.date.localeCompare(a.date) || a.angulo.localeCompare(b.angulo));
   const area = $("#photo-area"); if (!area) return;
@@ -250,7 +252,7 @@ views.fotos.after = async () => {
   };
   ["cA", "cB"].forEach(id => { $("#" + id).onchange = draw; });
   draw();
-};
+}
 
 actions.zoomPhoto = ({ id }) => {
   const p = photoCache.find(x => x.id === id); if (!p) return;

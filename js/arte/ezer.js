@@ -94,7 +94,7 @@ export function cenaEzer({ forma = "D", vinculo = 0, arreio = null, humor = null
     ${onde === "folga" && forma === "D" ? `<g transform="translate(96 ${chao + 4})"><path d="M-40 0C-30 -10 20 -12 44 -5C50 -2 48 2 42 2H-38Z" fill="#0a120e" stroke="#7aa890" stroke-width=".7"/><circle cx="-44" cy="-5" r="6.500" fill="#0a120e" stroke="#7aa890" stroke-width=".7"/></g>` : ""}
     ${onde === "mata" ? pinheiro(318, 178, 120, t.perto) + pinheiro(236, 176, 74, t.perto) : pinheiro(330, 186, 132, t.perto)}${pinheiro(6, 186, 118, t.perto)}<path d="M0 182C80 174 180 186 340 178V190H0Z" fill="${forma === "A" ? "#dce6f0" : t.perto}"/>${vagalumes}</svg>`;
 }
-// retrato quadrado (Arsenal, cartões e cenas)
+// retrato quadrado (Salão dos Artefatos, cartões e cenas)
 export function retratoEzer(f, tam = 110) {
   const id = "er" + uid(), c = { D: "#cff2d6", C: "#93dda6", B: "#4fbf7c", A: "#c9d3e2", S: "#ddebff" }[f];
   return `<svg class="ezer-retrato" viewBox="-50 -50 100 100" width="${tam}" height="${tam}" role="img" aria-label="Ezer"><defs><radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle r="50" fill="url(#${id})"/>

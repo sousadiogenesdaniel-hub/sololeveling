@@ -1,4 +1,4 @@
-// Arte dos itens do Arsenal: SVG desenhado aqui mesmo (metal escuro, brilho na cor do item). Os não obtidos viram
+// Arte dos itens do Salão dos Artefatos: SVG desenhado aqui mesmo (metal escuro, brilho na cor do item). Os não obtidos viram
 // silhueta escura; os Lendários têm raios dourados girando atrás (CSS .raios).
 import itensClasses from "./arte/itens-classes.js";
 import { retratoEzer } from "./arte/ezer.js";

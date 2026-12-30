@@ -1,5 +1,5 @@
 // Desenho dos itens de Ranger, Assassino, Tanque e Mago (80) e das formas do item de classe. Caixa de 100 × 100.
-// Mesma técnica do Arsenal do Necromante: metal escuro, brilho na cor do item, `fx` some quando o item falta.
+// Mesma técnica do Salão dos Artefatos do Necromante: metal escuro, brilho na cor do item, `fx` some quando o item falta.
 export default function itensClasses({ adaga, banda, livroFechado, estrela, rot, borda }) {
   const f = (P, n) => `url(#${P}${n})`;
   const s = (d, fill, traco = "") => `<path d="${d}" fill="${fill}" ${traco}/>`;

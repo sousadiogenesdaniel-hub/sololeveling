@@ -92,7 +92,7 @@ export function runaCerta(pts, alvos, tol = 24) {
 }
 
 // ---- cenas ------------------------------------------------------------------------------------------
-// Passos de js/classes/<classe>.js. Na primeira vez, o toque só avança um passo; nas repetições (Arsenal), um toque
+// Passos de js/classes/<classe>.js. Na primeira vez, o toque só avança um passo; nas repetições (Salão dos Artefatos), um toque
 // fecha a cena inteira.
 const EFEITO = {
   impacto: k => { tone(k, { f: 70, d: 1.2, type: "sine", v: .38, slide: 34 }); noise(k, 0, .7, .32); },

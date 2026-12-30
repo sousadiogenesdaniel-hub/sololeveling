@@ -1,14 +1,15 @@
 // Registro de Dungeons: a coleção das dungeons vencidas, em cards. Só aparecem as vencidas (nada de silhueta).
 // Filtro por tipo (todas, Dungeon, Red Dungeon, de Emergência, nomeadas) e por rank. Cada tipo tem a sua cor:
 // azul (a dungeon comum), vermelho (Red), laranja (Emergência); as nomeadas têm um card especial.
-import { views, actions, refresh } from "../core.js";
+import { actions, refresh } from "../core.js";
 import { esc, fmt, fmtDate } from "../util.js";
-import { header, panel, modal } from "../ui.js";
+import { panel, modal } from "../ui.js";
 import { DUNGEON, MODO_NOME, registroDungeons, DIF } from "../portoes.js";
 
 const FILTROS = [["todas", "Todas"], ["normal", "Dungeon"], ["vermelho", "Red Dungeon"], ["emergencia", "Emergência"], ["campo", "Campo"], ["nomeadas", "Nomeadas"]];
 const RANKS = ["E", "D", "C", "B", "A", "S"];
-let filtro = "todas", rankF = "";
+let filtro = "todas", rankF = "", tudo = false;
+const PRIMEIRAS = 12;
 const passa = r => (filtro === "todas" || (filtro === "nomeadas" ? DUNGEON[r.tipo]?.nomeada : r.tipo === filtro)) && (!rankF || r.rank === rankF);
 const numero = r => DUNGEON[r.tipo]?.nomeada ? "" : `#${String(r.n).padStart(3, "0")}`;
 
@@ -24,21 +25,24 @@ const portal = (r, tam = 76) => {
     ${D.nomeada ? `<path d="M30 20 L36 8 L42 18 L50 4 L58 18 L64 8 L70 20" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>` : ""}</svg>`;
 };
 
-views.dungeons = () => {
+// 3.0: mora no fim da tela Dungeons (portao.js)
+export function registroSecao() {
   const todas = registroDungeons(), lista = todas.filter(passa).slice().reverse();
   const conta = k => k === "nomeadas" ? todas.filter(r => DUNGEON[r.tipo]?.nomeada).length : k === "todas" ? todas.length : todas.filter(r => r.tipo === k).length;
-  return `${header()}<div class="stack">
+  const mostra = tudo ? lista : lista.slice(0, PRIMEIRAS);
+  return `<div class="stack" id="sec-registro">
     ${panel("Registro de Dungeons", `<p class="small muted" style="margin-top:0">Toda dungeon vencida vira um card numerado. Só aparecem as que você já venceu.</p>
       <div class="row wrap dg-filtros" role="group" aria-label="Tipo">${FILTROS.map(([k, n]) => `<button class="btn sm ${filtro === k ? "primary" : "ghost"}" data-act="dgFiltro" data-k="${k}" aria-pressed="${filtro === k}">${n} <span class="num">${conta(k)}</span></button>`).join("")}</div>
       <div class="field" style="margin:10px 0 0"><label for="dg-rank">Rank</label><select id="dg-rank" data-chg="dgRank"><option value="">Todos</option>${RANKS.map(r => `<option value="${r}" ${rankF === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>`,
       "", `<span class="chip">${todas.length}</span>`)}
-    ${lista.length ? `<div class="dg-grade">${lista.map(r => { const D = DUNGEON[r.tipo] || DUNGEON.normal;
+    ${lista.length ? `<div class="dg-grade">${mostra.map(r => { const D = DUNGEON[r.tipo] || DUNGEON.normal;
       return `<button type="button" class="dg-card ${D.nomeada ? "nomeada" : ""}" style="--c:${D.cor}" data-act="dgFicha" data-id="${r.id}">
         ${portal(r)}<span class="dg-num">${numero(r) || "★"}</span><b class="dg-nome">${esc(D.nome)}</b>
         <span class="dg-info">Rank ${r.rank || "?"} · ${fmtDate(r.d, { day: "2-digit", month: "2-digit", year: "2-digit" })}</span></button>`; }).join("")}</div>`
       : panel("Nada por aqui", `<p class="muted small" style="margin:0">${todas.length ? "Nenhuma dungeon com esse filtro." : "Nenhuma dungeon vencida ainda. Quando uma se abrir, vença para ela entrar aqui."}</p>`)}
-    <a class="btn ghost block" href="#/portao">Dungeon aberta agora</a></div>`;
-};
+    ${lista.length > mostra.length ? `<button class="btn ghost block" data-act="dgTudo">Mostrar todas (${lista.length})</button>` : ""}</div>`;
+}
+actions.dgTudo = () => { tudo = true; refresh(); };
 
 actions.dgFiltro = ({ k }) => { filtro = k; refresh(); };
 actions.dgRank = (_, el) => { rankF = el.value; refresh(); };
@@ -57,5 +61,5 @@ actions.dgFicha = ({ id }) => {
     ${r.itens.length ? `<h3 style="margin:12px 0 4px">Exercícios</h3><ul class="list small">${r.itens.map(it => `<li><span class="grow" style="text-align:left">${esc(it.nome)}</span>${it.un === "rodada" ? "" : `<b class="num">${fmt(it.alvo)}${un(it)}</b>`}</li>`).join("")}</ul>` : ""}
     ${r.gps?.length ? `<ul class="list small">${r.gps.map(g => `<li><span class="grow" style="text-align:left">${esc(g.nome)} (GPS)</span><b class="num">${g.km} km</b></li>`).join("")}</ul>` : ""}
     <h3 style="margin:12px 0 4px">Recebido</h3>
-    <ul class="list small">${r.premios.length ? r.premios.map(p => `<li><span class="grow" style="text-align:left">${esc(p)}</span></li>`).join("") : `<li class="muted">—</li>`}</ul></div>`);
+    <ul class="list small">${r.premios.length ? r.premios.map(p => `<li><span class="grow" style="text-align:left">${esc(p.replace(/^Arsenal: /, "Artefato: "))}</span></li>`).join("") : `<li class="muted">—</li>`}</ul></div>`);
 };

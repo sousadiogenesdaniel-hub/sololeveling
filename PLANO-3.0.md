@@ -273,3 +273,16 @@ README e no Manual).
     - **[decidido em 30/12, feito]** Concluir um material dá o prêmio de uma missão: +100 XP, +100 Ouro e um baú, uma vez por
       material. Com prova final, só ao passar nela. Material de menos de 7 dias, do cadastro ao fim, conclui sem prêmio (senão
       um texto curto por dia viraria farm de XP). Não conta como missão na etapa, na sequência nem nos títulos.
+
+### Ritual e menu (30/12/2026, feitos na branch `versao-3`)
+
+43. **[feito]** Itens 5 a 8 (ritual): painel de identificação animado, Antes e Agora lado a lado, Meta maior embaixo, uma
+    frase só (Meu porquê, até 280 caracteres). As categorias Depois de uma falta, Zona de Penalidade, Semana perfeita e Dia
+    de Dungeon saíram; as frases delas foram para Geral. A Zona mostra o Meu porquê.
+44. **[feito]** Itens 9 a 13 (menu): ordem e nomes novos. O **Salão do Saber**, criado depois da lista, entrou logo depois de
+    Atividades extras, porque também é do dia a dia. Os endereços antigos (Fotos, Registro de Dungeons, relatório) levam
+    para o lugar novo.
+45. **[proposta enviada em 30/12]** Dungeons (item 32): https://claude.ai/artifact/T3e4EAjNXvSxwXPnsfnJbm. Achado que
+    motivou a proposta: os limites de tempo de hoje são fixos (20, 25 e 15 min) e o volume cresce com os máximos, então do
+    rank C em diante boa parte das dungeons não cabe no tempo nem sem descanso (circuito comum: 26 min no C, 37 no B, 48 no
+    A, 68 no S). O motor novo só é construído depois das respostas às 6 perguntas do documento.

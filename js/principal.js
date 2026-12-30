@@ -1,6 +1,6 @@
 // Trilha principal e secundárias (versão 2.5). Regras (a tela fica em views/principal-ui.js):
 // - O jogador escolhe UMA trilha principal; as outras são secundárias. Só a principal dá rank do jogador, escolha de
-//   classe (no D), comandantes (chefe da Dungeon de Rank), corpos de feitos (recordes e marcos) e itens do Arsenal.
+//   classe (no D), comandantes (chefe da Dungeon de Rank), corpos de feitos (recordes e marcos) e itens do Salão dos Artefatos.
 // - Secundária dá missão, XP, Ouro, sequência, títulos da trilha e rank da trilha. Dungeon de Rank vencida nela:
 //   +250 XP e +150 Ouro (na principal, +500 e +300), sem comandante.
 // - Promoção: quando uma secundária sobe de rank e fica igual ou acima da principal, o Sistema pergunta se quer trocar.

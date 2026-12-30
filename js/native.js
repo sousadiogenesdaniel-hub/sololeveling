@@ -1,7 +1,7 @@
 // Integração com o app Android (quando o app roda dentro da casca nativa).
 // No navegador comum, `nativo` é null e nada disto faz efeito.
 import { S } from "./store.js";
-import { curtas } from "./ritual.js";
+import { curtas, porqueCurto } from "./ritual.js";
 import { today } from "./util.js";
 import { inPenalty, emViagemDia } from "./game.js";
 import { passesParaAndroid } from "./passe.js";
@@ -46,7 +46,7 @@ export function syncNative() {
     gold: Math.round(S.game.gold), xp: Math.round(S.game.xp), // o toque de recolher só libera se der para pagar
     passes: passesParaAndroid(), // passe de viagem (app 2.6): o Android só aceita o que chegar antes das 20h da noite
     viagem: emViagemDia(), // 3.0: na Zona de Penalidade, o passe só libera com o modo viagem ligado
-    frases: { pen: curtas("penalidade"), toque: curtas("noite") }, // Meu porquê: uma linha nas telas de bloqueio (app 2.0)
+    frases: { pen: [porqueCurto()].filter(Boolean), toque: curtas("noite") }, // uma linha nas telas de bloqueio (app 2.0): o Meu porquê e as da Noite
     anki: S.saber?.anki?.on && S.saber.anki.baralho ? String(S.saber.anki.baralho.id) : "", // Salão do Saber: o baralho que o app 3.0 confere
     ...(cfg.lembreteHora != null ? { reminderHour: cfg.lembreteHora } : {}),
   };

@@ -134,7 +134,7 @@ export default {
     passivos: "Barro +1, Cristal +3, até +40", sorte: "Bronze +1%, até +10%",
     recado: { titulo: "Bilhete do dia" },
     cartaoTopo: "GOLEM DESPERTO", cartaoTxt: n => `Eu te dou um nome: ${n}.`,
-    final: "Golem de Praga", finalExige: "as 6 tábuas no Arsenal e o Cajado Branco", finalNega: "Ele continua dormindo",
+    final: "Golem de Praga", finalExige: "as 6 tábuas no Salão dos Artefatos e o Cajado Branco", finalNega: "Ele continua dormindo",
     finalFalha: ["ELE VOLTOU A DORMIR", "abriu os olhos, olhou para você e voltou a dormir"], finalNunca: "nunca vira pó",
     linhaCombustivel: "Cada recorde pessoal, marco (1.000 flexões, 100 km…), Dungeon vencida e chefe de Dungeon de Rank rende matéria-prima.",
   },

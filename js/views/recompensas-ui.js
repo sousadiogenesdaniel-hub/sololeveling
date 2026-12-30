@@ -123,7 +123,7 @@ async function mostrarBau(b) {
   await ganhoFx({ ouro: b.premios.reduce((n, p) => n + (+(/^\+(\d+) Ouro/.exec(p)?.[1]) || 0), 0) });
 }
 
-// Item novo no Arsenal. Lendários e relíquias têm a tela cheia
+// Item novo no Salão dos Artefatos. Lendários e relíquias têm a tela cheia
 export const arteDoItem = (it, tam = 260) => arteItem(it.dado === "classe" && formaAtual() ? { ...it, forma: formaAtual() } : it, { tam });
 export async function mostrarItem(it) {
   const rar = RAR[it.rar], sub = `${slotNome(it.slot)} · ${rar.nome}`, lend = it.rar === "lendario";
@@ -158,7 +158,7 @@ export async function mostrarTitulos(lista) {
 
 // ---- a classe -------------------------------------------------------------------------------------------
 // No rank E o jogador escolhe a classe e entra como Aprendiz (dá para trocar até o rank D). Ao vencer o chefe do D, a
-// mudança de classe abre a coleção, o Arsenal e o poder da semana.
+// mudança de classe abre a coleção, o Salão dos Artefatos e o poder da semana.
 const cartaClasse = (c, botao) => `<div class="classe cc-${c.id}${S.classe === c.id ? " minha" : ""}" style="--c:${c.graus.elite.cor}">
     <div class="cc-palco">${cenario(c.id, "D")}<div class="cc-figs">${["soldado", "cavaleiro", "elite"].map(g => { const [nome, detalhe] = [].concat(c.lista.D[g][0] || c.lista.C[g][0]); return arteCol({ grau: g, nome, detalhe, rank: "D" }, { tam: g === "cavaleiro" ? 104 : 78, classe: c.id }); }).join("")}</div></div>
     <div class="cc-txt"><div class="row between"><b class="mid">${c.nome}</b>${botao}</div><div class="cc-lema">${c.lema} “${c.palavra}.”</div><p class="small muted">${c.desc}</p></div></div>`;
@@ -187,7 +187,7 @@ export async function mudancaDeClasse() {
   await mostrarTitulos(checarConquistas());
   await mostrarItem(it);
   await aviso(`Você agora é um ${c.nome}`, `<p>${c.t.boasVindas(n)}</p>
-    <p class="small muted"><b>${esc(c.item.formas ? `${c.item.nome}: ${nomeForma("D")}` : c.item.nome)}</b> é a primeira peça do seu Arsenal. ${folga.f ? "A" : "O"} <b>${folga.nome}</b> sobe 1 por missão, e ${HP.folga} valem um dia de folga (${folga.folga}).
+    <p class="small muted"><b>${esc(c.item.formas ? `${c.item.nome}: ${nomeForma("D")}` : c.item.nome)}</b> é a primeira peça do seu Salão dos Artefatos. ${folga.f ? "A" : "O"} <b>${folga.nome}</b> sobe 1 por missão, e ${HP.folga} valem um dia de folga (${folga.folga}).
     As outras 20 peças caem das Dungeons.</p>`, { botao: `Ir para ${oExercito()}` });
   save(); go("exercito");
 }
@@ -201,7 +201,7 @@ export async function mostrarFormaNova(r) {
   const c = K(), f = c.item.formas[r]; save();
   await cenaFx(c.cenas[r]);
   (S.cenas ||= {})[c.id] = [...new Set([...(S.cenas[c.id] || []), r])]; save();
-  await aviso(f.nome, `<div style="display:grid;place-items:center">${arteDoItem(itemClasse(), 170)}</div><p>${f.desc}</p><p class="small muted">Você pode rever a cena na ficha ${c.id === "ranger" ? "de Ezer" : "do item"}, no Arsenal.</p>`);
+  await aviso(f.nome, `<div style="display:grid;place-items:center">${arteDoItem(itemClasse(), 170)}</div><p>${f.desc}</p><p class="small muted">Você pode rever a cena na ficha ${c.id === "ranger" ? "de Ezer" : "do item"}, no Salão dos Artefatos.</p>`);
   return true;
 }
 
@@ -232,16 +232,16 @@ export async function avisosDoSistema() {
     ${reg.total ? `<p class="small muted">As suas ${reg.total} sombras já entraram no Registro${reg.absorvidos ? ` (${reg.absorvidos} sem vaga foram absorvidas pelo exército)` : ""}.</p>` : ""}`, { botao: "Ver o Registro" });
   if (!S.ritualApresentado && S.profile) {
     S.ritualApresentado = true; save();
-    await aviso("Ritual do dia", `<p>Agora, na primeira abertura de cada dia, o Sistema pode lembrar <b>por que você começou</b>: a sua foto de antes, a de agora, a da meta e uma mensagem sua.</p>
-      <p class="small muted">Configure em <b>Mais → Meu porquê</b>. Enquanto estiver vazio, o ritual não aparece.</p>
+    await aviso("Ritual do dia", `<p>Agora, na primeira abertura de cada dia, o Sistema pode lembrar <b>por que você começou</b>: o seu rank, a sua foto de antes, a de agora, a da meta e a sua frase.</p>
+      <p class="small muted">Configure em <b>Perfil → Meu porquê</b>. Enquanto estiver vazio, o ritual não aparece.</p>
       <a class="btn primary block" href="#/porque" data-close>Configurar agora</a>`, { botao: "Depois" });
   }
   if (arsenal) {
     if (mig.ev) await celebrate([mig.ev]);
-    await aviso("O Arsenal chegou", `${possui("manto-necromante") ? `<p>São <b>21 peças do Necromante</b> para colecionar: 9 armas, 6 livros de invocação, 5 anéis e o seu Manto. Elas caem das Dungeons, nunca repetidas.</p>
+    await aviso("O Salão dos Artefatos chegou", `${possui("manto-necromante") ? `<p>São <b>21 peças do Necromante</b> para colecionar: 9 armas, 6 livros de invocação, 5 anéis e o seu Manto. Elas caem das Dungeons, nunca repetidas.</p>
       <p>O seu <b>Manto</b> agora guarda <b class="hpv">HP</b>: +1 por missão, por Dungeon vencida e por dia de atividades com 250 kcal. Com ${HP.folga} HP, troque por um dia de folga.</p>
-      <p class="small muted">O Marechal só se levanta com os 6 livros e o Manto no Arsenal.</p>` : ""}
-      ${mig.ouro ? `<p class="small">Os ${mig.velhos} itens provisórios saíram e viraram <b class="gold">+${mig.ouro} Ouro</b>.</p>` : ""}`, { botao: "Abrir o Arsenal" });
+      <p class="small muted">O Marechal só se levanta com os 6 livros e o Manto no Salão dos Artefatos.</p>` : ""}
+      ${mig.ouro ? `<p class="small">Os ${mig.velhos} itens provisórios saíram e viraram <b class="gold">+${mig.ouro} Ouro</b>.</p>` : ""}`, { botao: "Abrir o Salão dos Artefatos" });
   }
   for (const k of nomeados) {
     const N = NOMEADOS[k];

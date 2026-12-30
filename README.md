@@ -16,8 +16,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 | **Início** | Topo maior, com o título em destaque, Ouro e a energia da classe (rank D em diante); tocar no losango do rank abre o resumo do jogador (foto meta, rank, nível, artefatos, coleção e Janela de Status). Resumo do dia: missão diária (com a barra do caminho até a Dungeon de Rank: o que já foi, o que hoje soma e o que falta), impulso, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas, o estudo do dia), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
 | **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Dungeon de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
-| **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas (com as médias do período: consumo, gasto estimado, déficit e quanto ele dá em kg de gordura por semana, ao lado do ritmo real da balança e da fita), medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou até 100 kcal acima, a margem de erro; amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima; cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
-| **Mais** | Salão do Saber (estudos), Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais, com duas leituras e dois dias fixos), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
+| **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas (com as médias do período: consumo, gasto estimado, déficit e quanto ele dá em kg de gordura por semana, ao lado do ritmo real da balança e da fita), medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou até 100 kcal acima, a margem de erro; amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima; cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores; e, no fim, o Relatório semanal, com as semanas anteriores. |
+| **Mais** | Nesta ordem: Perfil (com o Meu porquê), Condição, Medidas (diárias, semanais e, no fim, as Fotos), Atividades extras, Salão do Saber, Dungeons (com o Registro das vencidas), Salão dos Títulos, Exército (com o nome da classe), Salão dos Artefatos, Diário, Loja, Penalidades, Impulso, Registro do Sistema e Bloqueio de apps. |
 
 ## Regras do jogo
 
@@ -106,7 +106,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   (50/50) entre Ouro e XP**, com um medalhão girando: **125 Ouro ou 100 XP** em semana sem falta; em semana com falta,
   **75 Ouro ou 60 XP** se as últimas 3 missões foram cumpridas (o descanso não quebra a sequência). O XP vale 80% do
   Ouro (nada opcional dá mais XP que a missão) e conta no teto semanal pelo valor em Ouro. Às vezes vem uma surpresa (sem itens do
-  Arsenal nem corpos). Cada vitória entra no Registro de Dungeons (card verde). **Bônus da dieta:** semana inteira
+  Salão dos Artefatos nem corpos). Cada vitória entra no Registro de Dungeons (card verde). **Bônus da dieta:** semana inteira
   dentro da meta de calorias, +150 (só em semana sem falta). Nada na Zona de Penalidade; até 300 de Ouro de bônus por
   semana. A semana do jogo começa no dia seguinte ao descanso (descanso na sexta → sábado a sexta). O rastreamento
   tem pausa (o tempo parado não conta).
@@ -131,7 +131,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   sequência e penalidade são do jogador; fase, etapa, fila, máximos, Avaliação e rank são de cada trilha. Com uma
   trilha só, nada disso aparece.
   - **Principal e secundárias.** Uma trilha é a **principal** (★): só ela dá o rank do jogador, a escolha da classe
-    (no D), os Comandantes, os corpos de feitos (recordes e marcos) e os itens do Arsenal. As secundárias valem a
+    (no D), os Comandantes, os corpos de feitos (recordes e marcos) e os itens do Salão dos Artefatos. As secundárias valem a
     missão, XP, Ouro e sequência, e têm rank e títulos próprios (ex.: "Corredor rank C"). Dungeon de Rank vencida
     numa secundária: +250 XP e +150 Ouro, sem comandante. Recorde ou marco de uma prova que só a secundária tem
     guarda o corpo **retido** (Exército → Corpos retidos) até ela virar a principal.
@@ -212,7 +212,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 
 - **Baú do Sistema:** toda missão concluída abre um baú com animação. Chances base: Comum 70% (10–40 Ouro), Raro 22%
   (60–100 Ouro ou "XP em dobro na próxima missão"), Épico 7% (150–250 Ouro), Lendário 1% (350–500 Ouro). Treino com
-  todas as séries no alvo dá +5% de sorte. Itens do Arsenal não caem do baú.
+  todas as séries no alvo dá +5% de sorte. Itens do Salão dos Artefatos não caem do baú.
 - **Recordes e marcos:** superar o melhor histórico numa prova (Avaliação ou Dungeon de Rank) mostra "Novo recorde!".
   Contadores da vida inteira (flexões, agachamentos, abdominais, barras, mergulhos, remadas, prancha, km) têm marcos
   (100, 500, 1.000…). **Relatório semanal** ao abrir o app no começo da semana do jogo, comparando com a anterior.
@@ -223,12 +223,12 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   a regularidade nos últimos 30 dias e 20% a sequência, na leitura e no Anki), Vitalidade (caminho até o peso-meta),
   Percepção (dias na meta de calorias nos últimos 60, ou desde o começo, cada dia com a meta que valia nele) e
   Disciplina (missões nos dias cobrados dos últimos 90).
-- **Títulos** com raridade (Comum, Raro, Épico, Lendário, Mítico), alguns secretos, na Sala dos Títulos: 24 para todos, 24
+- **Títulos** com raridade (Comum, Raro, Épico, Lendário, Mítico), alguns secretos, no Salão dos Títulos: 24 para todos, 24
   de trilha (cada personagem vê os das modalidades da trilha dele) e 9 por classe. A raridade segue o ponto da jornada em
   que o título cai no melhor ritmo (`js/lista-titulos.js`). Ex.: **O Incansável** = 295 km correndo (7 maratonas). O título
   escolhido aparece embaixo do nome; um título novo mais raro entra sozinho.
 - **Classes:** no rank E o jogador escolhe uma das cinco e entra como **Aprendiz** (dá para trocar até o rank D). Vencer
-  o chefe do rank D faz a mudança de classe: abre a coleção, o Arsenal, a energia e o poder da semana. A classe não muda
+  o chefe do rank D faz a mudança de classe: abre a coleção, o Salão dos Artefatos, a energia e o poder da semana. A classe não muda
   o treino, o XP nem o Ouro; muda a coleção, os poderes, as cores, as cenas e os títulos.
 
   | | Necromante | Ranger | Assassino | Tanque | Mago |
@@ -266,7 +266,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   crítico de 50%; no Mago você escolhe); B melhora o Ouro do baú; A ajuda nas tentativas; S dá um baú Épico ou melhor. O
   item do Trono chama todos de uma vez. Nada disso alivia penalidade.
 - **Item da classe e formas:** nas quatro classes novas o item muda de forma a cada rank, com cena própria (dá para rever
-  na ficha dele, no Arsenal). Quem entra num rank alto pela Medição começa na primeira forma e avança uma por semana.
+  na ficha dele, no Salão dos Artefatos). Quem entra num rank alto pela Medição começa na primeira forma e avança uma por semana.
   Ezer (Ranger) mora no topo do Exército e muda de lugar com o Vínculo; o forro do Manto de Annatar mostra um rosto por
   Fedai; o Beauséant leva gravado o total levantado, corrido ou repetido. Missão cumprida, recorde, falta, volta e folga
   têm um "momento" de cada classe (`js/momentos.js`).
@@ -275,7 +275,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   Ranger: mata à noite com névoa e vaga-lumes, aurora no S. Assassino: telhados e chuva fina. Tanque: muralha com tochas
   e brasas. Mago: estrelas e círculo de giz. Nas quatro novas, dourado só nos detalhes do S. A Zona de Penalidade
   (vermelha) vence tudo.
-- **Arsenal** (um por classe): 21 itens com desenho, história e poder: 9 armas, 6 itens de chance, 5 de XP e o item da
+- **Salão dos Artefatos** (um por classe): 21 itens com desenho, história e poder: 9 armas, 6 itens de chance, 5 de XP e o item da
   classe. Por rank: D 5, C 8, B 4, A 3, S 1. Os não obtidos aparecem como "???" com a raridade. Um de cada espaço
   equipado: **arma** = +5/10/15/25% de Ouro (missões, Dungeons e baús); **anel** (arreio, traje, armadura, adorno) = mesma
   % de XP; **livro** (chamado, fonte, símbolo, tábua) = +3/5/8/12 pontos na chance; **item da classe** = a energia. O item
@@ -361,24 +361,25 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   último resultado de cada uma, e ele entra uma vez.
 - **Registro de Dungeons:** cada dungeon vencida vira um card numerado por tipo (Dungeon #001, Red Dungeon #001,
   Dungeon de Emergência #001; as nomeadas só com o nome), com a cor do tipo (azul, vermelho, laranja), o desafio, os
-  exercícios, o tempo e o que foi recebido. Só aparecem as vencidas. Filtro por tipo e por rank (Mais → Registro de
-  Dungeons).
+  exercícios, o tempo e o que foi recebido. Só aparecem as vencidas. Filtro por tipo e por rank. Fica no fim de Mais → Dungeons.
 - **Abertura da Missão:** ao entrar na aba Missão, o personagem da classe aparece com "MISSÃO DIÁRIA" e o treino do
-  dia; completa na primeira vez do dia, curta nas outras. A imagem é a que você escolhe em Perfil e ajustes →
+  dia; completa na primeira vez do dia, curta nas outras. A imagem é a que você escolhe em Perfil →
   Abertura da Missão: fica só no aparelho (não vai para o repositório nem para o backup; só para o arquivo do Baixar fotos). Ao escolher, o fundo claro
   (o xadrez "falso" de PNG baixado da internet, ou branco) sai sozinho, se a opção estiver marcada; a imagem é
   recortada no contorno do personagem, preenche a altura da tela e é centralizada pelo personagem, não pelo meio do
   arquivo. Sem imagem escolhida: icons/classes/<classe>.png, se existir; senão, uma silhueta.
-- **Ritual do dia (Meu porquê):** na primeira abertura de cada dia, antes de qualquer aviso, uma tela com três fotos
-  de frente (Antes, que você escolhe; Agora, a foto de frente mais recente de Fotos; Meta, que você escolhe), a linha
-  do que falta e da missão de hoje, e uma mensagem sua escolhida pelo contexto (Geral, Depois de uma falta, Zona de
-  Penalidade, Semana perfeita, Dia de Teste ou Dungeon, Noite), sem repetir as últimas 3. O botão "Eu lembro" só ativa
-  depois de 5 s e precisa ser segurado. Configura em Mais → Meu porquê; vazio, o ritual não aparece. As mensagens de
-  Noite e da Zona de Penalidade com até 90 caracteres também aparecem numa linha nas telas de bloqueio (app Android 2.0).
+- **Ritual do dia (Meu porquê):** na primeira abertura de cada dia, antes de qualquer aviso, uma tela com o painel de
+  identificação do jogador (rank, nível, classe, título, dia da jornada e a missão de hoje, com animação de varredura),
+  as fotos de frente (Antes, que você escolhe, e Agora, a foto de frente mais recente, lado a lado; a Meta, maior,
+  embaixo) e **uma frase só, a do seu Meu porquê**, que não muda até você editar. O botão "Eu lembro" só ativa depois de
+  5 s e precisa ser segurado. Sem frase ainda, o próprio ritual oferece o campo para escrever. Configura em Perfil →
+  Meu porquê; vazio, o ritual não aparece. A frase também aparece na tela de bloqueio da Zona de Penalidade (até 90
+  caracteres; se for maior, vai a primeira frase ou o começo).
   **Mensagem ao abrir:** toda vez que o jogo abre (ou volta depois de 1 minuto fora), uma das suas mensagens aparece
-  por uns 2 segundos, sem foto ("[ O SISTEMA ]"), pela mesma escolha do ritual; um toque pula. No dia em que o ritual
-  aparece, ele já traz a mensagem. Da segunda abertura do dia em diante, as suas mensagens se alternam com frases da
-  classe (8 por classe, em rodízio). Liga e desliga em Mais → Meu porquê. Tudo fica só no aparelho.
+  por uns 2 segundos, sem foto ("[ O SISTEMA ]"), sem repetir as últimas 3; um toque pula. Duas categorias: **Geral** e
+  **Noite / toque de recolher** (das 20h às 5h; as de até 90 caracteres também vão para a tela do toque de recolher). Da
+  segunda abertura do dia em diante, as suas mensagens se alternam com frases da classe (8 por classe, em rodízio). Liga
+  e desliga em Perfil → Meu porquê. Tudo fica só no aparelho.
 - **Diário** (Mais → Diário): escrita livre, por data, com o dia em volta (missão, impulsos vencidos, sono). Não dá XP:
   é um lugar fora do jogo. Protegido por um PIN de 4 a 8 números e guardado criptografado (AES-GCM, chave tirada do PIN
   por PBKDF2): o backup leva o diário embaralhado. Sem o PIN não há como recuperar; dá só para apagar e começar de
@@ -386,7 +387,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   diário" e, no app Android 2.3, a tela do toque de recolher tem "Escrever em vez de abrir".
 - **Trilha escolhida:** cada trilha tem a sua animação com som ao ser iniciada (Calistenia: a silhueta sobe na barra;
   Corrida: contagem, pegadas e largada; Academia: a barra sobe acima da cabeça). O jogador começa sem trilha; o Início avisa que o jogo começa quando escolher.
-- **Card de conquista** para compartilhar no WhatsApp (rank, recorde, título, sombra, item do Arsenal, Dungeon, relatório). No app
+- **Card de conquista** para compartilhar no WhatsApp (rank, recorde, título, sombra, item do Salão dos Artefatos, Dungeon, relatório). No app
   Android precisa da versão 1.7.
 
 ## Como o treino é verificado
@@ -471,7 +472,7 @@ js/carga.js                               academia: máximo estimado, provas × 
 js/rank.js, principal.js                  trilha principal, rank do jogador, promoção, Medição e mínimo semanal
 js/ocr.js                                 leitura dos comprovantes de PIX (Tesseract.js, no aparelho)
 js/classes.js, js/classes/                as cinco classes: nomes, coleção, chefes, itens, cenas e textos
-js/colecao.js, premios.js                 coleção, poder da semana, formas, Arsenal, energia e baú (o mesmo motor em todas)
+js/colecao.js, premios.js                 coleção, poder da semana, formas, Salão dos Artefatos, energia e baú (o mesmo motor em todas)
 js/fx-classe.js, momentos.js              gestos, cenas, poder da semana, relíquias e momentos de cada classe
 js/arte/, arte-colecao.js, arte-itens.js  desenhos em SVG das peças, dos itens e dos cenários
 js/views/                                 telas
