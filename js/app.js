@@ -4,11 +4,10 @@ import { momento } from "./momentos.js";
 import { $, $$, today } from "./util.js";
 import { S, load, save } from "./store.js";
 import { actions, views, setRender } from "./core.js";
-import { processDays, inPenalty, applyAutoKcal, migrarCurva, migrarKcal, migrarEtapa80, levelInfo, isRestDay } from "./game.js";
-import { aplicarFoco } from "./tracks.js";
+import { inPenalty, applyAutoKcal, migrarCurva, migrarKcal, migrarEtapa80, levelInfo, isRestDay } from "./game.js";
 import { acertarPasses } from "./passe.js";
-import { obrigaPrincipal, principalId } from "./principal.js";
-import { showEvents, toast, sysMessage, aviso } from "./ui.js";
+import { fecharDias, trocaDevida } from "./personagens.js";
+import { showEvents, toast, aviso } from "./ui.js";
 import { celebrate, porqueFx } from "./fx.js";
 import "./views/home.js";
 import "./views/treino.js";
@@ -38,7 +37,9 @@ import { avisosDoSistema } from "./views/recompensas-ui.js";
 import { desperto } from "./classes.js";
 import { syncNative, keepScreenOn } from "./native.js";
 import { startWatch } from "./views/extras.js";
-import { onboarding } from "./views/perfil.js";
+import "./views/perfil.js";
+import { passoAbertura, telaAbertura } from "./views/despertar.js";
+import { salaoDeEntrada, contarTroca } from "./views/personagens.js";
 
 const TAB_OF = { inicio: "inicio", treino: "treino", comida: "comida", evolucao: "evolucao", relatorio: "evolucao" }; // o resto fica em "Mais"
 
@@ -46,13 +47,13 @@ function render() {
   const app = $("#app"), nav = $("#nav");
   document.body.classList.toggle("penalty", !!S.profile && inPenalty());
   aplicarTema();
-  if (!S.profile) { nav.classList.add("hidden"); app.innerHTML = onboarding(); return; }
+  const passo = passoAbertura(); // abertura do jogo: dados, classe, trilha e prêmios (também na chegada da versão 2)
+  if (passo) { nav.classList.add("hidden"); app.innerHTML = telaAbertura(passo); app.dataset.rota = ""; syncNative(); return; }
   nav.classList.remove("hidden");
   if (migrarKcal()) save(); // gasto dos treinos pelo conteúdo (2.5.1)
   if (migrarCondicao()) save(); // o Foco vira um campo do jogador (3.0)
   if (migrarEtapa80()) save(); // regra dos 80% na etapa (2.6.8)
   if (acertarPasses()) save(); // passe de viagem: confere o modo viagem ou cobra (2.6.9)
-  if (aplicarFoco(today(), obrigaPrincipal() ? principalId() : null)) save(); // com 2+ trilhas: a trilha do treino de hoje
   const [rota = "inicio", arg] = location.hash.replace(/^#\/?/, "").split("/");
   const view = views[rota] || views.inicio;
   const y = window.scrollY, same = app.dataset.rota === rota + "/" + (arg || "");
@@ -110,10 +111,15 @@ document.addEventListener("change", e => {
   if (el) actions[el.dataset.chg]?.({ ...el.dataset }, el, e);
 });
 window.addEventListener("hashchange", render);
+document.addEventListener("desperto", () => aoAbrir(true)); // fim da abertura (views/despertar.js)
 
 // Fecha os dias pendentes e mostra o relatório do Sistema
 function closeDays() {
-  const report = processDays();
+  const { report, chegou, caiu } = fecharDias(); // com a troca de personagem no meio, se foi pedida
+  if (chegou || caiu) return Promise.resolve(mostrarDias(report)).then(() => contarTroca({ chegou, caiu })).then(() => true);
+  return mostrarDias(report);
+}
+function mostrarDias(report) {
   const kcal = applyAutoKcal();
   if (kcal) setTimeout(() => toast(`Meta de calorias ajustada: ${kcal.antes} → ${kcal.nova} kcal`, 5000), report.length ? 800 : 0);
   if (!report.length) return !!kcal;
@@ -130,10 +136,12 @@ let avisando = false;
 let saiuEm = 0;
 const voltouAgora = () => { const v = !!saiuEm && Date.now() - saiuEm > 60000; saiuEm = 0; return v; };
 async function aoAbrir(sempre = false, abrindo = false) {
-  if (!S.profile) { if (sempre) render(); return; }
+  if (passoAbertura()) { if (sempre) render(); return; } // abertura do jogo
   if (avisando) return;
   avisando = true;
   try {
+    if (trocaDevida()) { conferirAnki(); const r = closeDays(); render(); await r; } // o ritual já é do personagem que chegou
+    if (abrindo && await salaoDeEntrada()) render();
     if (await ritualDoDia()) render(); // primeira abertura do dia: o ritual vem antes de tudo
     else if (abrindo && aberturaLigada() && !document.querySelector(".overlay, .fx")) { const txt = mensagemAbertura(); if (txt) await porqueFx(txt); }
     conferirAnki(); // antes de fechar os dias: o Anki que o app Android já viu zerado não vira falta
@@ -190,7 +198,7 @@ async function boot() {
   const mig = S.profile ? migrarCurva() : null; // curva de 100 níveis: avisa uma vez, antes do relatório do dia
   if (mig) save();
   render();
-  if (mig) {
+  if (mig && !passoAbertura()) {
     await celebrate([mig]);
     await aviso("O Sistema evoluiu", `<p>Agora são <b>100 níveis</b>, e eles sobem mais rápido no começo.
       Seu XP continua o mesmo (${S.game.xp.toLocaleString("pt-BR")} XP); o nível foi recalculado: <b>${mig.levelFrom} → <span class="glow">${mig.levelTo}</span></b>.</p>

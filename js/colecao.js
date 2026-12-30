@@ -120,8 +120,7 @@ export function nomeSombra(s) {
 export const temComandante = cmd => sombras().some(s => s.cmd === cmd) || corpos().some(c => c.cmd === cmd);
 
 // O chefe da Dungeon de Rank vencido deixa a pista de Comandante (o do S é o Marechal).
-// Se o comandante daquele rank já é seu (ex.: veio com a troca de principal), vira uma de Cavaleiro.
-// Só a trilha principal chama isto (2.5): numa secundária o chefe cai, mas não deixa nada.
+// Se o comandante daquele rank já é seu, vira uma de Cavaleiro.
 export function derrotarChefe(rank) {
   const corpo = temComandante(rank)
     ? novoCorpo({ grau: "cavaleiro", origem: `Chefe do rank ${rank} (de novo)` })

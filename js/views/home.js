@@ -1,6 +1,7 @@
 // Início: resumo rápido do dia
 import { exigidos } from "../condicao.js";
 import { nativeStatus, atualizacao } from "../native.js";
+import { modoDoDia, MODOS } from "./treino.js";
 import { views, actions, refresh } from "../core.js";
 import { S, photos } from "../store.js";
 import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate, fmtShort } from "../util.js";
@@ -119,7 +120,7 @@ function questCard() {
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
     <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>${barraRank(false)}`);
   const dividido = !!w?.partes && !w.in; // 1ª parte feita, falta a 2ª
-  const plan = w?.in || dividido ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Dungeon de Rank", modo: true } : workoutFor(t);
+  const plan = w?.in || dividido ? w.plano : modoDoDia() ? { titulo: MODOS[modoDoDia()].titulo, modo: true } : workoutFor(t);
   const estado = dividido ? `<span class="chip warn">Falta a 2ª parte</span>` : w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
   return panel("Missão diária", `
     <p class="mid">${esc(plan.titulo)}</p>
@@ -217,11 +218,11 @@ function reminders() {
   const dr = dungeonRankAberta();
   if (dr) items.push([`Dungeon de Rank ${dr.rank} aberta: ${dr.nome}`, `+${R.testeXp} XP`, "treino", "Entrar",
     dr.tipo === "segunda" ? `2ª entrada até ${fmtDate(dr.st.ate, { day: "2-digit", month: "2-digit" })}; vale a média das duas`
-      : dr.tipo === "final" ? "fim da fase: uma entrada basta" : "entrada antecipada, opcional: vale a média de 2 entradas"].map((x, i) => i === 4 && dr.st.partes.length > 1 ? `${x}. São ${dr.st.partes.length} dias; vencidos: ${dr.st.partes.filter(y => y.estado === "ok").length}` : x));
+      : dr.tipo === "atrasado" ? "o chefe do rank que a Medição pulou: uma entrada basta" : dr.tipo === "final" ? "fim da fase: uma entrada basta" : "entrada antecipada, opcional: vale a média de 2 entradas"].map((x, i) => i === 4 && dr.st.partes.length > 1 ? `${x}. São ${dr.st.partes.length} dias; vencidos: ${dr.st.partes.filter(y => y.estado === "ok").length}` : x));
   const lastPhoto = S.lastPhoto;
   if (!lastPhoto || daysBetween(lastPhoto, t) >= 7) items.push(["Fotos da semana pendentes", "", "fotos"]);
   if (!S.profile.home?.acc) items.push(["Cadastrar a localização da sua casa (para o ponto)", "", "perfil"]);
-  if (S.track && !(S.pr && Object.keys(S.pr).length)) items.push(["Fazer o Teste de Avaliação: seus máximos ajustam os treinos", "", "avaliacao"]);
+  if (S.track && !medicaoStatus()?.padrao && !(S.pr && Object.keys(S.pr).length)) items.push(["Fazer o Teste de Avaliação: seus máximos ajustam os treinos", "", "avaliacao"]);
   if (!items.length) return "";
   return panel("Lembretes", `<ul class="list">${items.map(([txt, premio, rota, botao = "Registrar", det = ""]) => `<li>
     <span class="grow">${txt} <span class="small ok">${premio}</span>${det ? `<br><span class="small muted">${det}</span>` : ""}</span>

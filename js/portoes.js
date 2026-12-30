@@ -6,7 +6,6 @@ import { today, addDays, uid } from "./util.js";
 import { possui } from "./premios.js";
 import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalForca, somarGasto, weightOn } from "./game.js";
 import { pr, currentPhase, testKey, temTag, combinada, ehCarga, ehTempo } from "./tracks.js";
-import { principalId } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
 import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, candidatoItem, itemNomeado, eventoHp, HP, RAR, itemBase } from "./premios.js";
 import { K, poderEquipado } from "./classes.js";
@@ -87,12 +86,12 @@ function desafio(tipo, mult = 1) {
 }
 
 // ---- conteúdo da dungeon: calistenia, corrida ou as duas ------------------------------------------
-// Sorteado ao abrir, pela trilha principal (até a 2.6.1 era a trilha em foco no dia): Calistenia 55% só força / 30%
+// Sorteado ao abrir, pela trilha: Calistenia 55% só força / 30%
 // as duas / 15% só corrida; Corrida o inverso; Academia e as outras 45 / 30 / 25. A intensidade segue o tipo (Red 30%
 // mais, Emergência 15% menos). Com a Academia ativa, a parte de força pode ser feita na academia (versaoAcademia).
 export const COMPOSICAO = { calistenia: { cal: .55, ambos: .30 }, corrida: { cal: .15, ambos: .30 }, outra: { cal: .45, ambos: .30 } };
 function composicao() {
-  const id = principalId() || S.track?.id, P = combinada(id) ? COMPOSICAO.outra : COMPOSICAO[["calistenia", "corrida"].find(x => temTag(x, id))] || COMPOSICAO.outra, r = Math.random();
+  const id = S.track?.id, P = combinada(id) ? COMPOSICAO.outra : COMPOSICAO[["calistenia", "corrida"].find(x => temTag(x, id))] || COMPOSICAO.outra, r = Math.random();
   return r < P.cal ? "cal" : r < P.cal + P.ambos ? "ambos" : "cor";
 }
 // Base da corrida: a corrida mais longa dos últimos 60 dias pelo GPS (com o ritmo dela); sem nenhuma, a prova
@@ -372,6 +371,11 @@ export function desafioNomeado() {
 }
 
 // Atualiza os dois Portões (ao abrir o app). Devolve os que acabaram de abrir (para o aviso).
+// O personagem ficou `n` dias deslogado: o que estava aberto ou marcado espera por ele
+export function adiarPrazos(n) {
+  for (const p of Object.values(S.portoes || {})) if (p.status === "aberto") { p.fecha = addDays(p.fecha, n); if (p.abertoEm) p.abertoEm = addDays(p.abertoEm, n); }
+  for (const g of Object.values(S.nomeados || {})) for (const k of ["prazo", "dia", "abreEm"]) if (g[k] && g.status !== "vencido") g[k] = addDays(g[k], n);
+}
 export function atualizarNomeados() {
   const t = today(), rank = levelInfo().rank, abriram = [];
   for (const [k, N] of Object.entries(NOMEADOS)) {

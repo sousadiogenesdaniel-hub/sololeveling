@@ -7,7 +7,6 @@
 // No fim da fase, a Dungeon de Rank libera o rank seguinte e revela a próxima meta.
 import { S } from "./store.js";
 import { today, addDays, daysBetween } from "./util.js";
-import { principalId } from "./rank.js";
 import { registrarRecorde } from "./feitos.js";
 import { nomeDungeonRank } from "./classes.js";
 import { situacao } from "./proporcoes.js";
@@ -62,61 +61,10 @@ export function currentPhase() {
   const t = currentTrack(); if (!t) return null;
   return t.phases[Math.min(progress().phase, t.phases.length - 1)];
 }
+// Topo da trilha (rank S vencido): a missão continua, na etapa final da última fase (manutenção)
 export const trackFinished = () => { const t = currentTrack(); return !!t && progress().phase >= t.phases.length; };
-const concluida = id => (S.progress?.[id]?.phase || 0) >= trackById(id).phases.length;
-
-// ---- várias trilhas ----------------------------------------------------------------------
-// S.ativas = trilhas iniciadas. Com uma só, tudo funciona como antes. Com duas ou mais, a missão do dia é uma
-// só (qualquer trilha ativa vale) e cada trilha tem fase, etapa, fila, máximos e rank próprios.
-// S.track é a trilha "em foco" (a do treino de hoje).
-export const ativas = () => {
-  if (!S.ativas) S.ativas = S.track ? [S.track.id] : [];
-  return S.ativas;
-};
-export const multi = () => ativas().length > 1;
-// Ainda há cobrança de missão: alguma trilha ativa não foi concluída
-export const todasConcluidas = () => !ativas().length ? !!S.track && trackFinished() : ativas().every(concluida);
-
-export function setFoco(id) {
-  S.track = { id, startDate: progress(id).inicio || S.track?.startDate || today() };
-}
-// Treino de pernas pesado (para não emendar dois no mesmo par de pernas)
-export const pesaPernas = (trackId, titulo = "") => soCorrida(trackId) ? /Tiros|Ritmo|Longão/.test(titulo) : /^Pernas/.test(titulo);
-function proximoTitulo(id) {
-  const t = trackById(id), p = progress(id);
-  return t.phases[Math.min(p.phase, t.phases.length - 1)].days[p.nextIdx ?? 0]?.[0] || "";
-}
-// Trilha sugerida para o dia: a que está há mais tempo sem treino; se ontem foi pernas pesado e a sugerida
-// também seria, e outra trilha não, sugere a outra
-export function trilhaSugerida(date = today()) {
-  const ids = ativas().filter(id => !concluida(id));
-  if (!ids.length) return S.track?.id || null;
-  const ultimo = id => Object.keys(S.days).filter(d => d < date && S.days[d].workout?.done && S.days[d].workout.trackId === id).sort().pop() || "";
-  const ordem = [...ids].sort((a, b) => ultimo(a).localeCompare(ultimo(b)) || (a === S.track?.id ? -1 : b === S.track?.id ? 1 : 0));
-  const ontem = S.days[addDays(date, -1)]?.workout;
-  if (ontem?.done && pesaPernas(ontem.trackId, ontem.plano?.titulo) && pesaPernas(ordem[0], proximoTitulo(ordem[0]))) {
-    const leve = ordem.find(id => !pesaPernas(id, proximoTitulo(id)));
-    if (leve) return leve;
-  }
-  return ordem[0];
-}
-// Escolhe a trilha em foco do dia (só com 2+ trilhas): a do treino em andamento, a escolhida para o segundo treino,
-// a da missão já feita, a escolhida hoje ou a sugerida. forcar = a principal, quando o mínimo semanal dela obriga
-// (só para a missão que ainda não começou). Devolve true se mudou.
-export function aplicarFoco(date = today(), forcar = null) {
-  if (!multi()) return false;
-  const antes = S.track?.id, dd = S.days[date], w = dd?.workout, w2 = dd?.treino2;
-  let id;
-  if (w2?.in && !w2.done) id = w2.trackId;
-  else if (w?.in && !w.done) id = w.trackId;
-  else if (dd?.foco2 && ativas().includes(dd.foco2) && !w2?.done) id = dd.foco2;
-  else if (w?.done && w.trackId) id = w.trackId;
-  else if (forcar && ativas().includes(forcar)) id = forcar;
-  else if (S.focoDia?.d === date && ativas().includes(S.focoDia.id)) id = S.focoDia.id;
-  else id = trilhaSugerida(date);
-  if (id && id !== antes) setFoco(id);
-  return !!id && id !== antes;
-}
+// Uma trilha por personagem (3.0): lista com ela, ou vazia
+export const ativas = () => S.track ? [S.track.id] : [];
 
 // ---- Dungeon de Rank (antes "Teste de Rank") -------------------------------------------------
 // Cada rank tem a sua dungeon, com nome próprio e chefe da classe do jogador (js/classes/), e a cor do rank que ela dá.
@@ -125,33 +73,38 @@ export function aplicarFoco(date = today(), forcar = null) {
 // Entrada antecipada: a partir da metade das etapas da fase (ex.: etapa 5 de 8), vale pela MÉDIA de 2 entradas
 // em dias diferentes (a 2ª de 2 a 7 dias depois da 1ª): separa um dia inspirado do seu nível real.
 // Não venceu: nova entrada em 7 dias (o resultado é autodeclarado; evita "chutar até passar").
-// Confirmação (2.5): a trilha principal com rank medido acima do reconhecido sobe um degrau por vez: a cada 14 dias
-// abre a Dungeon de Rank do degrau seguinte (uma entrada). Enquanto houver degrau, ela vem no lugar da dungeon da fase.
+// Ranks pulados na Medição de Rank: o chefe de cada um vem depois, um por semana e em ordem (medicao.js). As provas são as
+// do rank medido (a meia e a maratona, só na última luta).
 export { nomeDungeonRank };
 export const TEST_COOLDOWN = 7;
 export const JANELA_2A = { de: 2, ate: 7 };
 export const earlyFrom = ph => Math.ceil(ph.stages / 2) + 1;
-export const CONF_DIAS = 14;
-// Degrau de confirmação aberto na trilha principal? { ph (fase cujas provas valem), rank, nextTry }
-export function confirmacaoStatus(id = S.track?.id) {
-  const p = S.progress?.[id], t = trackById(id);
-  if (!p || !t?.phases || id !== principalId() || p.conf == null || p.conf >= p.phase) return null;
-  const ph = t.phases[p.conf], next = addDays(p.confDesde || today(), CONF_DIAS);
-  return { ph, rank: ph.rank, nextTry: next > today() ? next : null };
+export const CHEFE_DIAS = 7;
+// O próximo chefe pulado: { ph (as provas da luta, com o rank do chefe), rank, medido, nextTry }
+export function chefeAtrasado(id = S.track?.id) {
+  const p = S.progress?.[id], a = p?.atras, t = trackById(id);
+  if (!a || !t || a.prox >= a.ate) return null;
+  const dele = t.phases[a.prox], base = t.phases[a.ate - 1], ultima = a.prox + 1 === a.ate;
+  const provas = ultima ? base.tests : base.tests.filter(x => !umaVez([x])), f = provas.length ? base : dele;
+  const tests = provas.length ? provas : dele.tests.filter(x => !umaVez([x]) || dele.tests.length === 1);
+  const next = a.desde ? addDays(a.desde, umaVez(tests) ? 21 : CHEFE_DIAS) : null; // meia e maratona: 3 semanas depois da última luta
+  return { ph: { ...f, tests, rank: dele.rank, grupos: ultima || !f.grupos ? f.grupos : f.grupos.slice(0, 1 + Math.max(...tests.map(x => x[3] || 0))) },
+    rank: dele.rank, medido: base.rank, nextTry: next > today() ? next : null };
 }
 // Dungeon de Rank em mais de um dia (3.0): as provas do A e do S (e a corrida das combinadas, do B em diante) são
 // divididas em grupos (ph.grupos), um por dia, em qualquer ordem. Cada parte é como uma dungeon pequena: abre, pede uma
 // ou duas entradas, e a parte vencida vale por 21 dias enquanto você faz as outras. Quem não vence uma parte refaz só
 // ela, em 7 dias. Vencidas todas, o chefe cai. Uma meia ou uma maratona não se repete na mesma semana: nessas, uma
 // entrada basta, mesmo na antecipada.
-// p.provas = { chave (fase ou degrau), g: { [grupo]: { t1: {d, vals}, ok: {d, vals}, falhou: d } } }
+// p.provas (e p.provasAtras, do chefe pulado) = { chave (fase ou rank), g: { [grupo]: { t1: {d, vals}, ok: {d, vals}, falhou: d } } }
 export const PARTE_VALE = 21;
 export const gruposDe = ph => (ph.grupos || [null]).map((nome, g) => ({ g, nome, tests: ph.tests.filter(t => (t[3] || 0) === g) }));
 const umaVez = tests => tests.some(([, m, un]) => un === "t21" || un === "t42" || (un === "km" && m >= 21));
-const chaveProvas = (p, conf) => conf ? `c${p.conf}` : `f${p.phase}`;
+const chaveProvas = (p, atras) => atras ? `c${p.atras.prox}` : `f${p.phase}`;
+const gaveta = atras => atras ? "provasAtras" : "provas"; // as duas podem correr juntas: a da fase e a do chefe pulado
 function registroProvas(p, ph, conf) {
-  const chave = chaveProvas(p, conf);
-  if (p.provas?.chave === chave) return p.provas;
+  const chave = chaveProvas(p, conf), k = gaveta(conf);
+  if (p[k]?.chave === chave) return p[k];
   const g = {}; // antes da 3.0: uma entrada só, com p.antecipada (1ª) e p.lastTestTry (última que não venceu)
   if (!conf) gruposDe(ph).forEach(x => { if (p.lastTestTry) g[x.g] = { falhou: p.lastTestTry }; });
   if (!conf && !ph.grupos && p.antecipada?.fase === p.phase) (g[0] ||= {}).t1 = { d: p.antecipada.d, vals: p.antecipada.vals };
@@ -159,10 +112,10 @@ function registroProvas(p, ph, conf) {
 }
 // Grava o resultado de uma parte: campo = "t1" (1ª entrada), "ok" (vencida) ou "falhou"
 export function gravarParte(st, g, campo, vals) {
-  const p = progress(), r = p.provas = registroProvas(p, st.ph, st.conf);
+  const p = progress(), r = p[gaveta(st.atras)] = registroProvas(p, st.ph, st.atras);
   delete p.antecipada;
   r.g[g] = campo === "falhou" ? { falhou: today() } : { ...(campo === "t1" ? { t1: { d: today(), vals } } : { ok: { d: today(), vals } }) };
-  if (campo === "falhou" && !st.conf) p.lastTestTry = today();
+  if (campo === "falhou" && !st.atras) p.lastTestTry = today();
 }
 function parteStatus({ g, nome, tests }, rec = {}, early, conf) {
   const base = { g, nome, tests };
@@ -177,35 +130,34 @@ function parteStatus({ g, nome, tests }, rec = {}, early, conf) {
   return { ...base, estado: "aberta", tentativa: duas ? 1 : null, expirou: duas && rec.t1 ? rec.t1.d : null, nextTry: null };
 }
 export function testStatus() {
-  const cur = currentPhase(), p = progress();
-  if (!cur || trackFinished()) return null;
-  const conf = confirmacaoStatus(), ph = conf ? conf.ph : cur;
-  const full = p.week > ph.stages, early = !conf && !full && p.week >= earlyFrom(ph);
-  if (!conf && !full && !early) return null;
-  const reg = registroProvas(p, ph, !!conf), partes = gruposDe(ph).map(x => parteStatus(x, reg.g[x.g], early, !!conf));
+  const cur = currentPhase(), p = progress(); if (!cur) return null;
+  const fim = trackFinished(), full = !fim && p.week > cur.stages, cedo = !fim && !full && p.week >= earlyFrom(cur);
+  const ch = chefeAtrasado(), atras = ch && (!ch.nextTry || !(full || cedo)) ? ch : null; // chefe pulado à espera não segura a dungeon da fase
+  if (!atras && !full && !cedo) return null;
+  const ph = atras ? atras.ph : cur, early = !atras && cedo;
+  const reg = registroProvas(p, ph, !!atras), partes = gruposDe(ph).map(x => parteStatus(x, reg.g[x.g], early, !!atras));
   const abertas = partes.filter(x => x.estado === "aberta"), espera = partes.filter(x => x.estado === "espera").sort((a, b) => a.nextTry.localeCompare(b.nextTry));
   const foco = abertas[0] || espera[0] || partes[0];
-  return { ph, rank: ph.rank, early, conf: !!conf, partes, tentativa: foco.tentativa ?? null, t1: foco.t1, de: foco.de, ate: foco.ate, expirou: foco.expirou,
-    nextTry: conf?.nextTry || (abertas.length ? null : foco.nextTry || null) };
+  return { ph, rank: ph.rank, early, atras: !!atras, medido: atras?.medido, partes, tentativa: foco.tentativa ?? null, t1: foco.t1, de: foco.de, ate: foco.ate, expirou: foco.expirou,
+    nextTry: atras?.nextTry || (abertas.length ? null : foco.nextTry || null) };
 }
 export const testUnlocked = () => !!testStatus();
 // A Dungeon de Rank está aberta agora (dá para entrar hoje)? Devolve o que anunciar, ou null.
-// A chave muda quando ela abre (antecipada, confirmação ou no fim da fase), quando a 2ª entrada abre e quando
+// A chave muda quando ela abre (antecipada, chefe pulado ou no fim da fase), quando a 2ª entrada abre e quando
 // reabre depois de 7 dias: o Sistema anuncia cada uma, uma vez.
 export function dungeonRankAberta() {
   const st = testStatus(), p = progress();
   if (!st || st.nextTry || !S.track) return null;
-  const ph = st.ph, tipo = st.conf ? "confirmacao" : st.tentativa === 2 ? "segunda" : st.early ? "antecipada" : "final";
-  const chave = [S.track.id, p.phase, tipo, st.conf ? `${p.conf}:${p.confDesde}` : p.lastTestTry || "", st.t1?.d || ""].join("|");
-  return { st, ph, rank: ph.rank, nome: nomeDungeonRank(ph.rank), tipo, reabriu: !st.conf && !!p.lastTestTry && tipo !== "segunda", chave };
+  const ph = st.ph, tipo = st.atras ? "atrasado" : st.tentativa === 2 ? "segunda" : st.early ? "antecipada" : "final";
+  const chave = [S.track.id, p.phase, tipo, st.atras ? `${p.atras.prox}:${p.atras.desde || ""}` : p.lastTestTry || "", st.t1?.d || ""].join("|");
+  return { st, ph, rank: ph.rank, nome: nomeDungeonRank(ph.rank), tipo, reabriu: !st.atras && !!p.lastTestTry && tipo !== "segunda", chave };
 }
 
-// ---- Medição de Rank (2.5) ----------------------------------------------------------------------
-// A primeira missão de toda trilha nova (como o teste de despertar dos caçadores): as provas de TODOS os ranks da
+// ---- Medição de Rank ------------------------------------------------------------------------------
+// A primeira missão de um personagem novo (como o teste de despertar dos caçadores): as provas de TODOS os ranks da
 // trilha, pela média de 2 medições em dias diferentes (a 2ª de 2 a 7 dias depois da 1ª). O rank medido é o maior em
-// que todas as provas dele e dos ranks de baixo batem a meta. Ele é provisório: a trilha vai direto para a fase dele,
-// mas só vira rank do jogador pela regra da principal (principal.js). Trilha ainda na 1ª fase que nunca mediu também
-// pode medir (opcional). p.medicao = { pendente (trilha nova: é a missão padrão), t1: {d, vals}, feito, rank, pulou }.
+// que todas as provas dele e dos ranks de baixo batem a meta, e vale na hora (medicao.js). Prova em branco vale zero, a
+// não ser que uma mais difícil já a cubra. Quem ainda está na 1ª fase e nunca mediu também pode medir (opcional). p.medicao = { pendente (trilha nova: é a missão padrão), t1: {d, vals}, feito, rank, pulou }.
 export function provasMedicao(id = S.track?.id) {
   const t = trackById(id), m = new Map();
   for (const ph of t?.phases || []) for (const [n, meta, un] of ph.tests) {
@@ -215,11 +167,18 @@ export function provasMedicao(id = S.track?.id) {
   }
   return [...m.values()];
 }
+// Prova coberta por uma mais difícil: quem faz barra fixa não precisa medir a remada
+const COBRE = {
+  remadas: v => v.barra >= 5, joelhos: v => v.pernasRetas >= 8, barraPeito: v => v.muscleUp >= 1, parada: v => v.hspu >= 1,
+  bandeiraAberta: v => v.bandeira >= 3, pike: v => v.pikeAlto >= 8 || v.hspu >= 3, pikeAlto: v => v.hspu >= 3,
+};
+const bate = (key, meta, un, v) => (v[key] || 0) >= meta - 1e-9 || !!COBRE[key]?.(v)
+  || (un === "km" && Object.entries(DIST).some(([k, km]) => v[k] > 0 && km >= meta - 1e-9));
 // Maior rank (índice) em que as provas de todas as fases até ele batem a meta
 export function rankMedido(id, vals) {
   let r = 0;
   for (const ph of trackById(id)?.phases || []) {
-    if (ph.tests.every(([n, meta]) => (vals[testKey(n) || n] || 0) >= meta - 1e-9) && vOk(ph)) r++; else break;
+    if (ph.tests.every(([n, meta, un]) => bate(testKey(n) || n, meta, un, vals)) && vOk(ph)) r++; else break;
   }
   return r;
 }
@@ -313,12 +272,6 @@ export const EX_KEY = {
 // Habilidades: treinadas longe da falha (a calibragem fica mais baixa que a das séries comuns)
 const HABILIDADES = new Set(["muscleUp", "hspu", "bandeira", "bandeiraAberta", "barraPeito", "parada"]);
 export const testKey = nome => TEST_KEY[nome] || null;
-// Corpo de feito retido (2.5): só a principal dá corpos de feitos. Se o feito é de uma trilha secundária ativa e a
-// principal não tem esse exercício, devolve a secundária (o corpo fica retido nela); senão null (vai para o Exército).
-export function trilhaRetem(tem) {
-  const pri = principalId(), donos = ativas().filter(tem);
-  return !donos.length || donos.includes(pri) ? null : donos[0];
-}
 const chavesProva = {};
 export const temProva = (id, key) => (chavesProva[id] ||= new Set((trackById(id)?.phases || []).flatMap(ph => ph.tests.map(([n]) => testKey(n))))).has(key);
 export const pr = key => S.pr?.[key]?.v ?? null;
@@ -340,11 +293,11 @@ export function setPR(key, v, date = today(), origem = null, extra = null) {
   const nome = (Object.keys(TEST_KEY).find(n => TEST_KEY[n] === key) || key).replace(/ seguid[oa]s$/, "");
   if (ehTempo(key)) { // quem fecha a prova também correu a distância sem parar
     if (!(pr("corrida") >= DIST[key])) S.pr.corrida = { v: DIST[key], d: date, best: Math.max(DIST[key], S.pr.corrida?.best ?? 0) };
-    return old?.best != null && v > old.best + 1e-9 ? registrarRecorde(key, `${nome}, tempo`, tempoTxt(minDe(old.best, key)), tempoTxt(minDe(v, key)), trilhaRetem(id => temProva(id, key))) : null;
+    return old?.best != null && v > old.best + 1e-9 ? registrarRecorde(key, `${nome}, tempo`, tempoTxt(minDe(old.best, key)), tempoTxt(minDe(v, key))) : null;
   }
   if (kg) return old?.bestKg != null && kg > old.bestKg
-    ? registrarRecorde(key, `${nome} (máximo estimado, kg)`, Math.round(old.bestKg), Math.round(kg), trilhaRetem(id => temProva(id, key))) : null;
-  if (old?.best != null && v > old.best) return registrarRecorde(key, nome, old.best, v, trilhaRetem(id => temProva(id, key)));
+    ? registrarRecorde(key, `${nome} (máximo estimado, kg)`, Math.round(old.bestKg), Math.round(kg)) : null;
+  if (old?.best != null && v > old.best) return registrarRecorde(key, nome, old.best, v);
   return null;
 }
 
@@ -488,8 +441,8 @@ export function workoutFor(date, indoor = false) {
 }
 function workoutBase(date, indoor = false) {
   const t = currentTrack(), ph = currentPhase(); if (!t || !ph) return null;
-  const p = progress(), stage = Math.min(p.week, ph.stages), k = ph.stages > 1 ? (stage - 1) / (ph.stages - 1) : 1;
-  const leve = isDeload(stage, ph.stages), idx = workoutIndex(), comb = combinada(t.id);
+  const p = progress(), fim = trackFinished(), stage = fim ? ph.stages : Math.min(p.week, ph.stages), k = ph.stages > 1 ? (stage - 1) / (ph.stages - 1) : 1;
+  const leve = fim ? p.week % DELOAD_EVERY === 0 : isDeload(stage, ph.stages), idx = workoutIndex(), comb = combinada(t.id);
   const [titulo, exs, op] = indoor && soCorrida(t.id) ? runIndoor : ph.days[idx], aj = comb ? fatorCorrida(ph, k, date) : null;
   return {
     idx, titulo, stage, stages: ph.stages, leve, ...(op?.barraAlta ? { barraAlta: true } : {}), ...(comb ? { combinado: true } : {}),

@@ -1,13 +1,12 @@
 // Grandes Prêmios (3.0): cinco prêmios do mundo real na vida inteira, um por rank (D a S), escolhidos pelo jogador no
 // começo. O rank é o preço: não custam Ouro. São da pessoa, não do personagem, e o que foi liberado fica liberado.
 // Trava: quando a Dungeon de Rank abre, o prêmio daquele rank não muda mais.
-// S.grandes = { avisado, D: { nome, preco, foto, salvoEm, travado, liberado, resgate: { d, foto } }, … }
+// S.grandes = { avisado, direito: { rank: dia }, D: { nome, preco, foto, salvoEm, travado, liberado, resgate: { d, foto } }, … }
 // As fotos ficam só no aparelho (store "photos", tipo "grande").
 import { S, save, photos } from "./store.js";
 import { today } from "./util.js";
 import { levelInfo, RANK_ORDER } from "./game.js";
 import { SESSIONS_PER_STAGE, trackById, dungeonRankAberta } from "./tracks.js";
-import { principalId } from "./rank.js";
 
 export const RANKS_G = ["D", "C", "B", "A", "S"];
 export const grandes = () => (S.grandes ||= {});
@@ -15,7 +14,10 @@ export const grande = r => S.grandes?.[r] || null;
 export const quantos = () => RANKS_G.filter(r => grande(r)?.nome).length;
 export const fotoId = (r, resgate = false) => `grande-${r}${resgate ? "-meu" : ""}`;
 const idx = r => RANK_ORDER.indexOf(r);
-export const conquistado = r => idx(levelInfo().rank) >= idx(r);
+// Rank pulado na Medição: o prêmio dele abre quando o chefe dele cair (tracks.js, chefeAtrasado)
+const pulado = r => { const a = S.progress?.[S.track?.id]?.atras; return !!a && idx(r) > a.prox && idx(r) <= a.ate; };
+// O direito é da pessoa: rank vencido por um personagem continua valendo quando ela joga com outro (S.grandes.direito)
+export const conquistado = r => !!S.grandes?.direito?.[r] || idx(levelInfo().rank) >= idx(r) && !pulado(r);
 export const proximoRank = () => RANKS_G.find(r => !conquistado(r)) || null;
 
 // "vazio" · "guardado" (dá para trocar) · "travado" (a Dungeon de Rank já abriu) · "liberado" · "resgatado"
@@ -23,15 +25,16 @@ export function estado(r) {
   const g = grande(r); if (!g?.nome) return "vazio";
   return g.resgate ? "resgatado" : g.liberado ? "liberado" : g.travado ? "travado" : "guardado";
 }
-// A Dungeon de Rank deste rank está aberta agora (na trilha principal)?
+// A Dungeon de Rank deste rank está aberta agora?
 export function dungeonAberta(r) {
-  const a = S.track?.id === principalId() ? dungeonRankAberta() : null; return a?.rank === r;
+  const a = dungeonRankAberta(); return a?.rank === r;
 }
 // Confere travas e liberações. Devolve os ranks liberados agora (os que ainda vão ter a animação ficam em S.grandes.fila).
 export function conferirGrandes(t = today()) {
-  if (!S.profile || !S.grandes) return [];
+  if (!S.profile || !S.v3) return [];
   const G = grandes(), novos = [];
   for (const r of RANKS_G) {
+    if (conquistado(r) && !G.direito?.[r]) (G.direito ||= {})[r] = t;
     const g = G[r]; if (!g?.nome) continue;
     if (!g.travado && !g.liberado && dungeonAberta(r)) g.travado = t;
     if (!g.liberado && conquistado(r)) { g.liberado = t; G.fila = [...new Set([...(G.fila || []), r])]; novos.push(r); }
@@ -62,9 +65,9 @@ export async function fotosGrandes() {
   return m;
 }
 
-// Meses até o rank, treinando todo dia no ritmo da trilha principal (cada etapa é uma semana de 6 treinos)
+// Meses até o rank, treinando todo dia no ritmo da trilha (cada etapa é uma semana de 6 treinos)
 export function mesesAte(r) {
-  const t = trackById(principalId() || S.track?.id), p = S.progress?.[t?.id]; if (!t?.phases || conquistado(r)) return 0;
+  const t = trackById(S.track?.id), p = S.progress?.[t?.id]; if (!t?.phases || conquistado(r)) return 0;
   let sem = 0;
   t.phases.forEach((ph, i) => {
     if (idx(ph.rank) > idx(r) || i < (p?.phase || 0)) return;

@@ -100,10 +100,10 @@ function somaPeriodo(de, ate) {
   for (let d = de; d <= ate; d = addDays(d, 1)) { const x = resumoDia(d); if (!x.ex.length) continue; r.dias++; r.kcal += x.kcal; r.min += x.min; r.km += x.km; r.passos += x.passos; r.xp += x.xp; }
   return r;
 }
-// Segundo treino do dia (2.5): já entra nas faixas; a mesma sessão não deve ser registrada de novo aqui
+// Treino no dia de descanso: já entra nas faixas; a mesma sessão não deve ser registrada de novo aqui
 function treino2Hoje(t) {
   const w = S.days[t]?.treino2; if (!w?.done) return "";
-  return `<p class="small ok" style="margin:0 0 6px">Segundo treino da Missão (${esc(w.plano.titulo)}): ~${fmt(w.kcal)} kcal já contam aqui. Não registre essa mesma sessão de novo.</p>`;
+  return `<p class="small ok" style="margin:0 0 6px">Treino no descanso (${esc(w.plano.titulo)}): ~${fmt(w.kcal)} kcal já contam aqui. Não registre essa mesma sessão de novo.</p>`;
 }
 // Barra do dia até as faixas de 250, 500 e 700 kcal (com as calorias que contam: à mão, metade)
 function faixasHoje(t) {

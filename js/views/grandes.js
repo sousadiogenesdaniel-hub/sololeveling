@@ -46,12 +46,15 @@ const EXPLICA = `<p style="margin-top:0">Estes prêmios são <b>raros</b>: só <
     <li><b>Venceu a Dungeon de Rank, o prêmio daquele rank abre</b> na Loja, e continua aberto para sempre.</li>
     <li><b>Dá para trocar até a Dungeon de Rank dele abrir.</b> Depois, trava.</li>
     <li>Não custam Ouro. O preço em reais é opcional: com ele, o Sistema diz quanto guardar por mês.</li></ul>`;
-views.grandes = () => `${header()}<div class="stack">
-  ${panel("Grandes Prêmios", EXPLICA, "", `<span class="chip">${G.quantos()} de 5</span>`)}
-  ${G.RANKS_G.map(r => { const g = G.grande(r), e = G.estado(r);
+const linhas = () => `${G.RANKS_G.map(r => { const g = G.grande(r), e = G.estado(r);
     return `<section class="panel gp-lin" style="--rk:${RANK_COLORS[r]}"><div class="row" style="gap:14px">${selo(r)}<div class="grow"><div class="lbl">${NOME[r]}</div>
       <b>${g?.nome ? esc(g.nome) : `<span class="muted">Ainda não escolhido</span>`}</b>${g?.preco ? `<div class="small muted num">R$ ${fmt(g.preco)}${G.porMes(r) ? ` · R$ ${fmt(G.porMes(r))} por mês` : ""}</div>` : ""}</div>
-      ${e === "vazio" || e === "guardado" ? `<button class="btn sm ${e === "vazio" ? "primary" : ""}" data-act="gpEditar" data-r="${r}">${e === "vazio" ? "Escolher" : "Mudar"}</button>` : `<span class="chip ${e === "travado" ? "" : "ok"}">${{ travado: "Travado", liberado: "Liberado", resgatado: "Conquistado" }[e]}</span>`}</div></section>`; }).join("")}
+      ${e === "vazio" || e === "guardado" ? `<button class="btn sm ${e === "vazio" ? "primary" : ""}" data-act="gpEditar" data-r="${r}">${e === "vazio" ? "Escolher" : "Mudar"}</button>` : `<span class="chip ${e === "travado" ? "" : "ok"}">${{ travado: "Travado", liberado: "Liberado", resgatado: "Conquistado" }[e]}</span>`}</div></section>`; }).join("")}`;
+// O passo dos prêmios na abertura do jogo (despertar.js)
+export const passoGrandes = () => `${panel("Cinco na vida inteira", EXPLICA, "", `<span class="chip">${G.quantos()} de 5</span>`)}${linhas()}`;
+views.grandes = () => `${header()}<div class="stack">
+  ${panel("Grandes Prêmios", EXPLICA, "", `<span class="chip">${G.quantos()} de 5</span>`)}
+  ${linhas()}
   <a class="btn block" href="#/loja">Ver na Loja</a></div>`;
 
 actions.gpEditar = ({ r }) => {

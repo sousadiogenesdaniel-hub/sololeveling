@@ -119,43 +119,40 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Nível e rank são separados.** O **nível** mede a constância: vem do XP, começa rápido (~1 nível por missão
   na 1ª semana) e desacelera (cada nível pede 16 XP a mais que o anterior); jogando perfeito, nível ~29 em 2 meses,
   ~77 em 1 ano e 100 em ~20 meses, sem teto. O **rank** mede o que o corpo faz: vem só da Dungeon de Rank. Venceu,
-  sobe na hora, em qualquer nível, e a trilha já passa para a fase seguinte. Com várias trilhas, cada uma tem o seu
-  rank e o do jogador é o da **trilha principal**.
+  sobe na hora, em qualquer nível, e a trilha já passa para a fase seguinte.
 - **Meta de calorias automática** (opcional, no Perfil): toda semana recalcula gasto − déficit pelo peso de tendência;
   depois de ~5 semanas, também pelo que você comeu e emagreceu de fato. Muda no máximo 100 kcal por semana,
   respeita um piso e, perto da meta, reduz o déficit até virar manutenção. A primeira conta (ao ligar) vale inteira.
 - **Comemorações:** subir de nível tem uma animação curta e subir de rank, uma mais longa, com som (desligável no Perfil).
-- **Trocar de trilha** não mexe em XP, nível, Ouro nem sequência; as Dungeons de Rank já vencidas continuam valendo
-  (trocar a trilha principal por uma de rank menor tem regra própria, abaixo).
-- **Várias trilhas (opcional, versão 2.5):** no Perfil, "Iniciar outra trilha" mantém a atual. XP, nível, Ouro,
-  sequência e penalidade são do jogador; fase, etapa, fila, máximos, Avaliação e rank são de cada trilha. Com uma
-  trilha só, nada disso aparece.
-  - **Principal e secundárias.** Uma trilha é a **principal** (★): só ela dá o rank do jogador, a escolha da classe
-    (no D), os Comandantes, os corpos de feitos (recordes e marcos) e os itens do Salão dos Artefatos. As secundárias valem a
-    missão, XP, Ouro e sequência, e têm rank e títulos próprios (ex.: "Corredor rank C"). Dungeon de Rank vencida
-    numa secundária: +250 XP e +150 Ouro, sem comandante. Recorde ou marco de uma prova que só a secundária tem
-    guarda o corpo **retido** (Exército → Corpos retidos) até ela virar a principal.
-  - **Promoção.** Quando uma secundária chega ao rank da principal ou passa dele, o Sistema pergunta se ela vira a
-    principal (dá para recusar e trocar depois no Perfil). Trocar não tira nada: a nova principal recebe o que teria
-    ganho como principal desde o começo (classe no D, comandantes que faltam, corpos retidos).
-  - **Rank medido (provisório)** sobe em degraus: entra 1 rank acima da principal antiga (nunca acima do medido) e,
-    a cada 14 dias, uma **Dungeon de Confirmação** sobe mais 1 (+500 XP e +300 Ouro, e os prêmios daquele rank).
-  - **Trocar para uma trilha de rank menor** (no Perfil) avisa antes e tira o que foi ganho acima do rank dela
-    (comandantes, corpos, itens, Manto/HP; no E, tudo, inclusive a classe: volta a ser Aprendiz). A principal antiga é
-    encerrada e zerada; para treiná-la de novo, ela recomeça pela Medição de Rank.
-  - **Mínimo semanal da principal:** 4 treinos dela por semana abaixo do C, 2 no C, nenhum do B em diante. Quando
-    os dias de missão que restam na semana são só os que faltam, só a principal vale a missão.
-  - **Medição de Rank:** é a primeira missão de toda trilha nova (substitui o antigo Nivelamento). Tem as provas de
-    todos os ranks da trilha e vale a média de 2 entradas (a 2ª de 2 a 7 dias depois da 1ª); o resultado é um
-    rank provisório. Trilha ainda na primeira fase que nunca mediu (ou cuja 1ª medição venceu sem a 2ª) mostra a
-    Medição como **opcional**, num card compacto com "Não vou medir: esconder" (fecha de vez; o rank segue pelas
-    Dungeons de Rank); o Nivelamento antigo já feito
-    e não vencido conta como Medição de rank E. Sem principal escolhida, o Sistema sugere a de maior rank (empate: a
-    com mais missões).
-  - **Segundo treino no dia:** depois da missão (ou no dia de descanso), dá para treinar outra trilha. Não é a
-    missão (sem XP, Ouro nem baú da missão): as calorias entram nas faixas das atividades extras do dia, a fila e
-    a etapa da trilha andam e, se for a principal, conta para o mínimo semanal. Uma sessão por vez, uma por trilha
-    no dia.
+- **Abertura do jogo (3.0):** Despertar → dados → **qual classe** → **qual trilha** → conferir → Grandes Prêmios (dá para
+  escolher depois). O mesmo caminho serve para criar outro personagem. Quem vem da versão 2 responde às duas perguntas
+  uma vez, e nada se perde: nível, XP, Ouro, sequência, histórico, recordes e coleção ficam (a coleção vira a da classe
+  nova, peça por peça). A trilha nova continua da etapa da trilha antiga da mesma modalidade; nas combinadas, a de
+  força, com a corrida calibrada pelo que o jogador já corre. Sem nenhuma da mesma modalidade, começa pela Medição.
+- **Personagens (3.0):** um personagem é **uma classe e uma trilha**. Para outra trilha, cria-se outro (Mais →
+  Personagens), que começa do zero.
+  - **Do personagem:** rank, etapas, máximos, XP, nível, Ouro, sequência, títulos, coleção, Artefatos e dungeons.
+    **Da pessoa, igual em todos:** peso, medidas, fotos, dieta, cargas da academia, Condição, Salão do Saber, diário, ritual,
+    viagem, descanso, multas e Zona de Penalidade, toque de recolher e Grandes Prêmios (rank vencido por um
+    personagem libera o prêmio para sempre).
+  - **Troca:** abre depois da missão do dia (ou num dia sem missão, ou em viagem), vai até as 23:59 e vale no dia
+    seguinte. Não abre na Zona de Penalidade, nem com treino, atividade ou dungeon em andamento. Se o dia do pedido
+    acabar em falta, a troca cai.
+  - Quem está fora não tem missão nem penalidade, e os prazos das dungeons abertas esperam por ele. Cada dia do
+    histórico é de um personagem só, e as contagens de cada um usam os dias dele.
+  - Com mais de um personagem, o Salão aparece na primeira abertura do dia.
+  - **Backup:** leva todos os personagens. Ao restaurar um da 3.0, o Sistema pergunta "Continuar com a classe e a
+    trilha?". Com "não", cria-se um personagem novo e o do backup fica guardado no Salão.
+- **Medição de Rank:** é a primeira missão de todo personagem novo (dá para pular e começar do E). Tem as provas de todos
+  os ranks da trilha e vale a média de 2 medições (a 2ª de 2 a 7 dias depois da 1ª). Uma prova mais difícil cobre as mais
+  fáceis do mesmo movimento. O rank medido **vale na hora**: os treinos vão para a fase dele e, do D em diante, a classe
+  abre com o item dela.
+  - **Chefes dos ranks pulados:** um por semana, em ordem (D, C, B…), no formato da Dungeon de Rank e com as provas do
+    rank medido. Cada um dá o chefe, +500 XP, +300 Ouro e o Grande Prêmio daquele rank. A meia e a maratona só entram na
+    última luta.
+- **Treino no dia de descanso (opcional):** o próximo treino da fila anda a etapa, sem valer como missão (sem XP, Ouro nem
+  baú da missão); as calorias entram nas faixas das atividades extras.
+- **Depois do rank S** a missão continua, na etapa final, com semana leve a cada 4.
 - **Trilhas (3.0): 12**, cada uma com 5 fases (uma por rank): Calistenia, Calistenia V shape, Academia heavy lifting,
   Academia V shape, Corrida meia maratona, Corrida maratona, e as combinadas Calistenia ou Academia + 10 km, meia ou
   maratona. O conteúdo fica em blocos que se combinam (`js/blocos.js`): corrigir um bloco corrige todas as trilhas
@@ -354,17 +351,16 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   cima da hora). Até 2 por mês; dá para cancelar antes de começar. Na Zona de Penalidade só vale com o modo
   viagem ligado (app Android 3.0). Prova: modo viagem
   ativo em algum dia entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra 200 XP e 200 Ouro.
-- **Conteúdo das dungeons:** cada dungeon sorteia calistenia, corrida ou as duas, pela trilha principal (Calistenia:
+- **Conteúdo das dungeons:** cada dungeon sorteia calistenia, corrida ou as duas, pela trilha (Calistenia:
   55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha, como a Academia: 45/30/25). A corrida é feita
   rastreando pelo GPS em Atividades depois de entrar, dentro do tempo da dungeon. A distância vem da corrida mais
   longa dos últimos 60 dias pelo GPS (ou da prova "Correr sem parar", ou 2 km para começar), vezes o fator do tipo
-  (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25. O sorteio usa a trilha principal (até a
-  2.6.1 usava a trilha em foco no dia em que a dungeon abria).
+  (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25.
 - **Dificuldade das dungeons (2.6.2):** sorteada quando a dungeon abre e revelada na entrada: Comum 50%, Difícil 35%
   (+25% de volume na parte de força, no mesmo tempo) e Brutal 15% (+50%). A Red nunca é Comum (Difícil 60%, Brutal
   40%). A corrida não muda. Difícil e Brutal pagam +25% e +50% de XP e dão +15 e +30 de sorte no baú. O circuito
   de peso do corpo pede 60% do seu máximo por rodada (era 50%).
-- **Versão academia das dungeons (2.6.1):** com a Academia ativa (principal ou secundária), a entrada pergunta como
+- **Versão academia das dungeons (2.6.1):** numa trilha com Academia, a entrada pergunta como
   fazer a parte de força: peso do corpo (em qualquer lugar) ou academia. O modo sorteado, a dificuldade e a corrida
   são os mesmos. Na Comum: contra o relógio, 3 levantamentos (supino, agachamento, desenvolvimento, remada) a ~70%
   do máximo estimado, 30 reps cada (Red 39, Emergência 26), limite 25 min (Red 28); circuito, supino com halteres,
@@ -432,7 +428,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   novo. Tranca sozinho depois de 3 minutos parado. O rascunho fica só na memória. O impulso oferece "Ou escreva no
   diário" e, no app Android 2.3, a tela do toque de recolher tem "Escrever em vez de abrir".
 - **Trilha escolhida:** cada trilha tem a sua animação com som ao ser iniciada (Calistenia: a silhueta sobe na barra;
-  Corrida: contagem, pegadas e largada; Academia: a barra sobe acima da cabeça). O jogador começa sem trilha; o Início avisa que o jogo começa quando escolher.
+  Corrida: contagem, pegadas e largada; Academia: a barra sobe acima da cabeça).
 - **Card de conquista** para compartilhar no WhatsApp (rank, recorde, título, sombra, item do Salão dos Artefatos, Dungeon, relatório). No app
   Android precisa da versão 1.7.
 
@@ -517,7 +513,8 @@ js/blocos.js, tempos.js                  conteúdo das trilhas em blocos; corrid
 js/condicao.js, analises.js                campos da Condição e os cruzamentos com missão, dieta, peso e fita
 js/saber.js, grandes.js                   Salão do Saber (estudos, Anki, prova final) e Grandes Prêmios
 js/carga.js                               academia: máximo estimado, provas × o peso e carga de cada exercício
-js/rank.js, principal.js                  trilha principal, rank do jogador, promoção, Medição e mínimo semanal
+js/rank.js, medicao.js                    rank do jogador, Medição de Rank e chefes dos ranks pulados
+js/personagens.js                         o que é da pessoa e o que é do personagem, troca e chegada da versão 2
 js/ocr.js                                 leitura dos comprovantes de PIX (Tesseract.js, no aparelho)
 js/classes.js, js/classes/                as cinco classes: nomes, coleção, chefes, itens, cenas e textos
 js/colecao.js, premios.js                 coleção, poder da semana, formas, Salão dos Artefatos, energia e baú (o mesmo motor em todas)

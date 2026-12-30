@@ -40,7 +40,7 @@ export const DEFAULT_SHOP = [
 
 export const DEFAULT_MEALS = ["Café da manhã", "Almoço", "Lanche", "Janta"];
 
-function blank() {
+export function blank() {
   return {
     v: 1,
     profile: null,
@@ -76,6 +76,10 @@ export function day(date = today()) {
   if (!S.days[date]) S.days[date] = {};
   return S.days[date];
 }
+
+// Dias do personagem logado (js/personagens.js): sem dono, são dele
+export const meu = d => { const o = S.days[d]?.dono; return !o || o === S.eu; };
+export const meusDias = () => Object.entries(S.days).filter(([, r]) => !r.dono || r.dono === S.eu);
 
 export async function resetAll() {
   await tx("kv", "readwrite", s => s.clear());

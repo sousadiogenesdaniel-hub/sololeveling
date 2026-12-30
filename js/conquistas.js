@@ -1,11 +1,10 @@
 // Contadores da vida inteira, marcos, títulos (conquistas) com raridade, atributos da Janela de Status e o
 // relatório semanal do Sistema.
-import { S } from "./store.js";
+import { S, meu, meusDias } from "./store.js";
 import { today, addDays, daysBetween, fmt, iso } from "./util.js";
 import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart, V_ANDA, inPenalty, emViagemDia } from "./game.js";
-import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas, temTag, ehCarga } from "./tracks.js";
+import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, ativas, temTag, ehCarga } from "./tracks.js";
 import { TEMPOS, FEM, DIST, ajustado, ritmoTxt as ritmo } from "./tempos.js";
-import { principalId } from "./rank.js";
 import { valorEm } from "./proporcoes.js";
 import { GERAIS, DE_TRILHA } from "./lista-titulos.js";
 import { novoCorpo } from "./feitos.js";
@@ -56,7 +55,7 @@ export function feitosExercicios() {
     // academia: exercício com carga não entra nas famílias de peso do corpo; soma a carga levantada (carga × reps)
     out.push({ d, nome: n, un, qtd: qtd * lados, fonte, ref, series, ...(kg ? { carga: true, kg: Math.max(0, kg) * qtd * lados } : {}) }); // kg: por rep; −1 = com carga, sem registro
   };
-  for (const [d, rec] of Object.entries(S.days)) for (const w of [rec.workout, rec.treino2]) { // missão e segundo treino
+  for (const [d, rec] of meusDias()) for (const w of [rec.workout, rec.treino2]) { // missão e segundo treino
     if (!w?.done || w.plano?.modo) continue;
     (w.plano?.itens || []).forEach((it, e) => {
       const n = (w.sets?.[e] || []).filter(Boolean).length, kg = it.carga && !it.corpo ? (w.cargas?.[e] > 0 ? w.cargas[e] * (it.halter ? 2 : 1) : -1) : 0;
@@ -96,7 +95,7 @@ export const ehCorrida = e => {
 };
 export function feitosCorrida() {
   const out = [];
-  for (const [d, rec] of Object.entries(S.days)) {
+  for (const [d, rec] of meusDias()) {
     for (const w of [rec.workout, rec.treino2]) {
       if (!w?.done || w.plano?.modo) continue;
       (w.plano?.itens || []).forEach((it, e) => {
@@ -115,7 +114,7 @@ export const familia = (nome, un) => ehCarga(un) ? null : CONTADORES.find(c => c
 export function totais(ate = today(), desde = "") {
   const t = { missoes: 0, km: 0, ton: 0, corrida: 0 };
   CONTADORES.forEach(c => { t[c.id] = 0; });
-  for (const [d, rec] of Object.entries(S.days)) {
+  for (const [d, rec] of meusDias()) {
     if (d < desde || d > ate) continue;
     if (rec.workout?.done) t.missoes++;
     for (const e of rec.extras || []) if (e.dados?.dist && !e.missao) t.km += e.dados.dist; // a da missão já conta na missão
@@ -158,7 +157,6 @@ export function familiasDe(id) {
   }
   return (FAM[id] = f);
 }
-// Marco de um exercício que só uma secundária tem: o corpo fica retido nela (2.5)
 export function checarMarcos() {
   const t = totais(), novos = [];
   S.marcos ||= {};
@@ -166,7 +164,7 @@ export function checarMarcos() {
     const key = `${k}:${v}`;
     if (S.marcos[key] || t[k] < v) return;
     S.marcos[key] = today();
-    novos.push({ k, v, texto: textoMarco(k, v), corpo: novoCorpo({ grau: i >= 3 ? "elite" : "soldado", origem: `Marco: ${textoMarco(k, v)}`, reter: trilhaRetem(id => familiasDe(id).has(k)) }) });
+    novos.push({ k, v, texto: textoMarco(k, v), corpo: novoCorpo({ grau: i >= 3 ? "elite" : "soldado", origem: `Marco: ${textoMarco(k, v)}`}) });
   });
   return novos;
 }
@@ -185,13 +183,13 @@ function semanasPerfeitas() {
 }
 // Maior número de missões entre uma entrada na Zona e a próxima (ou hoje), já fora dela
 function missoesDepoisDaZona() {
-  const zs = (S.debts || []).map(d => d.date).sort(); if (!zs.length) return 0;
-  const feitas = Object.keys(S.days).filter(d => S.days[d].workout?.done);
+  const zs = (S.debts || []).map(d => d.date).filter(meu).sort(); if (!zs.length) return 0;
+  const feitas = meusDias().filter(([, r]) => r.workout?.done).map(([d]) => d);
   return Math.max(0, ...zs.map((z, i) => !zs[i + 1] && inPenalty() ? 0 : feitas.filter(d => d > z && (!zs[i + 1] || d < zs[i + 1])).length));
 }
 // Semanas seguidas com a média do peso dentro da faixa da meta (sem margem no Perfil, vale 1 kg para cada lado)
 function semanasNoPeso() {
-  const g = weightGoal(), ds = Object.keys(S.days).filter(d => S.days[d].peso).sort(); if (!g || !ds.length) return 0;
+  const g = weightGoal(), ds = meusDias().filter(([, r]) => r.peso).map(([d]) => d).sort(); if (!g || !ds.length) return 0;
   const m = Math.max(1, g.margem);
   let seg = 0, melhor = 0;
   for (let ws = weekStart(ds[0]); addDays(ws, 6) < today(); ws = addDays(ws, 7)) {
@@ -202,13 +200,13 @@ function semanasNoPeso() {
   return melhor;
 }
 // Dias com a dieta registrada entre 80% e 100% da meta que valia (com a cota da Loja)
-const diasNaDieta = () => Object.entries(S.days).filter(([d, r]) => {
+const diasNaDieta = () => meusDias().filter(([d, r]) => {
   const meta = (r.dietaMeta ?? S.profile?.metaKcal ?? 0) + cotaKcal(d); if (d >= today() || !r.meals || !meta) return false;
   const k = totalDieta(r.meals).kcal; return k >= meta * .8 && k <= meta;
 }).length;
 // O maior V que se manteve em 2 medições com 14 dias ou mais entre elas (a menor das duas)
 function vFirme() {
-  const vs = Object.keys(S.weekly || {}).sort().map(d => [d, valorEm("ombroCintura", d)]).filter(([, v]) => v);
+  const vs = Object.keys(S.weekly || {}).filter(meu).sort().map(d => [d, valorEm("ombroCintura", d)]).filter(([, v]) => v);
   let m = 0;
   vs.forEach(([d, v], i) => vs.slice(i + 1).forEach(([e, u]) => { if (daysBetween(d, e) >= 14) m = Math.max(m, Math.min(v, u)); }));
   return Math.round(m * 100) / 100;
@@ -217,7 +215,7 @@ function vFirme() {
 function combinadas() {
   let cheias = 0, centauro = 0;
   const km = {}; for (const f of feitosCorrida()) km[f.d] = (km[f.d] || 0) + f.km;
-  for (const [d, rec] of Object.entries(S.days)) {
+  for (const [d, rec] of meusDias()) {
     const w = rec.workout, itens = w?.done && !w.plano?.modo ? w.plano?.itens || [] : []; if (!itens.length) continue;
     const ok = e => Array.from({ length: itens[e].series }, (_, i) => w.sets?.[e]?.[i] === true).every(Boolean);
     const forca = itens.map((it, e) => e).filter(e => itens[e].un !== "min" && !tipoCorrida(itens[e].nome, itens[e].un)), corre = itens.some(it => tipoCorrida(it.nome, it.un));
@@ -226,18 +224,18 @@ function combinadas() {
   }
   return { cheias, centauro: Math.round(centauro * 10) / 10 };
 }
-const maiorCorrida = () => Math.max(pr("corrida") || 0, ...Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e)).map(e => e.gps.km || 0)), 0);
+const maiorCorrida = () => Math.max(pr("corrida") || 0, ...meusDias().map(([, r]) => r).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e)).map(e => e.gps.km || 0)), 0);
 // Melhor tempo de 10 km (min), pelas corridas rastreadas de 10 km ou mais, no ritmo médio delas
-const melhor10k = () => { const t = Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps?.km >= 10 && ehCorrida(e) && e.dados?.tempo > 0).map(e => e.dados.tempo / e.gps.km * 10)); return t.length ? Math.min(...t) : 0; };
+const melhor10k = () => { const t = meusDias().map(([, r]) => r).flatMap(r => (r.extras || []).filter(e => e.gps?.km >= 10 && ehCorrida(e) && e.dados?.tempo > 0).map(e => e.dados.tempo / e.gps.km * 10)); return t.length ? Math.min(...t) : 0; };
 
 export function contexto() {
-  const li = levelInfo(), feitos = Object.values(S.days).filter(r => r.workout?.done), t = totais(), sem = semanasPerfeitas(), comb = combinadas();
+  const li = levelInfo(), feitos = meusDias().map(([, r]) => r).filter(r => r.workout?.done), t = totais(), sem = semanasPerfeitas(), comb = combinadas();
   const portoes = Object.values(S.portoes || {}).filter(p => p.status === "vencido"), venceu = k => S.nomeados?.[k]?.status === "vencido";
   const testes = Object.values(S.progress || {}).reduce((n, p) => n + (S.v25 ? p.vitorias || 0 : p.phase || 0), 0); // vitórias em Dungeon de Rank (a Medição não conta)
   return {
     t, li, nivel: li.level, rankIdx: RANK_ORDER.indexOf(li.rank), streak: S.game.bestStreak || 0, pr,
     semanas: sem.total, semanasSeg: sem.seguidas, semanasPeso: semanasNoPeso(), voltou: missoesDepoisDaZona(), diasDieta: diasNaDieta(),
-    noites: Object.values(S.days).filter(r => r.cond?.sono >= 7 && r.cond.cama === "ok").length,
+    noites: meusDias().map(([, r]) => r).filter(r => r.cond?.sono >= 7 && r.cond.cama === "ok").length,
     chefes: testes + venceu("inferno") + venceu("trono"), inferno: venceu("inferno"), trono: venceu("trono"),
     portoes: portoes.length, vermelhos: portoes.filter(p => p.tipo === "vermelho").length,
     diasImpulso: Object.values(S.impulso?.dias || {}).filter(v => v > 0).length, diasRecorde: new Set((S.recordes || []).map(r => r.d)).size,
@@ -302,9 +300,9 @@ export function checarConquistas() {
 }
 export const corRar = r => RAR[r]?.cor || "#9aa7b8";
 
-// O número gravado no escudo do Tanque: o total da vida inteira na trilha principal
+// O número gravado no escudo do Tanque: o total da vida inteira na trilha
 export function numeroVivo() {
-  const t = totais(), id = principalId();
+  const t = totais(), id = S.track?.id;
   if (temTag("academia", id)) return { v: t.ton / 1000, un: "toneladas", dec: 1 };
   if (temTag("corrida", id) && !temTag("calistenia", id)) return { v: t.km, un: "km", dec: 1 };
   return { v: t.flexoes + t.agachamentos + t.abdominais + t.barras + t.mergulhos + t.remadas, un: "repetições", dec: 0 };
@@ -314,7 +312,7 @@ export function numeroVivo() {
 const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const escala = f => 10 + Math.round(90 * Math.max(0, Math.min(1, f)));
 // Corridas de verdade rastreadas por GPS, com tempo: [{ km, min, km1 }] (km1 = o 1 km mais rápido, em segundos)
-const corridasGps = () => Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e) && e.dados?.tempo > 0).map(e => ({ km: e.gps.km || 0, min: e.dados.tempo, km1: e.gps.km1 || null })));
+const corridasGps = () => meusDias().map(([, r]) => r).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e) && e.dados?.tempo > 0).map(e => ({ km: e.gps.km || 0, min: e.dados.tempo, km1: e.gps.km1 || null })));
 // A corrida do rank S da trilha (tempos.js), já ajustada a idade e sexo. Sem corrida na trilha, a referência são os 10 km.
 export function corridaS(g = tagsTrilha()) {
   const d = !g.has("corrida") ? 10 : g.has("maratona") ? 42 : g.has("longa") ? 21 : 10, so = g.has("corrida") && !g.has("calistenia") && !g.has("academia");
@@ -377,7 +375,7 @@ export function relatorio(ws) {
   const pesos = dias.map(d => S.days[d]?.peso).filter(Boolean);
   const t = totais(we, ws), ant = totais(addDays(ws, -1), addDays(ws, -7));
   return {
-    ws, we, missoes: dias.filter(d => S.days[d]?.workout?.done).length, cobradas: dias.filter(d => isObligated(d)).length,
+    ws, we, missoes: dias.filter(d => S.days[d]?.workout?.done && meu(d)).length, cobradas: dias.filter(d => isObligated(d)).length,
     faltas: (S.debts || []).filter(x => x.date >= ws && x.date <= we).length,
     xp, ouro: log.reduce((n, l) => n + Math.max(0, l.gold), 0), nivelIni: nivelDe(xpFim - xp), nivelFim: nivelDe(xpFim),
     t, ant, recordes: (S.recordes || []).filter(r => r.d >= ws && r.d <= we),

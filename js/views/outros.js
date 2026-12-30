@@ -20,9 +20,10 @@ views.mais = () => {
   const pend = pendingDebts().length;
   const corpos = (S.corpos || []).length, portao = Object.values(S.portoes || {}).some(p => p.status === "aberto" || p.status === "ativo");
   const pecas = desperto() ? `${K().t.pecas === nomeExercito() ? "Espiões" : maiuscula(K().t.pecas)}, ${K().t.pistas} e ${K().ativo.nome}` : S.classe ? `${rotuloClasse()} · ${K().t.guardado(corpos)}` : "Escolha a sua classe";
-  const vencidas = (S.dungeons || []).length;
+  const vencidas = (S.dungeons || []).length, npg = (S.personagens || []).length;
   return `${header()}<div class="stack">${panel("Menu", `<ul class="list">
-    ${item("perfil", "👤", "Perfil", "Status, Meu porquê, metas, casa, trilha e backup")}
+    ${item("perfil", "👤", "Perfil", "Status, Meu porquê, metas, casa e backup")}
+    ${item("personagens", "🎭", "Personagens", npg > 1 ? `Salão com ${npg} personagens: trocar ou criar outro` : "A sua classe e a sua trilha; criar outro", S.troca ? `<span class="chip warn">Troca amanhã</span>` : "")}
     ${item("condicao", "🌙", "Condição", "Sono, energia, celular na cama e o que mais você quiser acompanhar")}
     ${item("medidas", "📏", "Medidas", "Peso, abdômen, medidas da semana e fotos")}
     ${item("extras", "🚶", "Atividades extras", "Caminhada, bike, esporte... somam no gasto do dia", S.tracking ? `<span class="chip warn">Ao vivo</span>` : "")}

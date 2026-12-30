@@ -23,6 +23,8 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
 
 ## 2. Personagens
 
+> **Feito em 30/12/2026** na branch `versao-3` (`js/personagens.js`; escolhas no item 48 do `PLANO-3.0.md`).
+
 - Cada personagem tem uma classe e começa **do zero** (coleção, nível, Ouro). O jogador pode ter vários.
 - Tela de **Seleção de personagem**, como num MMO, sem senha (é a mesma pessoa no mesmo celular). O app abre no
   personagem logado; trocar fica em Mais → Personagens.
@@ -40,6 +42,8 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
   ativa, **não dá para trocar de personagem** até cumprir o treino da Zona do personagem que sofreu a penalidade.
 
 ## 3. Medição de Rank e os prêmios dos ranks pulados
+
+> **Feito em 30/12/2026** (`js/medicao.js`), menos os **prêmios atrasados**, que vêm com o motor novo das dungeons.
 
 - Personagem novo faz a **Medição de Rank** para o treino começar na dificuldade certa. O rank medido vale na hora.
 - **O rank provisório sai do jogo** (o que subia um degrau a cada 14 dias).

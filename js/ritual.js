@@ -2,7 +2,7 @@
 // Um painel de identificação (rank, nível e título), as fotos de frente (Antes e Agora lado a lado, a Meta maior
 // embaixo), a frase do Meu porquê e o botão "Eu lembro", que só ativa depois de 5 s e precisa ser segurado.
 // As frases e as fotos ficam só neste aparelho.
-import { S, save, photos } from "./store.js";
+import { S, save, photos, meusDias } from "./store.js";
 import { today, daysBetween, esc, fmt, fmtDate } from "./util.js";
 import { isRestDay, levelInfo, weightOn } from "./game.js";
 import { workoutFor } from "./tracks.js";
@@ -85,7 +85,7 @@ export const configurado = () => ritual().msgs.length > 0 || !!ritual().temFoto 
 function hud(t) {
   const p = S.profile || {}, li = levelInfo(), tit = tituloAtual(), cor = RANK_COLORS[li.rank];
   const desde = S.trackSince || S.track?.startDate || p.criado, falta = p.metaPeso ? weightOn(t) - p.metaPeso : 0;
-  const missoes = Object.values(S.days).filter(d => d.workout?.done).length;
+  const missoes = meusDias().filter(([, d]) => d.workout?.done).length;
   const hoje = !S.track ? "Escolha a sua trilha" : isRestDay(t) ? "Dia de descanso" : workoutFor(t)?.titulo || "";
   const dados = [desde && desde <= t && ["Jornada", `dia ${daysBetween(desde, t) + 1}`], ["Missões", fmt(missoes)], falta > .05 ? ["Falta perder", `${fmt(falta, 1)} kg`] : li.rank !== "S" && ["Alvo", "rank S"]].filter(Boolean);
   const riscos = Array.from({ length: 60 }, (_, i) => `<path d="M100 ${i % 5 ? 9 : 4}V14" transform="rotate(${i * 6} 100 100)"/>`).join("");

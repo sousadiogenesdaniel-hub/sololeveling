@@ -5,7 +5,6 @@ import { curtas, porqueCurto } from "./ritual.js";
 import { today } from "./util.js";
 import { inPenalty, emViagemDia } from "./game.js";
 import { passesParaAndroid } from "./passe.js";
-import { todasConcluidas } from "./tracks.js";
 
 export const nativo = window.SistemaNative || null;
 
@@ -39,7 +38,7 @@ export function syncNative() {
     restDay: S.profile.restDay ?? 0,
     // troca do descanso de uma semana (app 2.5+): dias que viraram descanso e descansos que viraram dia de missão
     restDates: (S.trocasDescanso || []).map(x => x.para), workDates: (S.trocasDescanso || []).map(x => x.de),
-    obligatedFrom: todasConcluidas() ? "" : (S.trackSince || S.track?.startDate || ""),
+    obligatedFrom: S.trackSince || S.track?.startDate || "",
     lastDone: lastDone(),
     today: today(),
     blocked: APPS_TODOS,

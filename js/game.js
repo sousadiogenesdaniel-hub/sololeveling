@@ -1,9 +1,9 @@
 // Regras do Sistema: XP, nível, rank, Ouro, fechamento dos dias, Zona de Penalidade.
 import { diaCompleto } from "./condicao.js";
-import { S, day, save } from "./store.js";
+import { S, day, save, meu } from "./store.js";
 import { today, addDays, weekday, daysBetween, fmt, fmtDate, parseDay } from "./util.js";
-import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById, temTag, combinada, linhaCorrida } from "./tracks.js";
-import { RANK_ORDER, rankJogadorIdx, principalId } from "./rank.js";
+import { progress, currentPhase, currentTrack, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, DELOAD_EVERY, ETAPA_ALVO, trackById, temTag, combinada, linhaCorrida } from "./tracks.js";
+import { RANK_ORDER, rankJogadorIdx } from "./rank.js";
 import { K, escudoDaFalta } from "./classes.js";
 import { fecharSaber } from "./saber.js";
 export { RANK_ORDER };
@@ -19,8 +19,7 @@ export const R = {
   faltaXp: -150, faltaOuro: -50,       // não treinou
   faltaHp: -25,                        // e tira a energia da classe (HP, Vínculo, Sigilo, Firmeza ou Mana)
   corrosaoXp: -30,                     // por dia com dívida não comprovada
-  testeXp: 500, testeOuro: 300,        // venceu a Dungeon de Rank (trilha principal)
-  testeSecXp: 250, testeSecOuro: 150,  // venceu a Dungeon de Rank numa trilha secundária
+  testeXp: 500, testeOuro: 300,        // venceu a Dungeon de Rank (e cada chefe de rank pulado na Medição)
   // dieta (avaliada no fechamento do dia, não entra na Zona de Penalidade)
   dietaTolerancia: 100,                // kcal acima da meta sem punição (erro de registro)
   dietaPor100: 10,                     // −XP e −Ouro a cada 100 kcal acima da meta
@@ -44,7 +43,7 @@ export const RANK_TESTS = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
 
 // Rank de uma trilha: fases concluídas nela (testes já passados continuam valendo mesmo se a trilha for encerrada)
 export const rankDe = id => RANK_ORDER[Math.min(5, S.progress?.[id]?.phase || 0)];
-// Rank do jogador: o reconhecido da trilha principal
+// Rank do jogador: a fase da trilha
 export const testsPassed = () => rankJogadorIdx();
 
 function nivelDe(xp, curva = xpToReach) {
@@ -341,7 +340,7 @@ export function desfazerTroca(de, t = today()) {
 }
 export function isObligated(date) {
   const desde = S.trackSince || S.track?.startDate; // vale mesmo no intervalo entre trocar de trilha e escolher outra
-  return !!desde && date >= desde && !isRestDay(date) && !todasConcluidas();
+  return !!desde && date >= desde && meu(date) && !isRestDay(date); // dia de outro personagem não é cobrado deste
 }
 export const pendingDebts = () => S.debts.filter(d => d.status !== "validado");
 
@@ -446,15 +445,18 @@ function avisoAlvo(w, lowSets, verdes, n) {
 // Treino com 80% dos exercícios no alvo: soma na etapa da trilha dele
 function avancarEtapa(trackId, events) {
   const t = trackById(trackId), p = S.progress?.[trackId];
-  if (!t?.phases || !p || p.phase >= t.phases.length) return;
+  if (!t?.phases || !p) return;
+  if (p.phase >= t.phases.length) { // rank S vencido: manutenção na etapa final, com uma semana leve a cada 4
+    if (++p.sessions >= SESSIONS_PER_STAGE) { p.sessions = 0; p.week++; if (p.week % DELOAD_EVERY === 0) events.push({ motivo: "A próxima semana é leve: volume 30% menor", xp: 0, gold: 0 }); }
+    return;
+  }
   const ph = t.phases[p.phase];
   if (p.week > ph.stages) return;
   p.sessions++;
   if (p.sessions >= SESSIONS_PER_STAGE) {
     p.sessions = 0; p.week++;
-    const nome = trackId === principalId() ? "" : ` (${t.nome})`;
-    events.push({ motivo: p.week > ph.stages ? `Etapa final concluída${nome}: Dungeon de Rank ${ph.rank} aberta!` : `Avançou para a etapa ${p.week}${nome}: cargas aumentadas`, xp: 0, gold: 0 });
-    if (p.week === earlyFrom(ph)) events.push({ motivo: `Metade da fase concluída${nome}: entrada antecipada na Dungeon de Rank ${ph.rank} liberada (opcional)`, xp: 0, gold: 0 });
+    events.push({ motivo: p.week > ph.stages ? `Etapa final concluída: Dungeon de Rank ${ph.rank} aberta!` : `Avançou para a etapa ${p.week}: cargas aumentadas`, xp: 0, gold: 0 });
+    if (p.week === earlyFrom(ph)) events.push({ motivo: `Metade da fase concluída: entrada antecipada na Dungeon de Rank ${ph.rank} liberada (opcional)`, xp: 0, gold: 0 });
   }
 }
 // 2.6.8: o treino passa a contar na etapa com 80% dos exercícios no alvo (antes, só com todas as séries no alvo). Os
@@ -505,17 +507,16 @@ function fimDaMedicaoPadrao(w, especial) {
   if (m?.pendente && !m.t1) delete m.pendente;
 }
 
-// ---- segundo treino do dia (2.5) -----------------------------------------------------------------
-// Depois da missão (ou no dia de descanso), dá para treinar outra trilha, uma sessão por vez e uma por trilha no dia.
-// Não é a missão (sem XP, Ouro nem baú da missão): as calorias entram nas faixas das atividades extras (kcalFaixas),
-// a fila e a etapa da trilha andam, e conta para o mínimo semanal da principal.
-// Em qual "vaga" fica o treino de hoje: a missão, ou o segundo treino (missão já feita, ou dia de descanso)
+// ---- treino no dia de descanso ------------------------------------------------------------------------
+// No descanso (ou folga) dá para treinar mesmo assim. Não é a missão (sem XP, Ouro nem baú da missão): as calorias entram
+// nas faixas das atividades extras (kcalFaixas), e a fila e a etapa da trilha andam. Fica em day.treino2: nas versões 2.5
+// e 2.6 ele também era o segundo treino do dia, de outra trilha.
+// Em qual "vaga" fica o treino de hoje: a missão, ou o treino do dia de descanso
 export function slotHoje(t = today()) {
-  if (S.days[t]?.workout?.done) return "treino2";
   if (isRestDay(t) && !S.game.needsWorkout) return "treino2";
   return "workout";
 }
-// O treino em andamento agora (missão ou segundo treino), ou null
+// O treino em andamento agora, ou null
 export function sessaoAtiva(t = today()) {
   const w = S.days[t]?.[slotHoje(t)];
   return w?.in && !w.done ? w : null;
@@ -526,8 +527,8 @@ export function completeTreino2(date = today()) {
   advanceQueue(w);
   const { especial, lowSets, verdes, n } = contarSeries(w);
   const tr = trackById(w.trackId);
-  events.push({ motivo: `Segundo treino concluído${tr ? ` (${tr.nome})` : ""}: ~${w.kcal} kcal nas atividades extras do dia`, xp: 0, gold: 0 });
-  if (especial) events.push({ motivo: "Dia especial: o treino da fila desta trilha fica para a próxima", xp: 0, gold: 0 });
+  events.push({ motivo: `Treino no descanso concluído${tr ? ` (${tr.nome})` : ""}: ~${w.kcal} kcal nas atividades extras do dia`, xp: 0, gold: 0 });
+  if (especial) events.push({ motivo: "Dia especial: o treino da fila fica para a próxima", xp: 0, gold: 0 });
   fimDaMedicaoPadrao(w, especial);
   if (w.full && !w.hit) events.push(avisoAlvo(w, lowSets, verdes, n));
   if (w.etapa) avancarEtapa(w.trackId, events);
@@ -536,24 +537,22 @@ export function completeTreino2(date = today()) {
 }
 
 // Passar no teste dá só o bônus de XP (no máximo ~2 níveis): nunca pula direto para o nível do rank.
-// Na trilha principal: +500 XP e +300 Ouro (e o chefe vira corpo de Comandante, em treino.js). Numa secundária:
-// +250 XP e +150 Ouro, sem comandante nem classe (prêmios de rank são só da principal) e com o título da trilha.
+// +500 XP e +300 Ouro, e o chefe vira corpo de Comandante (em treino.js).
 export function passTest(antecipado = false) {
-  const id = S.track.id, p = progress(), ph = currentPhase(), before = levelInfo(), principal = id === principalId();
-  // a trilha avança de fase na hora (treinos da fase seguinte), em qualquer nível
+  const p = progress(), ph = currentPhase(), before = levelInfo();
+  // a trilha avança de fase na hora (treinos da fase seguinte), em qualquer nível, e o rank do jogador sobe junto
   p.phase++; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada; delete p.provas;
-  p.vitorias = (p.vitorias || 0) + 1; p.prov = false; delete p.conf; delete p.confDesde; // vencido na dungeon: confirmado
+  p.vitorias = (p.vitorias || 0) + 1;
   (p.ranks ||= {})[ph.rank] = today();
-  const ev = grant(principal ? R.testeXp : R.testeSecXp, principal ? R.testeOuro : R.testeSecOuro,
-    `Dungeon de Rank ${ph.rank} vencida${antecipado ? " na entrada antecipada" : ""} (${currentTrack().nome}${principal ? "" : ", secundária"}, fase ${ph.nome})`);
+  const ev = grant(R.testeXp, R.testeOuro, `Dungeon de Rank ${ph.rank} vencida${antecipado ? " na entrada antecipada" : ""} (${currentTrack().nome}, fase ${ph.nome})`);
   save();
-  return { ...ev, ...changes(before, levelInfo()), principal }; // o rank do jogador sobe na hora se for a principal
+  return { ...ev, ...changes(before, levelInfo()) };
 }
 
 // ---- fechamento dos dias passados ----------------------------------------------------------
-// Roda ao abrir o app: fecha cada dia entre o último processado e ontem.
-export function processDays() {
-  const g = S.game, t = today(), report = [];
+// Roda ao abrir o app: fecha cada dia entre o último processado e a véspera de `t` (hoje, ou o dia da troca de personagem).
+export function processDays(t = today()) {
+  const g = S.game, report = [];
   if (!S.profile) return report;
   if (!g.lastProcessed) { g.lastProcessed = addDays(t, -1); save(); return report; }
   let d = addDays(g.lastProcessed, 1);
@@ -752,8 +751,8 @@ function payBonus(date, tipo, ouro, motivo, emXp = false) {
 export function treinosSeguidos(date = today()) {
   let n = 0;
   for (let i = 0, d = date; i < 30; i++, d = addDays(d, -1)) {
-    if (S.days[d]?.workout?.done) { n++; continue; }
-    if (d === date || isRestDay(d)) continue; // hoje ainda dá tempo; descanso não quebra
+    if (S.days[d]?.workout?.done && meu(d)) { n++; continue; }
+    if (d === date || isRestDay(d) || !meu(d)) continue; // hoje ainda dá tempo; descanso (ou dia de outro personagem) não quebra
     break; // falta (ou antes de começar a trilha)
   }
   return n;

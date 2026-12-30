@@ -14,7 +14,6 @@ import { precisaDespertar, sombras, corpos, corDe, nomeSombra, nivelSombra, pode
   podeTrocarChefe, trocarChefe, comandantesSeus, missaoFeita, recadoDoDia } from "../colecao.js";
 import { escolhasAbertas, trocarEscolha } from "../recompensas.js";
 import { checarConquistas } from "../conquistas.js";
-import { trackById } from "../tracks.js";
 import { arteCol } from "../arte-colecao.js";
 import { cenaEzer, pegadaForma, LUGAR } from "../arte/ezer.js";
 import { rosto } from "../arte/rostos.js";
@@ -137,18 +136,10 @@ function corposPanel() {
   }).join("")}</ul>${dev ? `<div class="row between" style="margin-top:8px"><span class="small">${esc(poderEquipado("devolver").nome)}: traga de volta <b>${esc(S.ultimaCinza.origem)}</b>, com 1 tentativa.</span><button class="btn sm primary" data-act="devolver">Trazer de volta</button></div>` : ""}`,
   "", `<span class="chip">${cs.reduce((n, c) => n + (c.qtd || 1), 0)}</span>`);
 }
-// Pistas retidas nas trilhas secundárias (2.5): só vão para o Exército se ela virar a principal
-function retidosPanel() {
-  const l = Object.entries(S.retidos || {}).filter(([, cs]) => cs.length); if (!l.length) return "";
-  const t = K().t;
-  return panel(`${maiuscula(t.pistas)} retid${t.pf ? "as" : "os"}`, `<ul class="list small">${l.map(([id, cs]) => `<li><span class="grow">${esc(trackById(id)?.nome || id)}</span><b class="num">${cs.length}</b></li>`).join("")}</ul>
-    <p class="small muted" style="margin-bottom:0">Recordes e marcos de exercícios que só uma trilha secundária tem. Vêm para ${oExercito()} se ela virar a principal.</p>`);
-}
-
 views.exercito = () => `${header()}<div class="stack">${desperto()
-  ? `${topoClasse()}${recadoPanel()}${exercitoPanel()}${corposPanel()}${retidosPanel()}${esmeraldaPanel()}${poderPanel()}${chefesPanel()}${registroPanel()}
+  ? `${topoClasse()}${recadoPanel()}${exercitoPanel()}${corposPanel()}${esmeraldaPanel()}${poderPanel()}${chefesPanel()}${registroPanel()}
     ${panel("Salão dos Artefatos", `<p class="small" style="margin-top:0">${maiuscula(K().slotsPl.livro)}: <b>${arsenalFinal().livros}/6</b>. ${K().t.final} exige ${K().t.finalExige}.</p><a class="btn block" href="#/arsenal">Abrir o Salão dos Artefatos</a>`)}`
-  : aprendizPanel() + retidosPanel()}</div>`;
+  : aprendizPanel()}</div>`;
 
 // Ao entrar na tela (não a cada redesenho): Ezer chega, o Manto abre, os escudos batem no chão
 let entrou = true;

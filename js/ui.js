@@ -1,8 +1,7 @@
 // Componentes de interface: modal, notificação do Sistema, toast, cabeçalho.
 import { $, esc, fmt } from "./util.js";
 import { S } from "./store.js";
-import { levelInfo, rankDe } from "./game.js";
-import { multi, ativas, trackById } from "./tracks.js";
+import { levelInfo } from "./game.js";
 import { tituloAtual, corRar } from "./conquistas.js";
 import { celebrate, RANK_COLORS } from "./fx.js";
 import { K, classeAtual } from "./classes.js";
@@ -90,8 +89,6 @@ export const energiaIco = () => ico("0 0 24 24", ENERGIA[classeAtual()?.id] || E
 // em diante) ao lado do Ouro, e o losango do rank abre o resumo do jogador.
 export function header({ grande = false } = {}) {
   const li = levelInfo(), g = S.game, tit = tituloAtual();
-  // com 2+ trilhas: o rank de cada uma em selos pequenos (o grande é o melhor)
-  const selos = multi() ? ` · ${ativas().map(id => `<span title="${esc(trackById(id).nome)}: rank ${rankDe(id)}">${trackById(id).icone}<b>${rankDe(id)}</b></span>`).join(" ")}` : "";
   const barra = `<div class="xpbar" role="progressbar" aria-label="XP do nível" aria-valuenow="${Math.round(li.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${li.pct}%"></i></div>`;
   if (grande) return `<header class="topbar tb-g">
     <button type="button" class="rank" data-act="resumoPlayer" aria-label="Rank ${li.rank}: ver o resumo do jogador"><span>${li.rank}</span></button>
@@ -101,13 +98,13 @@ export function header({ grande = false } = {}) {
     </div>
     <div class="tb-saldo"><span class="gold num" title="Ouro">${ouroIco()} ${fmt(g.gold)}</span>
       ${typeof S.hp === "number" ? `<a href="#/arsenal" class="hpv num" title="${K().energia.nome}">${energiaIco()} ${S.hp}</a>` : ""}</div>
-    <div class="tb-nv"><div class="row between small muted"><span>Nível <b class="glow">${li.level}</b>${selos}</span><span class="num">${fmt(li.into)} / ${fmt(li.need)} XP</span></div>${barra}</div></header>`;
+    <div class="tb-nv"><div class="row between small muted"><span>Nível <b class="glow">${li.level}</b></span><span class="num">${fmt(li.into)} / ${fmt(li.need)} XP</span></div>${barra}</div></header>`;
   return `<header class="topbar">
     <div class="rank" title="Rank ${li.rank}"><span>${li.rank}</span></div>
     <div class="grow">
       <div class="row between"><h1>${esc(S.profile?.nome || "Jogador")}</h1><span class="gold num" title="Ouro">◆ ${fmt(g.gold)}</span></div>
       ${tit ? `<a href="#/titulos" class="titulo-tag" style="color:${corRar(tit.rar)};text-decoration:none;display:block">${esc(tit.nome)}</a>` : ""}
-      <div class="row between small muted"><span>Nível <b class="glow">${li.level}</b>${selos}</span><span class="num">${fmt(li.into)} / ${fmt(li.need)} XP</span></div>
+      <div class="row between small muted"><span>Nível <b class="glow">${li.level}</b></span><span class="num">${fmt(li.into)} / ${fmt(li.need)} XP</span></div>
       ${barra}
     </div></header>`;
 }

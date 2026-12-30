@@ -311,3 +311,21 @@ README e no Manual).
     - O ajuste por idade é uma aproximação das tabelas de age grade (o acesso às tabelas completas falhou): conferir se alguém
       de mais de 40 anos for jogar.
     - Falta testar num celular de verdade.
+
+### Primeiro acesso, uma trilha por personagem e personagens (30/12/2026, feitos na branch `versao-3`)
+
+48. **[feito]** Itens 23 a 25 e seções 2 e 3 do `PLANO-CLASSES.md` (menos os prêmios atrasados dos ranks pulados, que vêm com
+    o motor novo das dungeons). Principal e secundárias, promoção, mínimo semanal, rank provisório e corpos retidos saíram do
+    código. Escolhas a cargo do Claude, além do que estava decidido:
+    - Ordem da abertura: dados, classe, trilha, conferir e Grandes Prêmios ("Escolher depois" segue o jogo).
+    - Da pessoa, além da tabela: Condição, Salão do Saber, cargas da academia, multas pagas e Grandes Prêmios.
+    - A troca também não abre com treino, atividade ou dungeon em andamento. Uma atividade que atravessa a meia-noite segura a
+      troca até terminar. Se o dia do pedido acabar em falta, a troca cai.
+    - Vários dias sem abrir o app depois do pedido: o personagem novo responde pelos dias a partir do seguinte ao pedido.
+    - O Salão aparece uma vez por dia, na primeira abertura, com mais de um personagem.
+    - Backup da 3.0 com "não": o personagem novo entra no mesmo dia se o dia ainda estiver livre; os do backup ficam guardados.
+    - O Grande Prêmio de um rank pulado pela Medição abre quando o chefe daquele rank cair. Rank vencido por um personagem
+      libera o prêmio para a pessoa, seja quem for o logado.
+    - O treino no dia de descanso continua; o segundo treino de outra trilha saiu junto com as secundárias.
+    - Depois do rank S, a missão continua na etapa final, com semana leve a cada 4.
+    - Falta testar num celular de verdade.

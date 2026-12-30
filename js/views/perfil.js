@@ -4,16 +4,17 @@ import { views, actions, refresh, go } from "../core.js";
 import { S, save, resetAll, replaceState, photos } from "../store.js";
 import { today, addDays, esc, fmt, num, fmtDate, WEEKDAYS, weekday, getPreciseFix, $ } from "../util.js";
 import { header, panel, toast, sysMessage, confirmBox, modal, closeModal } from "../ui.js";
-import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemDia, opcoesTroca, trocarDescanso, desfazerTroca, podeDesfazerTroca, pendingDebts, revalidateDebts, grant, MULTA_MIN, rankDe } from "../game.js";
+import { levelInfo, nextRank, tmb, weightOn, applyAutoKcal, KCAL_AUTO, emViagemDia, opcoesTroca, trocarDescanso, desfazerTroca, podeDesfazerTroca, pendingDebts, revalidateDebts, grant, MULTA_MIN } from "../game.js";
 import { janelaStatus } from "./titulos.js";
-import { trilhaFx, missaoAberturaFx } from "../fx.js";
+import { missaoAberturaFx } from "../fx.js";
 import { imagemAbertura, centroAbertura, salvarAbertura, removerAbertura } from "../abertura.js";
 import { ritual } from "../ritual.js";
-import { currentTrack, TRACKS, trackById, ativas, multi, setFoco, progress, nomeDungeonRank, confirmacaoStatus } from "../tracks.js";
-import { principalId, rotuloRank, precisaEscolherPrincipal, MINIMO, minimoSemanal } from "../principal.js";
-import "./principal-ui.js"; // ações tornarPrincipal e escolherPrincipal
+import { currentTrack, currentPhase, trackById, progress, nomeDungeonRank, trackFinished } from "../tracks.js";
+import { personagens, ficha, trocaPedida } from "../personagens.js";
+import { rotuloClasse, classeDe } from "../classes.js";
+import { depoisDosDados } from "./despertar.js";
 
-function profileForm(p = {}, first = false) {
+export function profileForm(p = {}, first = false) {
   const f = (name, label, attrs = "", val = p[name]) => `<div class="field"><label for="pf-${name}">${label}</label>
     <input id="pf-${name}" name="${name}" value="${esc(val ?? "")}" ${attrs}></div>`;
   return `<form data-act="saveProfile">
@@ -44,20 +45,13 @@ function profileForm(p = {}, first = false) {
       <p class="small muted" style="margin:0">Recalcula toda semana pelo seu peso e, depois de ~5 semanas, também pelo quanto você realmente emagreceu comendo o que registrou.</p></div>`}
     ${first ? "" : `<label class="row" style="text-transform:none;letter-spacing:0;font-size:1rem;color:var(--text);margin:0 0 12px">
       <input type="checkbox" name="som" ${p.som !== false ? "checked" : ""}> Sons nas comemorações de nível e rank</label>`}
-    <button class="btn primary block">${first ? "Despertar" : "Salvar perfil"}</button></form>`;
+    <button class="btn primary block">${first ? "Continuar" : "Salvar perfil"}</button></form>`;
 }
 
-export function onboarding() {
-  return `<div class="stack" style="margin-top:24px">
-    <div class="center"><div class="rank" style="margin:10px auto 22px"><span>E</span></div>
-      <h1 class="glow">O Sistema</h1><p class="muted">Você foi escolhido como Jogador. Preencha seus dados para despertar.</p></div>
-    ${panel("Despertar", profileForm({}, true))}
-    ${panel("Já tenho um backup", `<p class="small muted" style="margin-top:0">Vindo do navegador ou de outro celular? Continue de onde parou:</p>
-      <p class="small" style="margin:0 0 6px"><b>Pela área de transferência</b> (mais fácil): no app antigo, Perfil → <b>Copiar backup</b>; aqui, toque em Colar backup.</p>
-      <button class="btn primary block" data-act="pasteBackup">Colar backup</button>
-      <p class="small" style="margin:12px 0 6px"><b>Pelo arquivo</b>: no app antigo, Perfil → Baixar backup; aqui, escolha o arquivo.</p>
-      <label class="btn block">Restaurar do arquivo<input type="file" accept="application/json,.json,text/plain,*/*" class="hidden" data-chg="importData"></label>`)}</div>`;
-}
+export const backupPanel = () => panel("Já tenho um backup", `<p class="small muted" style="margin-top:0">Vindo de outro aparelho, do navegador ou da versão antiga do app? Continue de onde parou.</p>
+      <button class="btn block" data-act="pasteBackup">Colar backup</button>
+      <label class="btn block" style="margin-top:8px">Restaurar do arquivo<input type="file" accept="application/json,.json,text/plain,*/*" class="hidden" data-chg="importData"></label>
+      <p class="small muted" style="margin:10px 0 0">No outro app: Perfil → <b>Copiar backup</b> ou <b>Baixar backup</b>. As fotos vêm depois, em Perfil → Restaurar fotos.</p>`);
 
 actions.saveProfile = d => {
   const first = !S.profile, p = { ...(S.profile || {}) };
@@ -86,15 +80,10 @@ actions.saveProfile = d => {
   revalidateDebts();
   // ligou o automático ou mudou déficit/piso: aplica na hora, sem limite de passo
   const auto = p.kcalAuto && (!autoAntes || ajusteAntes !== `${p.kcalDeficit}|${p.kcalPiso}`) ? applyAutoKcal(true) : null;
-  if (first) { S.game.lastProcessed = addDays(today(), -1); S.profile.criado = today(); }
+  if (first) { S.game.lastProcessed = addDays(today(), -1); S.profile.criado = today(); S.v3 = 1; }
   save();
-  if (first) {
-    go("treino");
-    sysMessage("Você despertou", `<p class="mid glow">Bem-vindo, ${esc(p.nome)}.</p>
-      <p>Rank <b>E</b> · Nível 1. Escolha uma trilha, cumpra as missões diárias e evolua.</p>
-      <p class="small">Você escolhe a classe agora e começa como <b>Aprendiz</b>. No rank <b>D</b>, vencendo o chefe, ela abre de verdade.</p>
-      <p class="small muted">Próximos passos: escolher a trilha, montar a Dieta padrão em Comida e cadastrar sua casa no Perfil.</p>`);
-  } else {
+  if (first) depoisDosDados(); // segue a abertura: classe, trilha e prêmios
+  else {
     toast(multaDigitada < MULTA_MIN ? `Perfil salvo. A multa mínima é R$ ${MULTA_MIN}.` : auto ? `Perfil salvo. Meta de calorias: ${auto.nova} kcal.` : "Perfil salvo.", 4000);
     refresh();
   }
@@ -145,17 +134,14 @@ function kcalPanel(c, em) {
 }
 
 views.perfil = () => {
-  const p = S.profile, li = levelInfo(), nr = nextRank(li), t = currentTrack();
-  const done = Object.values(S.days).filter(d => d.workout?.done);
+  const p = S.profile, li = levelInfo(), nr = nextRank(li);
   const stat = (n, v) => `<div class="tile"><div class="lbl">${n}</div><div class="val num">${v}</div></div>`;
   return `${header()}<div class="stack">
     ${panel("Janela de Status", `${janelaStatus()}<div class="grid3" style="margin-top:10px">
       ${stat("Rank", li.rank)}${stat("Nível", li.level)}${stat("XP total", fmt(S.game.xp))}</div>
-      ${multi() ? `<div class="tile" style="margin-top:8px"><div class="lbl">Rank por trilha</div>
-        <div class="small">${ativas().map(id => `${trackById(id).icone} ${trackById(id).nome}${id === principalId() ? " ★" : ""}: <b class="glow">${rotuloRank(id)}</b>`).join(" · ")}</div></div>` : ""}
       ${nr ? `<div class="tile" style="margin-top:8px"><div class="lbl">Para o rank ${nr.rank}</div>
-        <div class="small">○ ${confirmacaoStatus(principalId()) ? `Vencer a Dungeon de Rank ${nr.rank} de confirmação (um degrau a cada 14 dias)` : `Vencer a Dungeon de Rank ${nr.rank} (${nomeDungeonRank(nr.rank)})${multi() ? " na trilha principal" : ""}`}</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
-      <p class="small muted">O rank vem da Dungeon de Rank: venceu, sobe na hora, em qualquer nível${multi() ? " (o seu rank é o da trilha principal ★)" : ""}. O nível mede a sua constância.
+        <div class="small">○ Vencer a Dungeon de Rank ${nr.rank} (${nomeDungeonRank(nr.rank)})</div></div>` : `<p class="glow">Rank máximo alcançado.</p>`}
+      <p class="small muted">O rank vem da Dungeon de Rank: venceu, sobe na hora, em qualquer nível. O nível mede a sua constância.
       <br>Metabolismo de repouso estimado: ${fmt(tmb())} kcal/dia (peso ${fmt(weightOn(), 1)} kg).</p>`)}
     ${panel("Meu porquê", `${ritual().porque ? `<blockquote class="rt-msg" style="margin:0 0 12px">${esc(ritual().porque)}</blockquote>` : `<p style="margin-top:0">A frase e as fotos que o Sistema mostra na primeira abertura de cada dia. Ainda sem frase.</p>`}
       <a class="btn block" href="#/porque">Editar a frase e as fotos</a>`)}
@@ -163,7 +149,7 @@ views.perfil = () => {
       : p.home ? `<span class="warn">Recadastre a casa: o cadastro antigo não tinha checagem de precisão do GPS.</span>` : `<span class="warn">Casa ainda não cadastrada.</span>`}</p>
       <p class="small muted">Esteja dentro de casa ao tocar no botão. O ponto de treino só vale a mais de ${fmt(Math.max(1000, p.minDist ?? 1000) / 1000, 1)} km daqui. O GPS precisa estar preciso (Android: Chrome com "Usar local preciso" ligado). A localização fica guardada só neste aparelho.</p>
       <button class="btn block" data-act="setHome">${p.home?.acc ? "Atualizar: estou em casa agora" : "Definir: estou em casa agora"}</button>`)}
-    ${trilhaPanel(t)}
+    ${personagemPanel()}
     ${p.kcalAuto && p.kcalAutoCalc ? kcalPanel(p.kcalAutoCalc, p.kcalAutoEm) : ""}
     ${trocaPanel()}
     ${aberturaPanel()}
@@ -217,75 +203,35 @@ actions.setHome = async () => {
   } catch (e) { $("#toast")?.remove(); sysMessage("Casa não cadastrada", `<p>${esc(e.message)}</p>`); }
 };
 
-// Trilhas (2.5): uma é a principal (★), as outras são secundárias. Para mudar de trilha, inicie a nova como secundária
-// e torne-a principal (promoção, ou troca com perdas se o rank dela for menor).
-function trilhaPanel(t) {
-  const outras = TRACKS.filter(x => !x.building && !ativas().includes(x.id));
-  if (!t && !ativas().length) {
-    return panel("Trilha", `<p>Nenhuma trilha escolhida.</p><button class="btn ghost block" data-act="changeTrack">Escolher trilha</button>
-      <p class="small muted">A missão diária continua sendo cobrada enquanto você escolhe.</p>`);
-  }
-  const pri = principalId(), escolher = precisaEscolherPrincipal(), min = minimoSemanal();
-  return panel(multi() ? "Trilhas" : "Trilha", `${escolher ? `<p class="warn small">Escolha qual trilha é a principal.</p><button class="btn primary block" data-act="escolherPrincipal">Escolher a trilha principal</button>` : ""}
-    <ul class="list">${ativas().map(id => {
-      const tr = trackById(id), eh = id === pri && !escolher;
-      return `<li><span style="font-size:1.4rem">${tr.icone}</span><span class="grow"><b>${tr.nome}</b> · rank ${rotuloRank(id)}<br>
-        <span class="small ${eh ? "glow" : "muted"}">${eh ? "★ Principal" : multi() ? "Secundária" : ""}</span></span>
-        ${eh || !multi() ? "" : `<span class="row" style="gap:6px"><button class="btn sm" data-act="tornarPrincipal" data-id="${id}">Tornar principal</button>
-          <button class="btn sm ghost" data-act="encerrarTrilha" data-id="${id}">Encerrar</button></span>`}</li>`;
-    }).join("")}</ul>
-    ${outras.length ? `<button class="btn block" data-act="novaTrilha">+ Iniciar outra trilha${ativas().length ? " (secundária)" : ""}</button>` : ""}
-    <p class="small muted">Só a principal dá o rank do jogador, a classe, os chefes, os feitos que viram Exército e os itens. A secundária vale a missão, dá XP, Ouro, sequência, o rank e os títulos dela${multi() ? `; a cada dia você escolhe qual treinar` : ""}.
-      ${multi() ? `<br>Mínimo de treinos da principal por semana: ${MINIMO[0]} abaixo do rank C, ${MINIMO[2]} no C, nenhum do B em diante${min ? ` (nesta semana: ${min.feitos}/${min.min})` : ""}.` : ""}
-      <br>Para mudar de trilha: inicie a nova como secundária. Quando ela alcançar o rank da principal, o Sistema pergunta se você quer trocar, sem perder nada. Tornar principal uma trilha de rank menor faz perder o que foi ganho acima do rank dela, e a principal antiga é encerrada.
-      ${multi() ? "<br>Encerrar uma secundária tira ela da lista; o progresso e o rank dela ficam guardados e voltam se você a iniciar de novo." : ""}</p>`);
+// O personagem logado: uma classe e uma trilha (3.0). Outra trilha = outro personagem, no Salão.
+function personagemPanel() {
+  const t = currentTrack(), p = progress(), ph = currentPhase(), n = personagens().length, tr = trocaPedida();
+  if (!t) return "";
+  return panel("Personagem", `<ul class="list"><li><span style="font-size:1.4rem">${t.icone}</span><span class="grow"><b>${esc(rotuloClasse())}</b><br>${esc(t.nome)}<br>
+      <span class="small muted">${trackFinished() ? "Rank S: manutenção no topo" : `Fase ${esc(ph.nome)} · etapa ${Math.min(p.week, ph.stages)} de ${ph.stages}`}</span></span></li></ul>
+    ${tr ? `<p class="small glow">Amanhã o dia começa com outro personagem: ${esc(classeDe(ficha(personagens().find(x => x.id === tr.para)).classe?.id)?.nome || "")}.</p>` : ""}
+    <p class="small muted">Uma trilha por personagem. Para treinar outra, crie um personagem novo: ele começa do zero, e este fica guardado.</p>
+    <a class="btn block" href="#/personagens">Salão de Personagens${n > 1 ? ` (${n})` : ""}</a>`);
 }
-
-actions.changeTrack = async () => {
-  if (S.track && !await confirmBox("Trocar de trilha", "Você voltará para a tela de escolha de trilha. O treino de hoje continua sendo cobrado.", "Trocar")) return;
-  S.track = null; S.ativas = []; save(); go("treino");
-};
-
-actions.novaTrilha = () => {
-  const outras = TRACKS.filter(x => !x.building && !ativas().includes(x.id));
-  modal(`<div class="ptitle"><h2>Iniciar outra trilha</h2><button class="btn sm ghost" data-close aria-label="Fechar">✕</button></div>
-    <p class="small muted">Ela entra como secundária; a principal continua. A cada dia você escolhe qual treinar, e qualquer uma vale a missão (respeitando o mínimo semanal da principal). A primeira missão dela é a Medição de Rank.</p>
-    <ul class="list">${outras.map(x => `<li><span style="font-size:1.6rem">${x.icone}</span>
-      <span class="grow"><b>${x.nome}</b><br><span class="small muted">${x.resumo}</span></span>
-      <button class="btn sm primary" data-act="iniciarTrilha" data-id="${x.id}">Iniciar</button></li>`).join("")}</ul>`);
-};
-
-actions.iniciarTrilha = async ({ id }) => {
-  const p = progress(id);
-  p.inicio ??= today();
-  if (!p.phase && !p.medicao?.feito) p.medicao = { ...(p.medicao || {}), pendente: true }; // 1ª missão: Medição de Rank
-  S.ativas = [...new Set([...ativas(), id])];
-  const w = S.days[today()]?.workout;
-  if (!w?.in && !w?.done) { S.focoDia = { d: today(), id }; setFoco(id); if (S.days[today()]?.modo) delete S.days[today()].modo; }
-  save(); closeModal();
-  const tr = trackById(id), ph = tr.phases[Math.min(p.phase, tr.phases.length - 1)];
-  await trilhaFx({ id, nome: tr.nome, icone: tr.icone, fase: ph.nome, rank: ph.rank });
-  sysMessage("Trilha iniciada", `<p class="mid glow">${tr.icone} ${tr.nome}</p>
-    <p>Trilha secundária, na fase <b>${ph.nome}</b>, rumo ao rank ${ph.rank}. A principal continua de onde está.</p>
-    ${p.medicao?.pendente ? `<p class="small">A primeira missão dela é a <b>Medição de Rank</b>: as provas de todos os ranks, pela média de 2 medições. Ela vai direto para o rank medido (provisório); se ficar igual ou acima da principal, o Sistema pergunta se você quer trocar.</p>` : ""}
-    <p class="small muted">${w?.in || w?.done ? "O treino de hoje já foi de outra trilha; a nova entra na escolha a partir de amanhã." : "Ela já é a trilha de hoje; dá para trocar na Missão."}</p>`, { onClose: () => go("treino") });
-};
-
-actions.encerrarTrilha = async ({ id }) => {
-  const tr = trackById(id);
-  if (id === principalId() && !precisaEscolherPrincipal()) return toast("A principal não se encerra: torne outra trilha a principal antes.", 4500);
-  if (!await confirmBox(`Encerrar ${tr.nome}`, "A trilha sai da sua lista. O progresso e o rank dela ficam guardados e voltam se você a iniciar de novo.", "Encerrar")) return;
-  S.ativas = ativas().filter(x => x !== id);
-  if (S.focoDia?.id === id) delete S.focoDia;
-  const w = S.days[today()]?.workout;
-  if (S.track?.id === id && !(w?.in && w.trackId === id)) setFoco(principalId() || S.ativas[0]);
-  save(); refresh();
-};
 
 actions.exportData = () => {
   const ok = saveFile(`sistema-backup-${today()}.json`, JSON.stringify(S));
   if (nativo) toast(ok ? "Backup salvo na pasta Downloads." : "Não consegui salvar o backup.", 4000);
 };
+
+// Backup da 3.0: continuar com a classe e a trilha dele? true, false ou null (fechou sem responder)
+function continuarComo(o) {
+  const c = classeDe(o.classe), t = trackById(o.track?.id), n = (o.personagens || []).length;
+  return new Promise(res => {
+    let r = null;
+    const m = modal(`<div class="ptitle"><h2>Continuar com a classe e a trilha?</h2></div>
+      <p>O backup é de <b>${esc(o.profile.nome)}</b>: ${o.classeEm ? "" : "Aprendiz de "}<b>${esc(c?.nome || "sem classe")}</b>, na trilha <b>${esc(t?.nome || "")}</b>, nível ${levelInfo(o.game.xp || 0).level}.${n > 1 ? ` São ${n} personagens no total, e todos vêm junto.` : ""}</p>
+      <button class="btn primary block" data-r="1">Sim, continuar de onde parei</button>
+      <button class="btn block" style="margin-top:8px" data-r="0">Não, escolher outra classe e trilha</button>
+      <p class="small muted">Com "não", você cria um personagem novo, do zero. O do backup continua guardado no Salão de Personagens.</p>`, { onEnd: () => res(r) });
+    m.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { r = b.dataset.r === "1"; closeModal(); });
+  });
+}
 
 // Restaura a partir do texto do backup (arquivo ou área de transferência)
 async function restoreFromText(text) {
@@ -293,6 +239,10 @@ async function restoreFromText(text) {
   try { obj = JSON.parse(String(text).trim()); } catch { return sysMessage("Backup inválido", "<p>O conteúdo não é um backup do Sistema (não consegui ler o JSON). Copie ou baixe o backup de novo.</p>"); }
   if (!obj?.profile || !obj?.game) return sysMessage("Backup inválido", "<p>O conteúdo não tem os dados do jogador. Confira se é o backup do Sistema.</p>");
   if (S.profile && !await confirmBox("Restaurar backup", "Os dados atuais deste aparelho serão substituídos pelos do backup.", "Restaurar")) return;
+  if (obj.v3 && !obj.abre && obj.track) { // da 3.0: continuar igual, ou responder às duas perguntas com um personagem novo
+    const c = await continuarComo(obj); if (c === null) return;
+    if (!c) obj.abre = { tipo: "personagem", passo: "classe", importado: true };
+  }
   toast("Restaurando…");
   await replaceState(obj);
   location.hash = "#/inicio"; location.reload(); // reabre do zero: fecha os dias que passaram desde o backup
