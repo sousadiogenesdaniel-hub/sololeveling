@@ -278,12 +278,12 @@ export async function avisosDoSistema() {
   return mostrou || pri || dr || forma || med;
 }
 
-// Dia fixo das medidas semanais: um aviso na primeira abertura do dia (o Início também lembra até medir)
+// Dias fixos das medidas semanais (dois por semana): um aviso na primeira abertura do dia (o Início também lembra até medir)
 async function avisoMedidas() {
   const t = today();
   if (!S.profile || S.avisoMedidas === t || !diaDeMedirHoje(t) || document.querySelector(".fx")) return false;
   S.avisoMedidas = t; save();
-  await aviso("Dia das medidas semanais", `<p>Hoje é ${WEEKDAYS[weekday(t)].toLowerCase()}, o seu dia de medir.</p>
+  await aviso("Dia de medir", `<p>Hoje é ${WEEKDAYS[weekday(t)].toLowerCase()}, um dos seus dias de medir.</p>
     <p class="small">De manhã, antes de treinar, junto com o abdômen. Meça cada medida <b>duas vezes</b>, tirando e recolocando a
     fita: o Sistema guarda a média e avisa se as duas ficarem longe uma da outra.</p>
     ${semanalDaXp(t) ? `<p class="small glow">+${R.semanalXp} XP</p>` : ""}

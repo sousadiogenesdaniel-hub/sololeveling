@@ -1,6 +1,7 @@
 // Passe de viagem (2.6.9, app Android 2.6): libera Netflix, Crunchyroll e Prime Video numa janela de até 10 h dentro
 // do toque de recolher (20h às 8h). Precisa ser agendado pelo menos 2 h antes de começar (o Android confere com o
-// próprio relógio e recusa o que chegar em cima da hora). Até 2 por mês. Na Zona de Penalidade não vale: o bloqueio total vence.
+// próprio relógio e recusa o que chegar em cima da hora). Até 2 por mês. Na Zona de Penalidade só vale com o
+// modo viagem ligado (3.0); sem ele, o bloqueio total vence.
 // Prova: modo viagem em algum dia entre a noite do passe e o dia seguinte ao fim. Sem isso, o Sistema cobra.
 import { S } from "./store.js";
 import { today, addDays, iso, fmtShort } from "./util.js";

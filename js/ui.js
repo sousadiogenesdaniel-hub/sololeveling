@@ -5,7 +5,7 @@ import { levelInfo, rankDe } from "./game.js";
 import { multi, ativas, trackById } from "./tracks.js";
 import { tituloAtual, corRar } from "./conquistas.js";
 import { celebrate, RANK_COLORS } from "./fx.js";
-import { K } from "./classes.js";
+import { K, classeAtual } from "./classes.js";
 
 export function toast(msg, ms = 2600) {
   let t = $("#toast"); if (t) t.remove();
@@ -73,17 +73,42 @@ export function showEvents(titulo, events, extra = "") {
   return celebrate(events).then(() => aviso(titulo, `${lvl}<ul class="list">${linhas}</ul>${extra}`));
 }
 
-export function header() {
+// ---- símbolos: Ouro (◆), XP (divisa dupla subindo, com uma centelha) e a energia de cada classe ----
+const ico = (vb, corpo, cls, rot) => `<svg class="ico ${cls}" viewBox="${vb}" role="img" aria-label="${rot}">${corpo}</svg>`;
+export const xpIco = () => ico("0 0 24 24", `<path d="M12 10.8 22 19v5l-10-8.2L2 24v-5z"/><path d="M12 0c.7 3.3 1.7 4.3 5 5-3.3.7-4.3 1.7-5 5-.7-3.3-1.7-4.3-5-5 3.3-.7 4.3-1.7 5-5z"/>`, "ico-xp", "XP");
+export const ouroIco = () => `<span class="ico-ouro" role="img" aria-label="Ouro">◆</span>`;
+const ENERGIA = {
+  necromante: `<path d="M12 21 3.6 12.7a5.3 5.3 0 0 1 0-7.5 5.2 5.2 0 0 1 7.4 0l1 1 1-1a5.2 5.2 0 0 1 7.4 0 5.3 5.3 0 0 1 0 7.5z"/>`, // coração
+  ranger: `<path d="M12 11.5c3 0 6 3.2 6 6 0 2.2-1.7 3-3.2 3-1.2 0-1.8-.5-2.8-.5s-1.6.5-2.8.5c-1.5 0-3.2-.8-3.2-3 0-2.8 3-6 6-6z"/><ellipse cx="4.6" cy="11.2" rx="2" ry="2.7" transform="rotate(-25 4.6 11.2)"/><ellipse cx="9" cy="6.3" rx="2.1" ry="3" transform="rotate(-8 9 6.3)"/><ellipse cx="15" cy="6.3" rx="2.1" ry="3" transform="rotate(8 15 6.3)"/><ellipse cx="19.4" cy="11.2" rx="2" ry="2.7" transform="rotate(25 19.4 11.2)"/>`, // pata
+  assassino: `<path transform="rotate(45 12 12)" d="M12-1 14.4 3v11H9.6V3zM6 14.8h12v2.6h-4.6v3.8l1 1.4L12 25l-2.4-2.4 1-1.4v-3.8H6z"/>`, // punhal
+  tanque: `<path d="M12 2 4 4.8V11c0 5.2 3.3 9 8 11 4.7-2 8-5.8 8-11V4.8zM11 6.5h2v4h3.8v2H13v5.3h-2v-5.3H7.2v-2H11z" fill-rule="evenodd"/>`, // escudo
+  mago: `<path d="M12 1.5 18.5 9 12 22.5 5.5 9zM12 5 8.3 9.3h7.4z" fill-rule="evenodd"/>`, // cristal
+};
+export const energiaIco = () => ico("0 0 24 24", ENERGIA[classeAtual()?.id] || ENERGIA.necromante, "ico-en", K().energia.nome);
+
+// Topo de todas as telas. No Início ({ grande: true }) ele é maior: o título em destaque, a energia da classe (do rank D
+// em diante) ao lado do Ouro, e o losango do rank abre o resumo do jogador.
+export function header({ grande = false } = {}) {
   const li = levelInfo(), g = S.game, tit = tituloAtual();
   // com 2+ trilhas: o rank de cada uma em selos pequenos (o grande é o melhor)
   const selos = multi() ? ` · ${ativas().map(id => `<span title="${esc(trackById(id).nome)}: rank ${rankDe(id)}">${trackById(id).icone}<b>${rankDe(id)}</b></span>`).join(" ")}` : "";
+  const barra = `<div class="xpbar" role="progressbar" aria-label="XP do nível" aria-valuenow="${Math.round(li.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${li.pct}%"></i></div>`;
+  if (grande) return `<header class="topbar tb-g">
+    <button type="button" class="rank" data-act="resumoPlayer" aria-label="Rank ${li.rank}: ver o resumo do jogador"><span>${li.rank}</span></button>
+    <div class="tb-id">
+      <h1>${esc(S.profile?.nome || "Jogador")}</h1>
+      ${tit ? `<a href="#/titulos" class="tb-tit" style="--tc:${corRar(tit.rar)}">${esc(tit.nome)}</a>` : ""}
+    </div>
+    <div class="tb-saldo"><span class="gold num" title="Ouro">${ouroIco()} ${fmt(g.gold)}</span>
+      ${typeof S.hp === "number" ? `<a href="#/arsenal" class="hpv num" title="${K().energia.nome}">${energiaIco()} ${S.hp}</a>` : ""}</div>
+    <div class="tb-nv"><div class="row between small muted"><span>Nível <b class="glow">${li.level}</b>${selos}</span><span class="num">${fmt(li.into)} / ${fmt(li.need)} XP</span></div>${barra}</div></header>`;
   return `<header class="topbar">
     <div class="rank" title="Rank ${li.rank}"><span>${li.rank}</span></div>
     <div class="grow">
       <div class="row between"><h1>${esc(S.profile?.nome || "Jogador")}</h1><span class="gold num" title="Ouro">◆ ${fmt(g.gold)}</span></div>
       ${tit ? `<a href="#/titulos" class="titulo-tag" style="color:${corRar(tit.rar)};text-decoration:none;display:block">${esc(tit.nome)}</a>` : ""}
       <div class="row between small muted"><span>Nível <b class="glow">${li.level}</b>${selos}</span><span class="num">${fmt(li.into)} / ${fmt(li.need)} XP</span></div>
-      <div class="xpbar" role="progressbar" aria-valuenow="${Math.round(li.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${li.pct}%"></i></div>
+      ${barra}
     </div></header>`;
 }
 

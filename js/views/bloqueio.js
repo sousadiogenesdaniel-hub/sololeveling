@@ -3,7 +3,7 @@ import { views, actions, refresh } from "../core.js";
 import { S, save } from "../store.js";
 import { esc, fmtTime, fmtDate, fmtShort, iso, today, addDays, parseDay, WEEKDAYS } from "../util.js";
 import { header, panel, toast, confirmBox, sysMessage } from "../ui.js";
-import { inPenalty, grant } from "../game.js";
+import { inPenalty, grant, emViagemDia } from "../game.js";
 import { nativo, nativeStatus, syncNative, ultimoSync, atualizacao } from "../native.js";
 import { PASSE, HORAS, agendarPasse, cancelarPasse, noitesDisponiveis, passesVisiveis, primeiroInicio } from "../passe.js";
 
@@ -163,15 +163,14 @@ function passePanel(st) {
     : `<p class="small muted">Nenhuma noite disponível agora (limite de ${PASSE.porMes} por mês).</p>`;
   return panel("Passe de viagem", `<p class="small" style="margin-top:0">Para viagem de madrugada: libera <b>só ${PASSE.apps}</b> durante a janela que você escolher (até ${PASSE.maxHoras} h, dentro das 20h às 8h). Os outros apps continuam no toque de recolher.</p>
     ${itens ? `<ul class="list">${itens}</ul>` : ""}${form}
-    <p class="small muted" style="margin-bottom:0">Agende <b>pelo menos ${PASSE.antecedenciaH} h antes</b> do início: em cima da hora o Android recusa. Até ${PASSE.porMes} por mês. Na Zona de Penalidade não vale. Ative o modo viagem (na Missão) entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra ${PASSE.multaXp} XP e ${PASSE.multaOuro} Ouro.</p>`);
+    <p class="small muted" style="margin-bottom:0">Agende <b>pelo menos ${PASSE.antecedenciaH} h antes</b> do início: em cima da hora o Android recusa. Até ${PASSE.porMes} por mês. Na Zona de Penalidade ele <b>só vale com o modo viagem ligado</b>${t.passeZona ? "" : " e precisa do app Android 3.0"}. Ative o modo viagem (na Missão) entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra ${PASSE.multaXp} XP e ${PASSE.multaOuro} Ouro.</p>`);
 }
 actions.agendarPasse = async ({ noite, de, ate }) => {
   const r = agendarPasse(noite, de, ate);
   if (r.erro) return toast(r.erro, 4000);
-  if (inPenalty()) toast("Atenção: na Zona de Penalidade o passe não vale.", 4000);
   grant(0, 0, `Agendou um passe de viagem (noite de ${fmtShort(noite)}, ${de} às ${ate})`);
   save(); syncNative(); refresh();
-  if (!inPenalty()) toast(`Passe agendado: ${PASSE.apps} livres das ${de} às ${ate}.`, 4000);
+  toast(inPenalty() && !emViagemDia() ? "Passe agendado. Na Zona de Penalidade, ele só vale com o modo viagem ligado." : `Passe agendado: ${PASSE.apps} livres das ${de} às ${ate}.`, 5000);
 };
 actions.cancelarPasse = async ({ id }) => {
   if (!await confirmBox("Cancelar o passe", "O passe deixa de valer e não conta no limite do mês.", "Cancelar o passe")) return;

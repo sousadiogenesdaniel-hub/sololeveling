@@ -114,6 +114,7 @@ final class NativeBridge {
                 .putString("lastDone", o.optString("lastDone", ""))
                 .putString("lastSync", LocalDate.now().toString());
             if (o.has("reminderHour")) ed.putInt("reminderHour", Math.max(-1, Math.min(23, o.optInt("reminderHour", 20))));
+            ed.putBoolean("viagem", o.optBoolean("viagem", false)); // modo viagem: o passe passa a valer na Zona de Penalidade (3.0)
             // saldo do jogador: o toque de recolher só libera se der para pagar
             if (o.has("gold")) ed.putInt("saldoOuro", o.optInt("gold", 0));
             if (o.has("xp")) ed.putInt("saldoXp", o.optInt("xp", 0));

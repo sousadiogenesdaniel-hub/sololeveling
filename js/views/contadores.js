@@ -5,8 +5,9 @@
 import { esc, fmt, fmtDate } from "../util.js";
 import { panel } from "../ui.js";
 import { EX_KEY } from "../tracks.js";
-import { CONTADORES, totais, MARCOS, feitosExercicios, familia } from "../conquistas.js";
+import { CONTADORES, totais, MARCOS, feitosExercicios, familia, feitosCorrida, tipoCorrida, TIPOS_CORRIDA } from "../conquistas.js";
 import { today } from "../util.js";
+import { K, oExercito } from "../classes.js";
 
 function porExercicio() {
   const m = new Map(), t = today();
@@ -32,9 +33,29 @@ const linha = x => `<li><span class="grow" style="text-align:left">${esc(x.nome)
   <span class="muted">${origem(x)} · última em ${fmtDate(x.ultima, { day: "2-digit", month: "2-digit" })}</span></span>
   <b class="num">${x.valorTxt || valor(x)}</b></li>`;
 
+// Corrida: uma família com todos os tipos (longão, leve, ritmo, tiros…), somando a missão e as atividades. Os treinos por
+// tempo mostram minutos: sem GPS, não dá para saber os quilômetros deles.
+function familiaCorrida(t) {
+  const m = new Map(), hoje = today();
+  for (const f of feitosCorrida()) {
+    if (f.d > hoje) continue;
+    const x = m.get(f.tipo) || { km: 0, min: 0, series: 0, vezes: 0, ultima: "" };
+    x.km += f.km; x.min += f.min; x.series += f.series || 0; x.vezes += f.vezes || 0; if (f.d > x.ultima) x.ultima = f.d;
+    m.set(f.tipo, x);
+  }
+  if (!m.size) return "";
+  const prox = MARCOS.km.find(v => v > t.km), min = v => v >= 120 ? `${fmt(v / 60, 1)} h` : `${fmt(v)} min`;
+  const linhas = Object.keys(TIPOS_CORRIDA).filter(k => m.has(k)).map(k => { const x = m.get(k);
+    return `<li><span class="grow" style="text-align:left">${TIPOS_CORRIDA[k]}<br><span class="muted">${[x.series && plural(x.series, "série", "séries"), x.vezes && plural(x.vezes, "atividade", "atividades")].filter(Boolean).join(" · ")} · última em ${fmtDate(x.ultima, { day: "2-digit", month: "2-digit" })}</span></span>
+      <b class="num">${[x.km && `${fmt(x.km, 1)} km`, x.min && min(x.min)].filter(Boolean).join(" · ")}</b></li>`; }).join("");
+  return `<div class="ct-fam"><div class="row between"><b>Corrida</b><span class="small muted">família: <b class="num">${fmt(t.corrida, 1)} km</b></span></div>
+      ${prox ? `<div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.min(100, t.km / prox * 100)}%"></i></div><div class="small muted">Próximo marco de distância: ${fmt(prox)} km (${fmt(t.km, 1)} com caminhada e bike)</div>` : `<div class="small ok">Todos os marcos batidos</div>`}
+      <ul class="list small">${linhas}</ul></div>`;
+}
+
 export function contadoresPanel() {
-  const lista = porExercicio();
-  if (!lista.length) return panel("Contadores", `<p class="muted small" style="margin:0">Nada ainda. Cada série que você marca na missão, cada prova de teste ou avaliação e cada item feito numa dungeon soma aqui.</p>`);
+  const lista = porExercicio(), corrida = feitosCorrida().length > 0;
+  if (!lista.length && !corrida) return panel("Contadores", `<p class="muted small" style="margin:0">Nada ainda. Cada série que você marca na missão, cada prova de teste ou avaliação e cada item feito numa dungeon soma aqui.</p>`);
   const t = totais(), naFamilia = new Set();
   const grupos = CONTADORES.map(c => {
     const xs = lista.filter(x => familia(x.nome, x.un) === c).sort((a, b) => (!!EX_KEY[b.nome] - !!EX_KEY[a.nome]) || b.total - a.total);
@@ -52,8 +73,8 @@ export function contadoresPanel() {
   const carga = comCarga.length ? `<div class="ct-fam"><div class="row between"><b>Carga levantada</b><span class="small muted">total: <b class="num">${ton(t.ton)}</b></span></div>
       ${prt ? `<div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.min(100, t.ton / prt * 100)}%"></i></div><div class="small muted">Próximo marco: ${ton(prt)}</div>` : `<div class="small ok">Todos os marcos batidos</div>`}
       <ul class="list small">${comCarga.map(x => linha({ ...x, valorTxt: `${x.kg ? ton(x.kg) + " · " : ""}${fmt(x.total)} reps` })).join("")}</ul></div>` : "";
-  const outros = lista.filter(x => !naFamilia.has(x.nome));
-  return panel("Contadores", `<p class="small muted" style="margin-top:0">Tudo o que você já fez: as séries da missão, as provas da Dungeon de Rank e da Avaliação e os exercícios das dungeons. Primeiro as famílias dos marcos, com todos os exercícios delas (⚔ = prova da Dungeon de Rank); a barra é o próximo marco da família (cada marco deixa um corpo para o Exército).</p>
-    ${grupos}${carga}${outros.length ? `<h3 style="margin:14px 0 4px">Outros exercícios</h3><ul class="list small">${outros.map(linha).join("")}</ul>` : ""}`,
-    "", `<span class="chip">${lista.length}</span>`);
+  const outros = lista.filter(x => !naFamilia.has(x.nome) && !tipoCorrida(x.nome, x.un));
+  return panel("Contadores", `<p class="small muted" style="margin-top:0">Tudo o que você já fez: as séries da missão, as provas da Dungeon de Rank e da Avaliação e os exercícios das dungeons. Primeiro as famílias dos marcos, com todos os exercícios delas (⚔ = prova da Dungeon de Rank); a barra é o próximo marco da família (cada marco deixa ${K().t.pf ? "uma" : "um"} ${K().t.pista} para ${oExercito()}).</p>
+    ${familiaCorrida(t)}${grupos}${carga}${outros.length ? `<h3 style="margin:14px 0 4px">Outros exercícios</h3><ul class="list small">${outros.map(linha).join("")}</ul>` : ""}`,
+    "", `<span class="chip">${lista.length + new Set(feitosCorrida().filter(f => f.tipo === "livre").map(f => f.tipo)).size}</span>`);
 }

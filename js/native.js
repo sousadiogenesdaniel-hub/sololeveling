@@ -3,7 +3,7 @@
 import { S } from "./store.js";
 import { curtas } from "./ritual.js";
 import { today } from "./util.js";
-import { inPenalty } from "./game.js";
+import { inPenalty, emViagemDia } from "./game.js";
 import { passesParaAndroid } from "./passe.js";
 import { todasConcluidas } from "./tracks.js";
 
@@ -45,6 +45,7 @@ export function syncNative() {
     blocked: APPS_TODOS,
     gold: Math.round(S.game.gold), xp: Math.round(S.game.xp), // o toque de recolher só libera se der para pagar
     passes: passesParaAndroid(), // passe de viagem (app 2.6): o Android só aceita o que chegar antes das 20h da noite
+    viagem: emViagemDia(), // 3.0: na Zona de Penalidade, o passe só libera com o modo viagem ligado
     frases: { pen: curtas("penalidade"), toque: curtas("noite") }, // Meu porquê: uma linha nas telas de bloqueio (app 2.0)
     ...(cfg.lembreteHora != null ? { reminderHour: cfg.lembreteHora } : {}),
   };

@@ -142,7 +142,7 @@ function retidosPanel() {
   const l = Object.entries(S.retidos || {}).filter(([, cs]) => cs.length); if (!l.length) return "";
   const t = K().t;
   return panel(`${maiuscula(t.pistas)} retid${t.pf ? "as" : "os"}`, `<ul class="list small">${l.map(([id, cs]) => `<li><span class="grow">${esc(trackById(id)?.nome || id)}</span><b class="num">${cs.length}</b></li>`).join("")}</ul>
-    <p class="small muted" style="margin-bottom:0">Recordes e marcos de exercícios que só uma trilha secundária tem. Vêm para o Exército se ela virar a principal.</p>`);
+    <p class="small muted" style="margin-bottom:0">Recordes e marcos de exercícios que só uma trilha secundária tem. Vêm para ${oExercito()} se ela virar a principal.</p>`);
 }
 
 views.exercito = () => `${header()}<div class="stack">${desperto()

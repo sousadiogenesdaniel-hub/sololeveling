@@ -26,7 +26,7 @@ import java.util.Set;
  *
  * Passe de viagem (2.6): libera só os apps de vídeo (Netflix, Crunchyroll, Prime Video) numa janela de até 10 h
  * dentro de uma noite. Só vale se chegou ao aparelho pelo menos 2 h antes de começar (nada de criar no impulso).
- * A Zona de Penalidade continua vencendo. O jogo cobra se não houver modo viagem naqueles dias.
+ * Na Zona de Penalidade, só vale com o modo viagem ligado (3.0); sem ele, o bloqueio total vence. O jogo cobra se não houver modo viagem naqueles dias.
  */
 final class Toque {
     private Toque() {}
@@ -211,8 +211,12 @@ final class Toque {
         }
         return 0;
     }
-    /** O passe de viagem libera este app agora? */
-    static boolean passeLibera(Context c, String pkg) { return pkg != null && PASSE_APPS.contains(pkg) && passeAte(c) > 0; }
+    /** Na Zona de Penalidade, o passe só vale com o modo viagem ligado (3.0). Fora dela, vale sempre. */
+    static boolean passeVale(boolean pen, boolean viagem) { return !pen || viagem; }
+    /** O passe de viagem libera este app agora? pen = o bloqueio que vale é o da Zona de Penalidade */
+    static boolean passeLibera(Context c, String pkg, boolean pen) {
+        return pkg != null && PASSE_APPS.contains(pkg) && passeVale(pen, Prefs.sp(c).getBoolean("viagem", false)) && passeAte(c) > 0;
+    }
 
     static JSONObject status(Context c) throws Exception {
         SharedPreferences p = sp(c);
@@ -222,6 +226,6 @@ final class Toque {
             .put("liberadoAte", liberadoAte(c)).put("manha", manha(t)).put("manhaLiberada", ativo(c) && manhaLiberada(c))
             .put("desligarEm", p.getLong("toqueDesligarEm", 0)).put("usos", usos(c)).put("preco", precoAgora(c))
             .put("saldoOuro", s[0]).put("saldoXp", s[1]).put("pendentes", cobrancas(c).length())
-            .put("passes", passes(c)).put("passeAte", passeAte(c));
+            .put("passes", passes(c)).put("passeAte", passeAte(c)).put("passeZona", true);
     }
 }

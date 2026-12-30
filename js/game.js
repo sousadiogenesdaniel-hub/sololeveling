@@ -11,7 +11,7 @@ export const R = {
   completoXp: 20,                      // todas as séries marcadas
   medidasXp: 5,                        // peso + abdômen do dia
   condicaoXp: 5,                       // Condição de um dia registrada inteira (até o dia seguinte)
-  semanalXp: 30,                       // medidas semanais
+  semanalXp: 15,                       // cada uma das 2 medições da semana (3.0; antes, uma só de 30)
   kcalXp: 20,                          // fechou o dia dentro da meta de calorias
   streakOuro: 50,                      // a cada 7 treinos seguidos
   faltaXp: -150, faltaOuro: -50,       // não treinou
@@ -241,17 +241,34 @@ export function premiarCondicao(d) {
   return grant(R.condicaoXp, 0, `Condição de ${d === t ? "hoje" : "ontem"} registrada`, t);
 }
 
-// ---- medidas semanais: dia fixo da semana -------------------------------------------------------
-// O dia escolhido em Medidas → Semanais (null = sem dia fixo). Antes de escolher, vale o dia de descanso:
-// sem o inchaço do treino nos músculos.
-export const diaMedidas = () => S.profile?.diaMedidas === undefined ? (S.profile?.restDay ?? 0) : S.profile.diaMedidas;
+// ---- medidas semanais: dois dias fixos da semana (3.0) ------------------------------------------
+// S.profile.diasMedidas = [dia, dia] (null = sem esse dia), escolhidos em Medidas → Semanais. Antes de escolher, valem o
+// dia de descanso (sem o inchaço do treino nos músculos) e 3 dias depois. O dia único da 2.x vira o primeiro dos dois.
+export const MEDICOES = { porSemana: 2, intervalo: 2 }; // no mínimo 2 dias entre uma medição e a outra
+export function diasMedidasSel() {
+  const p = S.profile || {};
+  if (Array.isArray(p.diasMedidas)) return p.diasMedidas;
+  const d = p.diaMedidas === undefined ? p.restDay ?? 0 : p.diaMedidas;
+  return d == null ? [null, null] : [d, (d + 3) % 7];
+}
+export const diasMedidas = () => diasMedidasSel().filter(d => d != null);
 export const ultimaSemanal = () => Object.keys(S.weekly || {}).sort().pop() || null;
-// O XP das medidas semanais vem uma vez a cada 6 dias (ver saveWeekly)
-export const semanalDaXp = (t = today()) => { const u = ultimaSemanal(); return !u || daysBetween(u, t) >= 6; };
-// Hoje é o dia fixo e ainda não houve medida nesta rodada (nada nos últimos 3 dias)
-export function diaDeMedirHoje(t = today()) {
-  const dia = diaMedidas(); if (dia == null || weekday(t) !== dia) return false;
-  const u = ultimaSemanal(); return !u || daysBetween(u, t) > 3;
+// A medição desse dia dá XP? No máximo 2 por semana, com 2 dias ou mais entre elas. Olha 5 dias para cada lado: uma medição
+// atrasada não tira o XP da próxima.
+export function semanalDaXp(t = today()) {
+  if (S.weekly?.[t]) return false;
+  const pagas = Object.keys(S.weekly || {}).filter(k => S.weekly[k].xp !== false).map(k => Math.abs(daysBetween(k, t))); // as que não deram XP não atrapalham
+  return !pagas.some(n => n < MEDICOES.intervalo) && pagas.filter(n => n <= 5).length < MEDICOES.porSemana;
+}
+const jaMediu = d => { const u = ultimaSemanal(); return !!u && u >= addDays(d, -1); }; // no dia ou na véspera
+// Hoje é um dos dias fixos e a medição ainda não foi feita
+export const diaDeMedirHoje = (t = today()) => diasMedidas().includes(weekday(t)) && !jaMediu(t);
+// O último dia fixo passou em branco: devolve a data dele (sem dia fixo, depois de uma semana sem medir)
+export function medicaoAtrasada(t = today()) {
+  const dias = diasMedidas(), u = ultimaSemanal();
+  if (!dias.length) return !u || daysBetween(u, t) >= 7 ? { d: null } : null;
+  for (let i = 1; i <= 7; i++) { const d = addDays(t, -i); if (dias.includes(weekday(d))) return jaMediu(d) ? null : { d: d >= (S.profile?.criado || d) ? d : null }; }
+  return null;
 }
 
 // ---- obrigação de treino ---------------------------------------------------------------

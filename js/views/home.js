@@ -1,15 +1,17 @@
 // Início: resumo rápido do dia
 import { nativeStatus, atualizacao } from "../native.js";
 import { views, actions, refresh } from "../core.js";
-import { S } from "../store.js";
+import { S, photos } from "../store.js";
 import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate, fmtShort } from "../util.js";
-import { header, panel } from "../ui.js";
-import { trocaDoDia, mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, diaMedidas, ultimaSemanal, semanalDaXp, diaDeMedirHoje } from "../game.js";
-import { workoutFor, currentTrack, dungeonRankAberta } from "../tracks.js";
+import { header, panel, modal, xpIco, ouroIco } from "../ui.js";
+import { trocaDoDia, mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, semanalDaXp, diaDeMedirHoje, medicaoAtrasada, levelInfo } from "../game.js";
+import { workoutFor, currentPhase, progress, testStatus, trackFinished, earlyFrom, medicaoStatus, SESSIONS_PER_STAGE, dungeonRankAberta } from "../tracks.js";
 import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados, emergenciaAmanha } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
-import { K, poderEquipado } from "../classes.js";
-import { recadoDoDia, nomeSombra, catBase } from "../colecao.js";
+import { K, poderEquipado, desperto } from "../classes.js";
+import { RANK_COLORS } from "../fx.js";
+import { tituloAtual, corRar } from "../conquistas.js";
+import { recadoDoDia, nomeSombra, catBase, sombras } from "../colecao.js";
 import { arteCol } from "../arte-colecao.js";
 import { ATIV } from "./extras.js";
 import { bauPendente } from "../recompensas.js";
@@ -85,26 +87,62 @@ function penaltyBanner() {
     <a class="btn primary block" href="#/penalidade">Resolver penalidade</a>`, "alert");
 }
 
+// Caminho até poder tentar o próximo rank (a Dungeon de Rank abre): os treinos que já contaram, o de hoje e o que falta.
+// null = sem caminho (Medição de Rank por fazer ou trilha terminada).
+function caminhoRank() {
+  const ph = currentPhase(); if (!S.track || !ph || trackFinished() || medicaoStatus()?.padrao) return null;
+  const p = progress(), st = testStatus(), etapas = earlyFrom(ph) - 1, total = etapas * SESSIONS_PER_STAGE;
+  return { rank: ph.rank, etapas, total, feito: st ? total : Math.min(total, (p.week - 1) * SESSIONS_PER_STAGE + p.sessions), st };
+}
+function barraRank(hoje) {
+  const c = caminhoRank(); if (!c) return "";
+  const w = S.days[today()]?.workout, contou = w?.done && w.etapa && w.trackId === S.track.id && !c.st ? 1 : 0; // hoje já entrou na conta
+  const base = c.feito - contou, h = c.st ? 0 : contou || (hoje ? Math.min(1, c.total - base) : 0), pct = n => n / c.total * 100;
+  const txt = c.st ? `Dungeon de Rank ${c.rank} aberta` : `${c.feito} de ${c.total} treinos até a Dungeon de Rank ${c.rank}${hoje && h ? "; a missão de hoje soma mais 1" : ""}`;
+  return `<div class="cam ${c.st ? "cheia" : ""}" role="img" aria-label="${txt}" title="${txt}" style="--rk:${RANK_COLORS[c.rank]};--n:${c.etapas}">
+      <div class="cam-b"><i class="cam-ja" style="width:${pct(base)}%"></i>${h ? `<i class="cam-hj ${contou ? "ok" : ""}" style="width:${pct(h)}%"></i>` : ""}</div>
+      <span class="cam-rk"><b>${c.rank}</b></span></div>
+    ${c.st ? `<p class="small center" style="margin:6px 0 0;color:${RANK_COLORS[c.rank]}">${c.st.nextTry ? `Dungeon de Rank ${c.rank}: reabre em ${fmtDate(c.st.nextTry, { day: "2-digit", month: "2-digit" })}` : `Dungeon de Rank ${c.rank} aberta`}</p>` : ""}`;
+}
+const premio = (xp, ouro) => `<div class="premio num"><span class="glow">+${xp} ${xpIco()}</span><span class="gold">+${ouro} ${ouroIco()}</span></div>`;
+
 function questCard() {
   const t = today(), w = S.days[t]?.workout;
   if (!S.track) return panel("O Sistema está esperando", `<p style="margin-top:0">Escolha uma trilha para o jogo começar. Até lá, nenhuma missão é cobrada.</p>
     <a class="btn primary block" href="#/treino">Escolher a trilha</a>`, "portao");
   if (w?.done) return panel("Missão diária", `<p class="mid ok">✔ Concluída</p>
-    <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin} min · ~${w.kcal} kcal</p>`, "good");
+    <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin} min · ~${w.kcal} kcal</p>${barraRank(false)}`, "good");
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
-    <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>`);
+    <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>${barraRank(false)}`);
   const plan = w?.in ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Dungeon de Rank", modo: true } : workoutFor(t);
   const estado = w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
-  const aviso = isObligated(t)
-    ? `Se o dia virar sem o treino: ${R.faltaXp} XP, ${R.faltaOuro} Ouro e Zona de Penalidade.`
-    : "Hoje ainda não vale penalidade: a cobrança começa amanhã.";
   return panel("Missão diária", `
     <p class="mid">${esc(plan.titulo)}</p>
-    <p class="muted small">${currentTrack().nome} · ${plan.modo ? "dia especial" : `etapa ${plan.stage}/${plan.stages} · ${plan.itens.length} exercícios`} · +${R.treinoXp} XP · +${R.treinoOuro} Ouro</p>
-    <p class="small ${isObligated(t) ? "warn" : "muted"}">${aviso}</p>
-    ${trocaDoDia(t)?.de === t ? `<p class="small muted">O descanso desta semana foi trocado para ${fmtShort(trocaDoDia(t).para)}: hoje é dia de missão.</p>` : ""}
+    ${barraRank(!plan.modo)}
+    ${premio(R.treinoXp, R.treinoOuro)}
+    ${!isObligated(t) ? `<p class="small muted center">Hoje ainda não vale penalidade: a cobrança começa amanhã.</p>` : ""}
+    ${trocaDoDia(t)?.de === t ? `<p class="small muted center">O descanso desta semana foi trocado para ${fmtShort(trocaDoDia(t).para)}: hoje é dia de missão.</p>` : ""}
     <a class="btn primary block" href="#/treino">${w?.in ? "Continuar treino" : "Ir para a missão"}</a>`, "", estado);
 }
+
+// ---- resumo do jogador: abre no losango do rank ----
+// Cabe na tela sem rolar: a foto meta (a mesma de Meu porquê) ocupa o espaço que sobra.
+actions.resumoPlayer = async () => {
+  const li = levelInfo(), tit = tituloAtual(), k = K(), n = sombras().length, pistas = (S.corpos || []).reduce((s, c) => s + (c.qtd || 1), 0), itens = (S.itens || []).length;
+  const foto = (await photos.all()).find(p => p.tipo === "ritual-meta"), url = foto?.blob ? URL.createObjectURL(foto.blob) : null;
+  const caixa = (rot, val, sub = "") => `<div class="tile"><div class="lbl">${rot}</div><div class="val num">${val}</div>${sub ? `<div class="small muted">${sub}</div>` : ""}</div>`;
+  const M = s => s[0].toUpperCase() + s.slice(1);
+  const o = modal(`<button type="button" class="rs-x" data-close aria-label="Fechar">✕</button>
+    <div class="rs-topo"><h2>${esc(S.profile?.nome || "Jogador")}</h2>${tit ? `<div class="tb-tit" style="--tc:${corRar(tit.rar)}">${esc(tit.nome)}</div>` : ""}</div>
+    ${url ? `<figure class="rs-foto"><img src="${url}" alt="Sua foto meta"></figure>`
+      : `<a class="rs-foto rs-sem" href="#/porque" data-close><span>Sua foto meta aparece aqui.<br><b>Escolher em Meu porquê</b></span></a>`}
+    <div class="rs-num">${caixa("Rank", `<span style="color:${RANK_COLORS[li.rank]}">${li.rank}</span>`)}${caixa("Nível", li.level)}${caixa("Artefatos", itens)}
+      ${desperto() ? caixa(M(k.t.pecas), n) : caixa(M(k.t.pistas), pistas)}</div>
+    <div class="rs-st">${janelaStatus(true)}</div>
+    <a class="btn primary block" href="#/perfil" data-close>Ir para Perfil</a>`, { onEnd: () => { if (url) URL.revokeObjectURL(url); } });
+  o.classList.add("rs"); o.querySelector(".panel").setAttribute("aria-label", "Resumo do jogador");
+  o.querySelector(".rs-x").focus();
+};
 
 function kcalCard() {
   const t = today(), tot = totals(mealsOf(t)), meta = S.profile.metaKcal, gasto = spent(t);
@@ -144,11 +182,11 @@ function reminders() {
   if (emViagemDia(t) ? !d.abdomen : !d.peso || !d.abdomen) items.push([emViagemDia(t) ? "Registrar o abdômen de hoje" : "Registrar peso e abdômen de hoje", `+${R.medidasXp} XP`, "medidas", "Registrar", emViagemDia(t) ? "modo viagem: só a fita, sem balança" : ""]);
   if (condicaoPendente(addDays(t, -1))) items.push(["Registrar a Condição de ontem", `+${R.condicaoXp} XP`, "condicao/ontem", "Registrar", "vale só até hoje"]);
   if (condicaoPendente(t)) items.push(["Registrar a Condição de hoje", `+${R.condicaoXp} XP`, "condicao/hoje", "Registrar", "sono, celular na cama, energia e foco; vale até amanhã"]);
-  // medidas semanais: no dia fixo (escolhido em Medidas → Semanais) e, se ele passou em branco, até medir
-  const lastW = ultimaSemanal(), diaW = diaMedidas(), xpW = semanalDaXp(t) ? `+${R.semanalXp} XP` : "";
-  if (diaDeMedirHoje(t)) items.push(["Hoje é o seu dia das medidas semanais", xpW, "medidas/semanal", "Medir", "2 leituras de cada; de manhã, antes de treinar, junto com o abdômen"]);
-  else if (!lastW || daysBetween(lastW, t) >= 7) items.push(["Medidas semanais pendentes", xpW, "medidas/semanal", "Medir",
-    diaW != null && lastW ? `o seu dia é ${WEEKDAYS[diaW].toLowerCase()} e passou em branco: meça assim que puder` : ""]);
+  // medidas semanais: nos dois dias fixos (escolhidos em Medidas → Semanais) e, se um passou em branco, até medir
+  const xpW = semanalDaXp(t) ? `+${R.semanalXp} XP` : "", atraso = medicaoAtrasada(t);
+  if (diaDeMedirHoje(t)) items.push(["Hoje é dia de medir", xpW, "medidas/semanal", "Medir", "medição da semana: 2 leituras de cada; de manhã, antes de treinar, junto com o abdômen"]);
+  else if (atraso) items.push(["Medição da semana pendente", xpW, "medidas/semanal", "Medir",
+    atraso.d ? `${WEEKDAYS[new Date(atraso.d + "T12:00").getDay()].toLowerCase()} passou em branco: meça assim que puder` : ""]);
   // dieta: o Sistema confere no dia seguinte; passou da meta, o XP do dia já não vem
   const meta = S.profile.metaKcal, comido = Math.round(totals(mealsOf(t)).kcal);
   if (meta && comido <= meta) items.push(["Fechar o dia dentro da meta de calorias", `+${R.kcalXp} XP`, "comida", "Comida", `restam ${fmt(meta - comido)} kcal; o Sistema confere amanhã`]);
@@ -207,11 +245,14 @@ function statusTiles() {
   </div>${md.faltas ? `<p class="small bad center">Multas deste mês: ${md.faltas} falta${md.faltas > 1 ? "s" : ""} = R$ ${fmt(md.total, 2)}${md.pago ? ` · pago R$ ${fmt(md.pago, 2)}` : ""}</p>` : ""}`;
 }
 
+// Ordem do Início: o que é urgente primeiro (Zona de Penalidade, dungeons, baú), depois a missão, o impulso, as calorias,
+// os lembretes e a Janela de Status.
 views.inicio = () => {
   const t = today();
-  return `${header()}
-    <p class="small muted" style="margin-top:-6px">${WEEKDAYS[new Date(t + "T12:00").getDay()]}, ${fmtDate(t, { day: "numeric", month: "long" })}</p>
-    <div class="stack">${atualizacaoCard()}${penaltyBanner()}${nomeadoCard()}${portaoCard()}${bauCard()}${folgaCard()}${questCard()}${avisoItens()}${recadoCard()}${kcalCard()}${reminders()}
-      <a class="btn ghost block" href="#/impulso">⚡ Bateu a vontade? Vença um impulso</a>
+  return `${header({ grande: true })}
+    <p class="small muted" style="margin-top:-4px">${WEEKDAYS[new Date(t + "T12:00").getDay()]}, ${fmtDate(t, { day: "numeric", month: "long" })}</p>
+    <div class="stack">${atualizacaoCard()}${penaltyBanner()}${nomeadoCard()}${portaoCard()}${bauCard()}${folgaCard()}${questCard()}
+      <a class="btn ghost block center" href="#/impulso">⚡ Bateu a vontade? Vença um impulso</a>
+      ${avisoItens()}${recadoCard()}${kcalCard()}${reminders()}
       ${panel("Janela de Status", janelaStatus())}${statusTiles()}</div>`;
 };

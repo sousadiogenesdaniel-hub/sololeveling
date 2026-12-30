@@ -75,4 +75,10 @@ public class ToqueTest {
         assertFalse(Toque.PASSE_APPS.contains("com.android.chrome"));
         assertTrue(Toque.APPS.containsAll(Toque.PASSE_APPS));
     }
+    @Test public void passeNaZonaSoComModoViagem() { // 3.0
+        assertTrue(Toque.passeVale(true, true));
+        assertFalse(Toque.passeVale(true, false));
+        assertTrue(Toque.passeVale(false, false));
+        assertTrue(Toque.passeVale(false, true));
+    }
 }

@@ -5,7 +5,7 @@ import { today, esc, fmt, num, fmtDate, fmtShort, signed, shrinkImage, uid, days
 import { header, panel, modal, closeModal, toast, showEvents, confirmBox, sysMessage } from "../ui.js";
 import { nativo } from "../native.js";
 import { K, desperto, rotuloClasse, nomeExercito } from "../classes.js";
-import { weightOn, emViagemDia, diaMedidas } from "../game.js";
+import { weightOn, emViagemDia, diasMedidas, diasMedidasSel, semanalDaXp, MEDICOES } from "../game.js";
 import { grant, R, inPenalty, daysToShop, pendingDebts, monthDebt, BONUS, campoXp, metaCampo, levelInfo, CAMPO, bonusWeek, cleanWeek, dietWeek, weekStart, weekEnd } from "../game.js";
 
 const maiuscula = s => s[0].toUpperCase() + s.slice(1);
@@ -90,14 +90,15 @@ views.medidas = arg => {
         : `<p class="muted">Nenhum registro ainda.</p>`)}</div>`;
   }
   const keys = Object.keys(S.weekly).sort(), last = S.weekly[keys[keys.length - 1]] || {}, prev = S.weekly[keys[keys.length - 2]];
-  const cur = S.weekly[today()] || {}, dia = diaMedidas();
+  const cur = S.weekly[today()] || {}, dias = diasMedidasSel();
+  const selDia = i => `<select id="w-dia${i}" data-chg="diaMedidas" data-i="${i}" aria-label="${i + 1}º dia de medir">${WEEKDAYS.map((n, k) => `<option value="${k}" ${dias[i] === k ? "selected" : ""}>${n}</option>`).join("")}
+    <option value="" ${dias[i] == null ? "selected" : ""}>Sem dia fixo</option></select>`;
   const leit = k => cur.leituras?.[k] || (cur[k] != null ? [cur[k]] : []);
   return `${header()}${tabs}<div class="stack">
-    ${panel("Medidas da semana", `<div class="row" style="margin-bottom:12px"><label for="w-dia" class="grow">Seu dia das medidas</label>
-      <select id="w-dia" data-chg="diaMedidas" style="width:auto">${WEEKDAYS.map((n, i) => `<option value="${i}" ${dia === i ? "selected" : ""}>${n}</option>`).join("")}
-        <option value="" ${dia == null ? "selected" : ""}>Sem dia fixo</option></select></div>
-      <p class="small muted" style="margin-top:-4px">Nesse dia, o Sistema avisa ao abrir o app e o Início lembra até você medir.
-        ${S.profile?.diaMedidas === undefined ? "Por enquanto é o seu dia de descanso, uma boa escolha: sem o inchaço do treino." : ""}</p>
+    ${panel("Medidas da semana", `<label for="w-dia0">Seus dois dias de medir</label>
+      <div class="grid2" style="margin:4px 0 10px">${selDia(0)}${selDia(1)}</div>
+      <p class="small muted" style="margin-top:-2px">Cada medição vale <b class="ok">+${R.semanalXp} XP</b>, até ${MEDICOES.porSemana} por semana. Nesses dias, o Sistema avisa ao abrir o app e o Início lembra até você medir.
+        ${!Array.isArray(S.profile?.diasMedidas) && diasMedidas().length ? "Sugestão: uma no descanso, sem o inchaço do treino, e a outra 3 dias depois." : "Quanto mais longe um dia do outro, melhor o gráfico mostra a mudança."}</p>
       <form data-act="saveWeekly" data-rascunho="semanal">
       <p class="small" style="margin-top:0">Meça cada uma <b>duas vezes</b>, tirando e recolocando a fita. O Sistema guarda a média.</p>
       <div class="leituras"><div class="lt-row lt-cab small muted"><span>cm</span><span>1ª</span><span>2ª</span><span>Média</span></div>
@@ -154,8 +155,12 @@ views.medidas.after = () => {
 };
 
 actions.diaMedidas = (ds, el) => {
-  S.profile.diaMedidas = el.value === "" ? null : +el.value; save(); refresh();
-  toast(el.value === "" ? "Sem dia fixo: o Início lembra quando passar uma semana." : `Dia das medidas: ${WEEKDAYS[+el.value].toLowerCase()}.`);
+  const novos = [...diasMedidasSel()], [a, b] = (novos[+ds.i] = el.value === "" ? null : +el.value, novos);
+  if (a != null && b != null) { const dif = Math.abs(a - b);
+    if (Math.min(dif, 7 - dif) < MEDICOES.intervalo) { refresh(); return toast("Deixe pelo menos um dia entre as duas medições."); } }
+  S.profile.diasMedidas = novos; delete S.profile.diaMedidas; save(); refresh();
+  const l = diasMedidas().map(d => WEEKDAYS[d].toLowerCase());
+  toast(l.length ? `Dias de medir: ${l.join(" e ")}.` : "Sem dia fixo: o Início lembra quando passar uma semana.");
 };
 
 actions.saveDaily = d => {
@@ -181,10 +186,11 @@ actions.saveWeekly = async d => {
     "Salvar assim mesmo")) return;
   if (Object.keys(leituras).length) rec.leituras = leituras;
   const date = d.data || today(), novo = !S.weekly[date];
-  const semana = Object.keys(S.weekly).some(k => Math.abs(new Date(k) - new Date(date)) < 6 * 86400000);
+  const vale = novo && semanalDaXp(date);
+  rec.xp = novo ? vale : S.weekly[date].xp ?? true; // o que já foi pago não muda ao corrigir a medida
   S.weekly[date] = rec;
   if (S.rascunhos) delete S.rascunhos.semanal;
-  const ev = novo && !semana ? [grant(R.semanalXp, 0, "Medidas semanais registradas")] : [];
+  const ev = vale ? [grant(R.semanalXp, 0, "Medição semanal registrada")] : [];
   save(); refresh();
   ev.length ? showEvents("Registro salvo", ev) : toast("Medidas semanais salvas.");
 };

@@ -13,17 +13,17 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 
 | Tela | Conteúdo |
 |---|---|
-| **Início** | Resumo do dia: missão diária, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
+| **Início** | Topo maior, com o título em destaque, Ouro e a energia da classe (rank D em diante); tocar no losango do rank abre o resumo do jogador (foto meta, rank, nível, artefatos, coleção e Janela de Status). Resumo do dia: missão diária (com a barra do caminho até a Dungeon de Rank: o que já foi, o que hoje soma e o que falta), impulso, quantas calorias ainda pode consumir, macros, lembretes de tudo o que ainda dá XP no dia, menos a missão (peso e abdômen, Condição de ontem e de hoje, medidas semanais, meta de calorias, a próxima faixa das atividades extras, dungeons abertas), cada um com o prêmio e o atalho para o lugar certo, sequência, contagem para a Loja, peso e dívida do mês. |
 | **Missão** | Treino do dia da trilha escolhida, ponto por GPS (entrada e saída), séries para marcar, treino indoor em dia de chuva forte e Dungeon de Rank. |
 | **Comida** | **Dieta padrão** que entra sozinha em todos os dias, e **Dia**, onde você altera só aquele dia sem mexer na dieta. Busca na tabela TACO e alimentos próprios pelo rótulo. |
 | **Evolução** | Gráficos de peso, abdômen, Proporções do V, calorias consumidas × gastas (com as médias do período: consumo, gasto estimado, déficit e quanto ele dá em kg de gordura por semana, ao lado do ritmo real da balança e da fita), medidas semanais e treinos por semana; quadro de Assiduidade (missões) e quadro da Dieta (verde = na meta ou até 100 kcal acima, a margem de erro; amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima; cinza = dia de Loja ou de descanso; a meta de cada dia fica guardada no fechamento); Contadores. |
-| **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais, com duas leituras e dia fixo), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
+| **Mais** | Atividades extras, Diário, Condição (sono, foco, energia e celular na cama, com padrões; sem penalidade), Medidas (diárias: peso e abdômen; semanais, com duas leituras e dois dias fixos), Fotos (galeria e antes × depois), Loja, Penalidades, Registro do Sistema e Perfil. |
 
 ## Regras do jogo
 
 - **Treino concluído:** +100 XP e +100 Ouro. Todas as séries marcadas: +20 XP.
 - **Medidas do dia** (peso e abdômen): +5 XP. **Condição** de um dia registrada inteira (sono, celular na cama,
-  energia e foco), até o dia seguinte: +5 XP, seja qual for a resposta. **Medidas semanais:** +30 XP. **Dia dentro
+  energia e foco), até o dia seguinte: +5 XP, seja qual for a resposta. **Medidas semanais:** +15 XP cada, até 2 por semana. **Dia dentro
   da meta de calorias:** +20 XP.
 - **Gasto do dia** (Início, Comida e Evolução): repouso × 1,2 + a soma de tudo o que foi feito: missão, atividades extras,
   Dungeon de Campo, as outras dungeons (a parte de força pelos itens marcados como feitos, do mesmo jeito que o treino
@@ -209,7 +209,9 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   trilha e "corrida" em ritmo de caminhada, até 5 km/h, não contam), Inteligência (dias na meta de calorias nos últimos
   60, ou desde o começo, cada dia com a meta que valia nele), Vitalidade (caminho até o peso-meta), Percepção (dias com
   peso registrado nos últimos 30) e Disciplina (missões nos dias cobrados dos últimos 90).
-- **Títulos** com raridade (Comum, Raro, Épico, Lendário, Mítico), alguns secretos, na Sala dos Títulos. O título
+- **Títulos** com raridade (Comum, Raro, Épico, Lendário, Mítico), alguns secretos, na Sala dos Títulos: 24 para todos, 24
+  de trilha (cada personagem vê os das modalidades da trilha dele) e 9 por classe. A raridade segue o ponto da jornada em
+  que o título cai no melhor ritmo (`js/lista-titulos.js`). Ex.: **O Incansável** = 295 km correndo (7 maratonas). O título
   escolhido aparece embaixo do nome; um título novo mais raro entra sozinho.
 - **Classes:** no rank E o jogador escolhe uma das cinco e entra como **Aprendiz** (dá para trocar até o rank D). Vencer
   o chefe do rank D faz a mudança de classe: abre a coleção, o Arsenal, a energia e o poder da semana. A classe não muda
@@ -298,7 +300,8 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Passe de viagem** (app Android 2.6, Mais → Bloqueio de apps): para viagem de madrugada, libera só Netflix,
   Crunchyroll e Prime Video numa janela de até 10 h dentro das 20h às 8h (os outros apps seguem no toque de recolher).
   Precisa ser agendado pelo menos 2 h antes de começar (o Android confere com o próprio relógio e recusa o que chega em
-  cima da hora). Até 2 por mês; dá para cancelar antes de começar. Na Zona de Penalidade não vale. Prova: modo viagem
+  cima da hora). Até 2 por mês; dá para cancelar antes de começar. Na Zona de Penalidade só vale com o modo
+  viagem ligado (app Android 3.0). Prova: modo viagem
   ativo em algum dia entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra 200 XP e 200 Ouro.
 - **Conteúdo das dungeons:** cada dungeon sorteia calistenia, corrida ou as duas, pela trilha principal (Calistenia:
   55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha, como a Academia: 45/30/25). A corrida é feita
@@ -329,15 +332,17 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   gráficos) e guarda as duas leituras. Se elas ficarem longe uma da outra (mais de 1% da medida, no mínimo 0,5 cm),
   a média aparece em amarelo com ⚠ e, ao salvar, o Sistema sugere medir de novo (dá para salvar assim mesmo). Uma
   leitura só também vale. O que você digita fica como rascunho até salvar.
-- **Dia fixo das medidas:** escolhido em Medidas → Semanais (antes de escolher, vale o dia de descanso, sem o inchaço
-  do treino; também dá para deixar sem dia fixo). Nesse dia, a primeira abertura do app mostra um aviso com o botão
-  "Medir agora", e o Início lembra até você medir. Se o dia passar em branco, o Início lembra quando completar uma
-  semana desde a última medida. O XP (+30) continua vindo uma vez a cada 6 dias.
+- **Dois dias de medir por semana:** escolhidos em Medidas → Semanais, com pelo menos um dia entre eles (antes de escolher,
+  valem o dia de descanso, sem o inchaço do treino, e 3 dias depois; cada um pode ficar sem dia fixo). Nesses dias, a primeira
+  abertura do app mostra um aviso com o botão "Medir agora", e o Início lembra até você medir. Se um dia passar em branco, o
+  Início continua lembrando. Cada medição vale +15 XP, até 2 por semana; medir atrasado não tira o XP da próxima.
 - **Contadores** (no fim de Evolução): quanto você já fez de cada exercício, somando a missão (séries marcadas × o
   alvo), a Dungeon de Rank e a Avaliação (o resultado de cada prova; corrigir no mesmo dia substitui) e as dungeons (os
   itens feitos, vencida ou não, inclusive as rodadas do circuito e as nomeadas). Provas e itens de dungeon entram no
   exercício da missão ("Flexões seguidas" → Flexão de braço). Primeiro as famílias dos marcos, com todos os
-  exercícios delas (⚔ = prova da Dungeon de Rank) e a barra até o próximo marco; depois os sem família. Cada linha diz
+  exercícios delas (⚔ = prova da Dungeon de Rank) e a barra até o próximo marco; depois os sem família. A **Corrida** é uma
+  família só, com todos os tipos (longão, leve, ritmo, tiros, trote e corrida livre): soma os km da missão e das atividades de
+  corrida; os treinos por tempo mostram minutos. Cada linha diz
   de onde veio. "Cada perna/lado" conta os dois lados. Das provas feitas antes de 26/11/2026 só ficou guardado o
   último resultado de cada uma, e ele entra uma vez.
 - **Registro de Dungeons:** cada dungeon vencida vira um card numerado por tipo (Dungeon #001, Red Dungeon #001,

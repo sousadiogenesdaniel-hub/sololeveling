@@ -2,9 +2,11 @@
 // relatório semanal do Sistema.
 import { S } from "./store.js";
 import { today, addDays, daysBetween, fmt, iso } from "./util.js";
-import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart, V_ANDA } from "./game.js";
+import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart, V_ANDA, inPenalty, emViagemDia } from "./game.js";
 import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas } from "./tracks.js";
-import { principalId, reconhecido, RANK_ORDER as RANKS } from "./rank.js";
+import { principalId } from "./rank.js";
+import { valorEm } from "./proporcoes.js";
+import { GERAIS, DE_TRILHA } from "./lista-titulos.js";
 import { novoCorpo } from "./feitos.js";
 import { RAR, ORDEM_RAR } from "./premios.js";
 import { CLASSES, RANKS_REG, desperto, formaAtual } from "./classes.js";
@@ -75,11 +77,40 @@ export function feitosExercicios() {
   }
   return out;
 }
+// ---- corrida: a família que junta todos os tipos (3.0) ------------------------------------------
+// Conta a missão (longão, leve, ritmo, tiros…) e as atividades de corrida (GPS ou à mão). Caminhada, bike, corrida
+// parada e "corrida" em ritmo de caminhada (até V_ANDA) ficam de fora. Os itens por tempo somam minutos, não km.
+export const TIPOS_CORRIDA = { longao: "Longão", leve: "Corrida leve", ritmo: "Ritmo", tiros: "Tiros", trote: "Trote e regenerativo", livre: "Corrida livre (atividades)" };
+export function tipoCorrida(nome, un = "km") {
+  if (!["km", "m", "min"].includes(un) || !/corrida|correr|trote|tiro|longão|forte \+/i.test(nome) || /estacion|parad[ao] no|caminhada rápida/i.test(nome)) return null;
+  return /tiro|forte \+|sprint/i.test(nome) ? "tiros" : /long[aã]o|longa/i.test(nome) ? "longao" : /ritmo|progressiv|tempo run/i.test(nome) ? "ritmo"
+    : /muito leve|regenerat/i.test(nome) ? "trote" : "leve";
+}
+// Atividade extra que é corrida de verdade (tipo do GPS ou o escolhido à mão, e acima do ritmo de caminhada)
+export const ehCorrida = e => {
+  const km = e.gps?.km ?? e.dados?.dist ?? 0;
+  return (e.gps ? e.gps.tipo : e.tipo) === "corrida" && km > 0 && !(e.dados?.tempo > 0 && km * 1000 / e.dados.tempo <= V_ANDA);
+};
+export function feitosCorrida() {
+  const out = [];
+  for (const [d, rec] of Object.entries(S.days)) {
+    for (const w of [rec.workout, rec.treino2]) {
+      if (!w?.done || w.plano?.modo) continue;
+      (w.plano?.itens || []).forEach((it, e) => {
+        const tipo = tipoCorrida(it.nome, it.un), feitas = (w.sets?.[e] || []).filter(Boolean).length; if (!tipo || !feitas) return;
+        const q = it.alvo * feitas;
+        out.push({ d, tipo, nome: it.nome, km: it.un === "km" ? q : it.un === "m" ? q / 1000 : 0, min: it.un === "min" ? q : 0, series: feitas });
+      });
+    }
+    for (const e of rec.extras || []) if (ehCorrida(e)) out.push({ d, tipo: "livre", nome: TIPOS_CORRIDA.livre, km: e.gps?.km ?? e.dados.dist, min: 0, tempo: e.dados?.tempo || 0, vezes: 1 });
+  }
+  return out;
+}
 // Família do contador de um exercício (pelo nome e pela unidade)
 export const familia = (nome, un) => un === "x" ? null : CONTADORES.find(c => c.re.test(nome) && (c.un === "s") === (un === "s")) || null;
 
 export function totais(ate = today(), desde = "") {
-  const t = { missoes: 0, km: 0, ton: 0 };
+  const t = { missoes: 0, km: 0, ton: 0, corrida: 0 };
   CONTADORES.forEach(c => { t[c.id] = 0; });
   for (const [d, rec] of Object.entries(S.days)) {
     if (d < desde || d > ate) continue;
@@ -88,11 +119,13 @@ export function totais(ate = today(), desde = "") {
   }
   for (const f of feitosExercicios()) {
     if (f.d < desde || f.d > ate) continue;
-    if (f.un === "km") { if (f.fonte === "missao") t.km += f.qtd; continue; }
+    if (f.un === "km" || (f.un === "m" && tipoCorrida(f.nome, "m"))) { if (f.fonte === "missao") t.km += f.un === "m" ? f.qtd / 1000 : f.qtd; continue; }
     if (f.carga) { t.ton += f.kg; continue; }
     const c = familia(f.nome, f.un); if (c) t[c.id] += f.qtd;
   }
+  for (const f of feitosCorrida()) if (f.d >= desde && f.d <= ate) t.corrida += f.km;
   t.km = Math.round(t.km * 10) / 10;
+  t.corrida = Math.round(t.corrida * 10) / 10;
   t.ton = Math.round(t.ton);
   return t;
 }
@@ -136,56 +169,87 @@ export function checarMarcos() {
 }
 
 // ---- contexto para títulos e atributos ------------------------------------------------------
+// Semanas do jogo sem falta: total e a maior sequência. Semana sem dia cobrado (viagem, doença) não conta nem quebra.
 function semanasPerfeitas() {
-  const desde = S.trackSince || S.track?.startDate; if (!desde) return 0;
-  let n = 0;
+  const desde = S.trackSince || S.track?.startDate; if (!desde) return { total: 0, seguidas: 0 };
+  let total = 0, seg = 0, seguidas = 0;
   for (let ws = weekStart(desde); addDays(ws, 6) < today(); ws = addDays(ws, 7)) {
     const dias = [...Array(7)].map((_, i) => addDays(ws, i)).filter(d => isObligated(d));
-    if (dias.length && dias.every(d => S.days[d]?.workout?.done)) n++;
+    if (!dias.length) continue;
+    if (dias.every(d => S.days[d]?.workout?.done)) { total++; seguidas = Math.max(seguidas, ++seg); } else seg = 0;
   }
-  return n;
+  return { total, seguidas };
 }
+// Maior número de missões entre uma entrada na Zona e a próxima (ou hoje), já fora dela
+function missoesDepoisDaZona() {
+  const zs = (S.debts || []).map(d => d.date).sort(); if (!zs.length) return 0;
+  const feitas = Object.keys(S.days).filter(d => S.days[d].workout?.done);
+  return Math.max(0, ...zs.map((z, i) => !zs[i + 1] && inPenalty() ? 0 : feitas.filter(d => d > z && (!zs[i + 1] || d < zs[i + 1])).length));
+}
+// Semanas seguidas com a média do peso dentro da faixa da meta (sem margem no Perfil, vale 1 kg para cada lado)
+function semanasNoPeso() {
+  const g = weightGoal(), ds = Object.keys(S.days).filter(d => S.days[d].peso).sort(); if (!g || !ds.length) return 0;
+  const m = Math.max(1, g.margem);
+  let seg = 0, melhor = 0;
+  for (let ws = weekStart(ds[0]); addDays(ws, 6) < today(); ws = addDays(ws, 7)) {
+    const dias = [...Array(7)].map((_, i) => addDays(ws, i)), ps = dias.map(d => S.days[d]?.peso).filter(Boolean);
+    if (!ps.length) { if (!dias.some(d => emViagemDia(d))) seg = 0; continue; } // na viagem não tem balança: não conta nem quebra
+    if (Math.abs(media(ps) - g.alvo) <= m + 1e-9) melhor = Math.max(melhor, ++seg); else seg = 0;
+  }
+  return melhor;
+}
+// Dias com a dieta registrada entre 80% e 100% da meta que valia (com a cota da Loja)
+const diasNaDieta = () => Object.entries(S.days).filter(([d, r]) => {
+  const meta = (r.dietaMeta ?? S.profile?.metaKcal ?? 0) + cotaKcal(d); if (d >= today() || !r.meals || !meta) return false;
+  const k = totalDieta(r.meals).kcal; return k >= meta * .8 && k <= meta;
+}).length;
+// O maior V que se manteve em 2 medições com 14 dias ou mais entre elas (a menor das duas)
+function vFirme() {
+  const vs = Object.keys(S.weekly || {}).sort().map(d => [d, valorEm("ombroCintura", d)]).filter(([, v]) => v);
+  let m = 0;
+  vs.forEach(([d, v], i) => vs.slice(i + 1).forEach(([e, u]) => { if (daysBetween(d, e) >= 14) m = Math.max(m, Math.min(v, u)); }));
+  return Math.round(m * 100) / 100;
+}
+// Corrida e força na mesma missão: quantas com tudo no alvo, e o maior dia de corrida com a força toda no alvo
+function combinadas() {
+  let cheias = 0, centauro = 0;
+  const km = {}; for (const f of feitosCorrida()) km[f.d] = (km[f.d] || 0) + f.km;
+  for (const [d, rec] of Object.entries(S.days)) {
+    const w = rec.workout, itens = w?.done && !w.plano?.modo ? w.plano?.itens || [] : []; if (!itens.length) continue;
+    const ok = e => Array.from({ length: itens[e].series }, (_, i) => w.sets?.[e]?.[i] === true).every(Boolean);
+    const forca = itens.map((it, e) => e).filter(e => itens[e].un !== "min" && !tipoCorrida(itens[e].nome, itens[e].un)), corre = itens.some(it => tipoCorrida(it.nome, it.un));
+    if (corre && forca.length && itens.every((_, e) => ok(e))) cheias++;
+    if (forca.length && forca.every(ok)) centauro = Math.max(centauro, km[d] || 0);
+  }
+  return { cheias, centauro: Math.round(centauro * 10) / 10 };
+}
+const maiorCorrida = () => Math.max(pr("corrida") || 0, ...Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e)).map(e => e.gps.km || 0)), 0);
+// Melhor tempo de 10 km (min), pelas corridas rastreadas de 10 km ou mais, no ritmo médio delas
+const melhor10k = () => { const t = Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps?.km >= 10 && ehCorrida(e) && e.dados?.tempo > 0).map(e => e.dados.tempo / e.gps.km * 10)); return t.length ? Math.min(...t) : 0; };
+
 export function contexto() {
-  const li = levelInfo(), feitos = Object.values(S.days).filter(r => r.workout?.done);
-  const portoes = Object.values(S.portoes || {}).filter(p => p.status === "vencido");
+  const li = levelInfo(), feitos = Object.values(S.days).filter(r => r.workout?.done), t = totais(), sem = semanasPerfeitas(), comb = combinadas();
+  const portoes = Object.values(S.portoes || {}).filter(p => p.status === "vencido"), venceu = k => S.nomeados?.[k]?.status === "vencido";
+  const testes = Object.values(S.progress || {}).reduce((n, p) => n + (S.v25 ? p.vitorias || 0 : p.phase || 0), 0); // vitórias em Dungeon de Rank (a Medição não conta)
   return {
-    t: totais(), li, nivel: li.level, rankIdx: RANK_ORDER.indexOf(li.rank), streak: S.game.bestStreak || 0,
-    semanas: semanasPerfeitas(), testes: Object.values(S.progress || {}).reduce((n, p) => n + (S.v25 ? p.vitorias || 0 : p.phase || 0), 0), // vitórias em Dungeon de Rank (a Medição não conta)
-    trilhas: Object.fromEntries(Object.entries(S.progress || {}).map(([id, p]) => [id, p.prov ? (id === principalId() ? p.conf ?? 0 : 0) : p.phase || 0])),
+    t, li, nivel: li.level, rankIdx: RANK_ORDER.indexOf(li.rank), streak: S.game.bestStreak || 0, pr,
+    semanas: sem.total, semanasSeg: sem.seguidas, semanasPeso: semanasNoPeso(), voltou: missoesDepoisDaZona(), diasDieta: diasNaDieta(),
+    noites: Object.values(S.days).filter(r => r.cond?.sono >= 7 && r.cond.cama === "ok").length,
+    chefes: testes + venceu("inferno") + venceu("trono"), inferno: venceu("inferno"), trono: venceu("trono"),
     portoes: portoes.length, vermelhos: portoes.filter(p => p.tipo === "vermelho").length,
+    diasImpulso: Object.values(S.impulso?.dias || {}).filter(v => v > 0).length, diasRecorde: new Set((S.recordes || []).map(r => r.d)).size,
+    kmMax: maiorCorrida(), min10k: melhor10k(), vFirme: vFirme(), comboCheio: comb.cheias, centauro: comb.centauro,
     sombras: (S.sombras || []).length, comandantes: (S.sombras || []).filter(s => s.cmd).length,
     cavaleiros: (S.sombras || []).filter(s => s.grau === "cavaleiro").length, cmdD: (S.sombras || []).some(s => s.cmd === "D"),
-    impulsos: S.impulso?.total || 0, recordes: (S.recordes || []).length, classe: S.classe || null, desperto: desperto(), forma: RANKS_REG.indexOf(formaAtual()),
+    classe: S.classe || null, desperto: desperto(), forma: RANKS_REG.indexOf(formaAtual()),
     antes6: feitos.filter(r => r.workout.in?.t && new Date(r.workout.in.t).getHours() < 6).length,
     chuva: feitos.filter(r => r.workout.indoor).length,
   };
 }
 
 // ---- títulos ---------------------------------------------------------------------------------
-// rar: comum → mítico. secreto: o nome e a regra só aparecem quando conquista. classe: título da classe
-// (trocar de classe recomeça esses). prog: [atual, meta] para a barra de progresso.
-export const TITULOS = [
-  { id: "mais-fraco", nome: "O Mais Fraco", rar: "comum", desc: "Todo caçador começa de algum lugar.", cond: () => true },
-  { id: "primeiro-passo", nome: "Primeiro Passo", rar: "comum", desc: "Concluir a primeira missão.", prog: c => [c.t.missoes, 1] },
-  { id: "recordista", nome: "Além do Limite", rar: "comum", desc: "Bater o primeiro recorde pessoal.", prog: c => [c.recordes, 1] },
-  { id: "despertou", nome: "Aquele que Despertou", rar: "raro", desc: "Uma semana perfeita: todas as missões, sem falta.", prog: c => [c.semanas, 1] },
-  { id: "punho-ferro", nome: "Punho de Ferro", rar: "raro", desc: "1.000 flexões no total.", prog: c => [c.t.flexoes, 1000] },
-  { id: "pernas-aco", nome: "Pernas de Aço", rar: "raro", desc: "2.500 agachamentos no total.", prog: c => [c.t.agachamentos, 2500] },
-  { id: "vontade", nome: "Vontade Inquebrável", rar: "raro", desc: "Vencer 10 impulsos.", prog: c => [c.impulsos, 10] },
-  { id: "desbravador", nome: "Desbravador de Dungeons", rar: "raro", desc: "Vencer a primeira Dungeon.", prog: c => [c.portoes, 1] },
-  { id: "antes-sol", nome: "Antes do Sol", rar: "raro", secreto: true, desc: "10 treinos começados antes das 6h.", prog: c => [c.antes6, 10] },
-  { id: "tempestade", nome: "Caçador da Tempestade", rar: "raro", secreto: true, desc: "3 treinos em dia de chuva forte.", prog: c => [c.chuva, 3] },
-  { id: "matador-chefes", nome: "Matador de Chefes", rar: "epico", desc: "Vencer 3 Dungeons de Rank.", prog: c => [c.testes, 3] },
-  { id: "lamina-incansavel", nome: "Lâmina que Não Descansa", rar: "epico", desc: "60 missões seguidas sem falta.", prog: c => [c.streak, 60] },
-  { id: "quebra-portoes", nome: "Quebrador de Dungeons", rar: "epico", desc: "Vencer 5 Dungeons.", prog: c => [c.portoes, 5] },
-  { id: "incansavel", nome: "O Incansável", rar: "epico", desc: "100 km no total (corrida, caminhada, bike).", prog: c => [c.t.km, 100] },
-  { id: "sem-limites", nome: "Quebrador de Limites", rar: "epico", desc: "20 recordes pessoais.", prog: c => [c.recordes, 20] },
-  { id: "senhor-portoes", nome: "Senhor das Dungeons", rar: "lendario", desc: "Vencer 20 Dungeons.", prog: c => [c.portoes, 20] },
-  { id: "portao-vermelho", nome: "Sobrevivente da Red Dungeon", rar: "lendario", desc: "Vencer 3 Red Dungeons.", prog: c => [c.vermelhos, 3] },
-  { id: "dez-mil", nome: "Dez Mil Golpes", rar: "lendario", desc: "10.000 flexões no total.", prog: c => [c.t.flexoes, 10000] },
-  { id: "monstro-disciplina", nome: "Monstro da Disciplina", rar: "lendario", desc: "180 missões seguidas sem falta.", prog: c => [c.streak, 180] },
-  { id: "transcendeu", nome: "Aquele que Transcendeu", rar: "mitico", desc: "Chegar ao nível 100.", prog: c => [c.nivel, 100] },
-];
+// 24 para todos e 24 de trilha (js/lista-titulos.js) e 9 por classe (js/classes/).
+export const TITULOS = [...GERAIS, ...DE_TRILHA];
 // Títulos das classes: 9 por classe, com as mesmas raridades e a mesma dificuldade (js/classes/). Só contam depois da
 // mudança de classe.
 const REGRA = {
@@ -195,31 +259,41 @@ const REGRA = {
   cem: { prog: c => [c.sombras, 100] }, rankS: { cond: c => c.desperto && c.rankIdx >= 5 },
 };
 for (const cl of CLASSES) for (const { regra, ...t } of cl.titulos) TITULOS.push({ ...t, classe: cl.id, ...REGRA[regra] });
-// Títulos das trilhas (2.5): um por rank confirmado em cada trilha (vencido em Dungeon de Rank ou degrau da principal;
-// o rank provisório da Medição não conta). Aparecem os das trilhas ativas, e os já conquistados.
-const NOME_TRILHA = { calistenia: "Calistênico", corrida: "Corredor", academia: "Atleta de Academia", ciclismo: "Ciclista", natacao: "Nadador", hibrido: "Híbrido" };
-const RAR_RANK = { D: "comum", C: "raro", B: "epico", A: "lendario", S: "mitico" };
-for (const tr of TRACKS.filter(t => t.phases)) for (const r of ["D", "C", "B", "A", "S"]) {
-  const i = RANKS.indexOf(r);
-  TITULOS.push({ id: `trilha-${tr.id}-${r}`, nome: `${NOME_TRILHA[tr.id] || tr.nome} rank ${r}`, rar: RAR_RANK[r], trilha: tr.id,
-    desc: `Rank ${r} confirmado na trilha ${tr.nome}.`, cond: c => (c.trilhas[tr.id] || 0) >= i });
+// Modalidades de cada trilha: decidem quais títulos de trilha aparecem. As trilhas novas trazem as delas em `tags`.
+// longa = meia ou maratona · curta = até 10 km · combo = força e corrida no mesmo dia · v = V shape · heavy = heavy lifting
+const TAGS = { calistenia: ["calistenia"], academia: ["academia", "v"], corrida: ["corrida", "longa", "maratona"] };
+export function tagsTrilha() {
+  const g = new Set(ativas().flatMap(id => trackById(id)?.tags || TAGS[id] || []));
+  if (g.has("corrida") && (g.has("calistenia") || g.has("academia"))) g.add("combo");
+  return g;
 }
-export const tituloVisivel = (t, tem = S.conquistas || {}) => (!t.classe || t.classe === S.classe || tem[t.id]) && (!t.trilha || ativas().includes(t.trilha) || tem[t.id]);
-export const tituloPorId = id => TITULOS.find(t => t.id === id) || null;
-const cumpre = (t, c) => t.cond ? t.cond(c) : (([a, m]) => a >= m)(t.prog(c));
+const daTrilha = (t, g = tagsTrilha()) => !t.trilha || t.trilha.every(x => g.has(x));
+export const tituloPorId = id => TITULOS.find(t => t.id === id && daTrilha(t)) || TITULOS.find(t => t.id === id) || null;
+export const tituloVisivel = (t, tem = S.conquistas || {}) => t.classe ? t.classe === S.classe || !!tem[t.id] : daTrilha(t) || (!!tem[t.id] && tituloPorId(t.id) === t);
+const cumpre = (t, c) => t.cond ? !!t.cond(c) : (([a, m]) => a >= m)(t.prog(c));
 export const tituloAtual = () => tituloPorId(S.titulo) || null;
+const maisRaro = l => [...l].sort((a, b) => ORDEM_RAR.indexOf(b.rar) - ORDEM_RAR.indexOf(a.rar))[0];
 
+// 3.0: a régua dos títulos mudou. Sai o que não existe mais (os "rank X" por trilha) e o que ficou mais difícil, até
+// cumprir a regra nova. O que já foi feito continua contando. Roda uma vez.
+export const TITULOS_V = 3;
+function migrarTitulos(c) {
+  if (S.titulosV === TITULOS_V) return;
+  S.titulosV = TITULOS_V;
+  for (const id of Object.keys(S.conquistas)) { const t = tituloPorId(id); if (!t || (!t.classe && !cumpre(t, c))) delete S.conquistas[id]; }
+  if (S.titulo && !S.conquistas[S.titulo]) S.titulo = maisRaro(TITULOS.filter(t => S.conquistas[t.id]))?.id || null;
+}
 // Confere os títulos. Os novos entram na lista; o título exibido troca sozinho se o novo for mais raro.
 export function checarConquistas() {
-  const c = contexto(), novos = [];
+  const c = contexto(), novos = [], g = tagsTrilha();
   S.conquistas ||= {};
+  migrarTitulos(c);
   for (const t of TITULOS) {
-    if (S.conquistas[t.id] || (t.classe && (t.classe !== S.classe || !desperto())) || (t.trilha && !ativas().includes(t.trilha)) || !cumpre(t, c)) continue;
+    if (S.conquistas[t.id] || (t.classe && (t.classe !== S.classe || !desperto())) || !daTrilha(t, g) || !cumpre(t, c)) continue;
     S.conquistas[t.id] = today();
     novos.push(t);
   }
-  const atual = tituloAtual();
-  const melhor = [...novos].sort((a, b) => ORDEM_RAR.indexOf(b.rar) - ORDEM_RAR.indexOf(a.rar))[0];
+  const atual = tituloAtual(), melhor = maisRaro(novos);
   if (melhor && (!atual || ORDEM_RAR.indexOf(melhor.rar) > ORDEM_RAR.indexOf(atual.rar))) S.titulo = melhor.id;
   if (!S.titulo) S.titulo = "mais-fraco";
   return novos.filter(t => t.id !== "mais-fraco");
@@ -245,10 +319,8 @@ export function atributos() {
   const fasesG = trackById("academia")?.phases || [], provasS = fasesG.at(-1)?.tests || [];
   const gym = media(provasS.map(([n, m], i) => { const b = .6 * fasesG[0].tests[i][1]; return Math.max(0, Math.min(1, ((pr(TEST_KEY[n]) || 0) - b) / (m - b))); }));
   const forca = Math.max(cal, gym);
-  // só corrida (a maratona é corrida): caminhada e trilha não contam, nem uma "corrida" em ritmo de caminhada (até 5 km/h)
-  const ehCorrida = e => e.gps?.tipo === "corrida" && !(e.dados?.tempo > 0 && (e.gps.km || 0) * 1000 / e.dados.tempo <= V_ANDA);
-  const kmGps = Object.values(S.days).flatMap(r => (r.extras || []).filter(ehCorrida).map(e => e.gps.km || 0));
-  const kmMax = Math.max(pr("corrida") || 0, ...kmGps, 0);
+  // só corrida pelo GPS (a maratona é corrida): caminhada e trilha não contam, nem uma "corrida" em ritmo de caminhada
+  const kmMax = maiorCorrida();
   const p0 = S.profile?.pesoInicial, meta = weightGoal()?.alvo, pa = weightOn(t);
   const vit = p0 && meta && p0 !== meta ? (p0 - pa) / (p0 - meta) : 0;
   const ult = n => [...Array(n)].map((_, i) => addDays(t, -i - 1));

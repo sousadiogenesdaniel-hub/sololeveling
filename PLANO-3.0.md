@@ -92,13 +92,16 @@ README e no Manual).
 21. **[decidido]** Remover as escadas por trilha ("Calistênico rank X", "Corredor rank Y"…). Os títulos de trilha novos
     são feitos (reps, km, habilidades), não ranks.
 22. **[decidido]** Revisar a dificuldade: título tem que ser um desafio de verdade, difícil mas possível, dentro do que a
-    jornada até o rank pede. Ex.: **O Incansável** = 211 km de **corrida** (5 maratonas).
+    jornada até o rank pede. Ex.: **O Incansável** = 295 km de **corrida** (7 maratonas).
     - **[decidido]** Quem já tem um título que ficou mais difícil **perde** até cumprir a regra nova. O que já foi feito
       continua contando.
     - **[decidido]** Títulos de classe só aparecem para quem é daquela classe.
-    - **[aguarda aprovação do jogador, 29/12]** Lista completa no documento "Títulos da 3.0"
-      (https://claude.ai/artifact/KRgjwwKmmDtgzgcMSP7R6x): 24 para todos, 24 de trilha e 45 de classe. Só entra no código
-      depois da aprovação.
+    - **[aprovado e feito na branch `versao-3`, 30/12]** Lista completa no documento "Títulos da 3.0"
+      (https://claude.ai/artifact/KRgjwwKmmDtgzgcMSP7R6x): 24 para todos, 24 de trilha e 45 de classe
+      (`js/lista-titulos.js` e `js/classes/`). As trilhas novas dizem as modalidades delas em `tags` (calistenia, academia,
+      corrida, v, heavy, curta, longa, maratona, combo); é isso que decide quais títulos aparecem.
+    - As provas novas da calistenia precisam gravar os máximos com estas chaves: `muscleUp`, `bandeira` (s por lado) e
+      `hspuLivre`. Nas trilhas novas, todo item de corrida deve ser em km ou m (os por minuto não somam quilômetros).
 
 ## Início do jogo, trilhas e personagens (27/12/2026)
 
@@ -203,8 +206,12 @@ README e no Manual).
 
     - O app ajusta os tempos por idade e sexo (tabela de age grade; referência: homem de ~30 anos).
     - O prazo é o mínimo: a carga só sobe com 80% do treino no alvo, então a etapa se repete até a corrida acompanhar.
-31. **[discutir]** Rank S das outras trilhas com corrida, no mesmo nível de dificuldade: combinadas, 10 km em 41 min e
-    maratona em 3h10; só corrida, meia em 1h22 e maratona em 2h50.
+31. **[decidido em 30/12]** Rank S das outras trilhas com corrida, no mesmo nível de dificuldade:
+
+    | | 10 km | Meia maratona | Maratona |
+    |---|---|---|---|
+    | Combinadas (calistenia ou academia) | 41 min | 1h30 | 3h10 |
+    | Só corrida | não existe essa trilha | 1h22 | 2h50 |
 
 ## Dungeons
 
@@ -213,4 +220,49 @@ README e no Manual).
 
 ## Em aberto, de antes
 
-- **[discutir]** Passe de viagem valer também na Zona de Penalidade (só Netflix, Crunchyroll e Prime Video).
+- **[decidido em 30/12, feito na branch `versao-3`]** Passe de viagem vale também na Zona de Penalidade (só Netflix,
+  Crunchyroll e Prime Video), **se o modo viagem estiver ligado**. Precisa do app Android 3.0 (código pronto e testado; falta
+  gerar o instalador com a chave nova).
+
+## Mudanças de 30/12/2026
+
+### Feitas na branch `versao-3`
+
+33. **[feito]** **Topo do Início maior**, com destaque para o título. Ao lado do Ouro aparece a energia da classe (HP,
+    Vínculo, Sigilo, Firmeza ou Mana), do rank D em diante, com um símbolo por classe.
+34. **[feito]** **Toque no losango do rank** abre o resumo do jogador em uma tela só: foto meta grande e centralizada, nome,
+    título, rank, nível, artefatos, peças da coleção (no rank E, as pistas guardadas), Janela de Status e "Ir para Perfil".
+35. **[feito]** **Card da missão** mais limpo: nome do treino, barra do caminho até a Dungeon de Rank (o que já foi, o que a
+    missão de hoje soma, o que falta; uma divisão por etapa), prêmio com os símbolos de XP e Ouro e o botão. 100% da barra é
+    a hora em que a Dungeon de Rank abre pela primeira vez.
+36. **[feito]** **Ordem do Início:** Zona de Penalidade, dungeons e baú (quando houver), Missão diária, impulso, avisos da
+    classe, Calorias, Lembretes, Janela de Status.
+37. **[feito]** **Contadores com a família Corrida:** longão, leve, ritmo, tiros, trote e corrida livre, somados em km. As trilhas
+    novas entram nela pelo nome do exercício (`tipoCorrida`).
+38. **[feito]** **Duas medições por semana**, +15 XP cada, com dois dias escolhidos pelo jogador (no mínimo um dia de intervalo) e
+    lembrete nos dois.
+
+### Aguardando o jogador
+
+39. **[aguarda aprovação]** **Frases da classe** na abertura do app, menos na primeira do dia: 8 por classe, em rodízio, no
+    documento "Frases das classes" (https://claude.ai/artifact/X6q2KEvYwEFFmBEiyt5iUC). Só entram no código depois da aprovação.
+40. **[discutir]** **Grandes premiações:** uma por rank (D a S), cadastradas pelo jogador no começo do jogo, em hierarquia de valor,
+    com foto opcional. Ficam na Loja em destaque, com cadeado, e abrem com animação própria depois das outras ao subir de rank.
+    - Proposta: são da pessoa, não do personagem (senão cada personagem novo daria mais 5); sem custo em Ouro (o rank é o
+      preço); depois de liberado, fica liberado; o prêmio trava quando a Dungeon de Rank dele abre; ao resgatar, guarda a data e
+      uma foto; preço estimado opcional, com quanto guardar por mês até o rank.
+41. **[discutir]** **Janela de Status:** FOR igual (nas trilhas só de corrida, velocidade nos tiros); AGI em relação ao rank S da
+    trilha; INT passa a ser os estudos (item 42); PER passa a ser a meta de calorias (a INT de hoje); VIT e DIS iguais.
+    - Proposta: AGI com até 80 pontos pela distância e o resto pelo ritmo (na meia, o rank A já corre a distância do S);
+      trilhas sem corrida usam 10 km como referência; FOR da corrida pelo melhor 1 km no GPS.
+42. **[discutir]** **Estudos** (nome proposto: Salão do Saber): livro, curso ou material com páginas e exercícios, meta por dia, por
+    semana e prazo, prova final com nota mínima, check da leitura e do Anki todo dia, em Lembretes. Feito: +5 XP e +10 Ouro; não
+    feito: −10 XP e −20 Ouro.
+    - Proposta: o jogador escolhe os dias de estudo da semana (descanso e viagem não cobram); um prêmio só por dia, com os dois
+      feitos; a leitura é registrada pela página em que parou, e a meta se recalcula; INT = regularidade nos últimos 30 dias com
+      um bônus pela sequência, para uma falha não zerar tudo.
+    - **Anki comprovado:** o AnkiDroid tem uma API oficial (`FlashCardsContract`, no repositório ankidroid/Anki-Android) que
+      informa, com a permissão do jogador, quantos cards faltam em cada baralho (aprendendo, revisar, novos). O app Android
+      pode conferir sozinho se o baralho do dia foi zerado. Vale só para o AnkiDroid no mesmo celular.
+    - **Prova final:** o app monta o pedido pronto (material, nº de questões fechadas e abertas) para o jogador levar ao Claude e
+      importa a prova; as fechadas são corrigidas sozinhas e as abertas, pelo gabarito.

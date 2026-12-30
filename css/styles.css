@@ -756,3 +756,43 @@ button.tile.prop.on { border-color: var(--glow); box-shadow: inset 0 0 0 1px var
 .lt-row output.warn::after { content: " ⚠"; }
 .lt-cab { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
 .lt-cab span:not(:first-child) { text-align: center; } .lt-cab span:last-child { text-align: right; }
+
+/* ---- Início (3.0): topo maior, caminho até a Dungeon de Rank e resumo do jogador ---- */
+.ico { width: 1.15em; height: 1.15em; fill: currentColor; vertical-align: -.2em; }
+.ico-xp { width: 1.25em; height: 1.25em; filter: drop-shadow(0 0 5px rgba(var(--glow-rgb), .8)); }
+.topbar.tb-g { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px; padding: 8px 0 14px; }
+.tb-g .rank { width: 66px; height: 66px; font: inherit; font-size: 2.15rem; font-weight: 800; padding: 0; margin: 14px 12px 14px 14px; cursor: pointer; }
+.tb-g .rank:active { filter: brightness(1.35); }
+.tb-id { min-width: 0; }
+.tb-id h1 { font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; }
+.tb-tit { display: block; margin-top: 4px; font-size: 1.02rem; font-weight: 800; letter-spacing: .06em; line-height: 1.15; text-transform: uppercase; text-decoration: none;
+  color: var(--tc); text-shadow: 0 0 14px color-mix(in srgb, var(--tc) 65%, transparent); }
+.tb-saldo { display: grid; gap: 8px; justify-items: end; align-self: center; font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
+.tb-saldo a { text-decoration: none; }
+.tb-nv { grid-column: 1 / -1; } .tb-nv .xpbar { height: 10px; margin-top: 3px; }
+
+.cam { display: flex; align-items: center; gap: 14px; margin: 12px 0 4px; }
+.cam-b { position: relative; flex: 1; height: 14px; display: flex; background: rgba(var(--glow-rgb), .08); border: 1px solid var(--line); overflow: hidden; }
+.cam-b::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 2px), rgba(0, 0, 0, .75) calc(100% / var(--n) - 2px) calc(100% / var(--n))); }
+.cam-b i { display: block; height: 100%; }
+.cam-ja { background: linear-gradient(180deg, color-mix(in srgb, var(--glow) 82%, #fff), var(--glow) 45%, color-mix(in srgb, var(--glow) 70%, #000)); }
+.cam-hj { min-width: 7px; background: #fff; box-shadow: 0 0 10px #fff; animation: camHoje 1.5s ease-in-out infinite; }
+.cam-hj.ok { animation: none; }
+@keyframes camHoje { 50% { opacity: .35; } }
+.cam-rk { flex: none; width: 26px; height: 26px; margin-right: 5px; display: grid; place-items: center; transform: rotate(45deg); border: 2px solid var(--rk); color: var(--rk); font-size: .92rem; opacity: .8; }
+.cam-rk b { transform: rotate(-45deg); }
+.cam.cheia .cam-ja { background: var(--rk); box-shadow: 0 0 12px var(--rk); }
+.cam.cheia .cam-rk { opacity: 1; box-shadow: 0 0 14px var(--rk); background: color-mix(in srgb, var(--rk) 22%, transparent); }
+.premio { display: flex; justify-content: center; gap: 26px; margin: 12px 0 14px; font-size: 1.28rem; font-weight: 800; }
+
+.overlay.rs { padding: 12px; overflow: hidden; }
+.overlay.rs .panel { display: flex; flex-direction: column; gap: 10px; max-width: 440px; max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding: 14px; overflow: hidden; }
+.rs-x { position: absolute; top: 6px; right: 6px; z-index: 1; width: 44px; height: 44px; border: 0; background: none; color: var(--fg, #fff); font-size: 1.2rem; cursor: pointer; }
+.rs-topo { text-align: center; padding: 0 40px; } .rs-topo h2 { margin: 0; font-size: 1.2rem; }
+.rs-foto { flex: 1 1 420px; min-height: 90px; margin: 0; display: grid; place-items: center; overflow: hidden; }
+.rs-foto img { width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(0 0 14px rgba(var(--glow-rgb), .45)); }
+.rs-sem { flex: 0 1 150px; border: 1px dashed var(--line); text-align: center; text-decoration: none; }
+.rs-num { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rs-num .tile { padding: 6px 4px; text-align: center; } .rs-num .lbl { font-size: .6rem; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; }
+.rs-st { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+.rs-st .attr { margin: 0; }
