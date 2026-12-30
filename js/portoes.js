@@ -5,7 +5,7 @@ import { S } from "./store.js";
 import { today, addDays, uid } from "./util.js";
 import { possui } from "./premios.js";
 import { weekStart, isRestDay, inPenalty, levelInfo, grant, RANK_ORDER, campoDe, kcalForca, somarGasto, weightOn } from "./game.js";
-import { pr, currentPhase, testKey, ativas } from "./tracks.js";
+import { pr, currentPhase, testKey, temTag, combinada, ehCarga, ehTempo } from "./tracks.js";
 import { principalId } from "./rank.js";
 import { novoCorpo } from "./feitos.js";
 import { abrirBau, bonus, bonusEquip, darItem, sortearItemPortao, candidatoItem, itemNomeado, eventoHp, HP, RAR, itemBase } from "./premios.js";
@@ -92,7 +92,7 @@ function desafio(tipo, mult = 1) {
 // mais, Emergência 15% menos). Com a Academia ativa, a parte de força pode ser feita na academia (versaoAcademia).
 export const COMPOSICAO = { calistenia: { cal: .55, ambos: .30 }, corrida: { cal: .15, ambos: .30 }, outra: { cal: .45, ambos: .30 } };
 function composicao() {
-  const P = COMPOSICAO[principalId() || S.track?.id] || COMPOSICAO.outra, r = Math.random();
+  const id = principalId() || S.track?.id, P = combinada(id) ? COMPOSICAO.outra : COMPOSICAO[["calistenia", "corrida"].find(x => temTag(x, id))] || COMPOSICAO.outra, r = Math.random();
   return r < P.cal ? "cal" : r < P.cal + P.ambos ? "ambos" : "cor";
 }
 // Base da corrida: a corrida mais longa dos últimos 60 dias pelo GPS (com o ritmo dela); sem nenhuma, a prova
@@ -126,7 +126,7 @@ function desafioCompleto(tipo, mult = 1) {
 // Km rastreados pelo GPS de um tipo, salvos depois da entrada na dungeon (hoje e ontem, se virou a meia-noite).
 // O percurso da Dungeon de Campo não conta aqui: cada esforço vale numa dungeon só.
 const gpsDesde = (tipo, desde) => [today(), addDays(today(), -1)].flatMap(d => S.days[d]?.extras || [])
-  .filter(e => e.gps?.tipo === tipo && !e.campo && (e.salvo || 0) >= desde);
+  .filter(e => e.gps?.tipo === tipo && !e.campo && !e.missao && (e.salvo || 0) >= desde);
 export const kmGpsDesde = (tipo, desde) => gpsDesde(tipo, desde).reduce((n, e) => n + (e.gps.km || 0), 0);
 // Calorias da parte de força de uma dungeon: os itens marcados como feitos (kcalForca), no tempo lá dentro menos o das
 // corridas pelo GPS (essas já entram no gasto como atividade). Vencida ou não, o esforço foi feito.
@@ -195,7 +195,7 @@ const LIM_ACAD = { relogio: [25, 28], circuito: [25, 28], resistencia: [15, 17] 
 const kgTxt = v => String(v).replace(".", ",");
 const arred = (v, passo) => Math.max(passo, Math.round(v / passo) * passo);
 const maxKg = (key, metaD) => S.pr?.[key]?.kg || metaD * .8 * weightOn(today()); // sem prova: 80% da meta do D
-export const temAcademia = () => ativas().includes("academia");
+export const temAcademia = () => temTag("academia");
 export function versaoAcademia(base, tipo, mult = 1) {
   const modo = base.modo.replace("+corrida", ""), v = tipo === "vermelho" ? 1 : 0, f = TIPOS[tipo].fator * mult;
   if (!LIM_CORPO[modo]) return base;
@@ -353,8 +353,12 @@ export const nomeados = () => (S.nomeados ||= {});
 export function desafioNomeado() {
   const ph = currentPhase(), itens = [];
   for (const [n, alvo, un] of ph?.tests || []) {
-    if (un === "km") continue; // a corrida de 21 km já cobre
-    if (un === "x") { // academia: 75% do máximo estimado, por 110–120% das reps que ele aguenta (~10 pelo Epley)
+    if (un === "km" || ehTempo(un)) continue; // a corrida de 21 km já cobre
+    if (un === "xc") { // com o peso do corpo: 80% das reps que o máximo permite, sem carga
+      itens.push({ nome: n.replace(/ com carga extra$/, ""), alvo: Math.max(5, Math.round(((pr(testKey(n)) || alvo * .85) - 1) * 30 * .8)), un: "reps" });
+      continue;
+    }
+    if (ehCarga(un)) { // academia: 75% do máximo estimado, por 110–120% das reps que ele aguenta (~10 pelo Epley)
       const rm = S.pr?.[testKey(n)]?.kg || alvo * .8 * weightOn(today()), kg = Math.max(2.5, Math.round(rm * .75 / 2.5) * 2.5);
       itens.push({ nome: `${n} com ${String(kg).replace(".", ",")} kg`, alvo: 10 + entre([1, 2]), un: "reps" });
       continue;
@@ -413,7 +417,7 @@ export function entrarNomeado(k) {
   return true;
 }
 // Km rastreados pelo GPS do app no dia, por tipo
-export const kmGps = (dia, tipo) => (S.days[dia]?.extras || []).filter(e => e.gps?.tipo === tipo && !e.campo).reduce((n, e) => n + (e.gps.km || 0), 0);
+export const kmGps = (dia, tipo) => (S.days[dia]?.extras || []).filter(e => e.gps?.tipo === tipo && !e.campo && !e.missao).reduce((n, e) => n + (e.gps.km || 0), 0);
 export function concluirNomeado(k) {
   const g = nomeados()[k], N = NOMEADOS[k];
   if (!g || g.status !== "ativo") return null;

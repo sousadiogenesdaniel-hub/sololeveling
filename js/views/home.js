@@ -118,15 +118,17 @@ function questCard() {
     <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin} min · ~${w.kcal} kcal</p>${barraRank(false)}`, "good");
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
     <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>${barraRank(false)}`);
-  const plan = w?.in ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Dungeon de Rank", modo: true } : workoutFor(t);
-  const estado = w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
+  const dividido = !!w?.partes && !w.in; // 1ª parte feita, falta a 2ª
+  const plan = w?.in || dividido ? w.plano : S.days[t]?.modo ? { titulo: S.days[t].modo === "avaliacao" ? "Dia de Avaliação" : "Dia de Dungeon de Rank", modo: true } : workoutFor(t);
+  const estado = dividido ? `<span class="chip warn">Falta a 2ª parte</span>` : w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
   return panel("Missão diária", `
     <p class="mid">${esc(plan.titulo)}</p>
+    ${plan.barraAlta && !plan.semBarraAlta && !plan.semAparelhos ? `<p class="small center" style="margin:0 0 6px;color:var(--glow)">📍 Dia do local com barra alta</p>` : ""}
     ${barraRank(!plan.modo)}
     ${premio(R.treinoXp, R.treinoOuro)}
     ${!isObligated(t) ? `<p class="small muted center">Hoje ainda não vale penalidade: a cobrança começa amanhã.</p>` : ""}
     ${trocaDoDia(t)?.de === t ? `<p class="small muted center">O descanso desta semana foi trocado para ${fmtShort(trocaDoDia(t).para)}: hoje é dia de missão.</p>` : ""}
-    <a class="btn primary block" href="#/treino">${w?.in ? "Continuar treino" : "Ir para a missão"}</a>`, "", estado);
+    <a class="btn primary block" href="#/treino">${dividido ? "Bater o ponto da 2ª parte" : w?.in ? "Continuar treino" : "Ir para a missão"}</a>`, "", estado);
 }
 
 // ---- resumo do jogador: abre no losango do rank ----
@@ -215,7 +217,7 @@ function reminders() {
   const dr = dungeonRankAberta();
   if (dr) items.push([`Dungeon de Rank ${dr.rank} aberta: ${dr.nome}`, `+${R.testeXp} XP`, "treino", "Entrar",
     dr.tipo === "segunda" ? `2ª entrada até ${fmtDate(dr.st.ate, { day: "2-digit", month: "2-digit" })}; vale a média das duas`
-      : dr.tipo === "final" ? "fim da fase: uma entrada basta" : "entrada antecipada, opcional: vale a média de 2 entradas"]);
+      : dr.tipo === "final" ? "fim da fase: uma entrada basta" : "entrada antecipada, opcional: vale a média de 2 entradas"].map((x, i) => i === 4 && dr.st.partes.length > 1 ? `${x}. São ${dr.st.partes.length} dias; vencidos: ${dr.st.partes.filter(y => y.estado === "ok").length}` : x));
   const lastPhoto = S.lastPhoto;
   if (!lastPhoto || daysBetween(lastPhoto, t) >= 7) items.push(["Fotos da semana pendentes", "", "fotos"]);
   if (!S.profile.home?.acc) items.push(["Cadastrar a localização da sua casa (para o ponto)", "", "perfil"]);

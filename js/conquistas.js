@@ -3,7 +3,8 @@
 import { S } from "./store.js";
 import { today, addDays, daysBetween, fmt, iso } from "./util.js";
 import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart, V_ANDA, inPenalty, emViagemDia } from "./game.js";
-import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas } from "./tracks.js";
+import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, trilhaRetem, ativas, temTag, ehCarga } from "./tracks.js";
+import { TEMPOS, FEM, DIST, ajustado, ritmoTxt as ritmo } from "./tempos.js";
 import { principalId } from "./rank.js";
 import { valorEm } from "./proporcoes.js";
 import { GERAIS, DE_TRILHA } from "./lista-titulos.js";
@@ -21,7 +22,8 @@ export const CONTADORES = [
   { id: "barras", nome: "Barras", re: /^barra|série longa de barras/i, un: "reps" },
   { id: "mergulhos", nome: "Mergulhos", re: /mergulho/i, un: "reps" },
   { id: "remadas", nome: "Remadas", re: /remada/i, un: "reps" },
-  { id: "prancha", nome: "Prancha e isometria", re: /prancha|hollow|l-sit|suspensão|front lever/i, un: "s" },
+  { id: "habilidades", nome: "Muscle ups e handstand push ups", re: /muscle up|handstand/i, un: "reps" },
+  { id: "prancha", nome: "Prancha e isometria", re: /prancha|hollow|l-sit|suspensão|front lever|human flag|parada de mão/i, un: "s" },
 ];
 // ---- tudo o que foi feito, de todas as fontes ----------------------------------------------------
 // Missão (séries marcadas × alvo), Dungeon de Rank e Avaliação (o resultado de cada prova), dungeons (os itens marcados
@@ -57,7 +59,7 @@ export function feitosExercicios() {
   for (const [d, rec] of Object.entries(S.days)) for (const w of [rec.workout, rec.treino2]) { // missão e segundo treino
     if (!w?.done || w.plano?.modo) continue;
     (w.plano?.itens || []).forEach((it, e) => {
-      const n = (w.sets?.[e] || []).filter(Boolean).length, kg = it.carga ? (w.cargas?.[e] > 0 ? w.cargas[e] * (it.halter ? 2 : 1) : -1) : 0;
+      const n = (w.sets?.[e] || []).filter(Boolean).length, kg = it.carga && !it.corpo ? (w.cargas?.[e] > 0 ? w.cargas[e] * (it.halter ? 2 : 1) : -1) : 0;
       add(d, it.nome, it.un, it.alvo * n, "missao", d, n, kg);
     });
   }
@@ -103,12 +105,12 @@ export function feitosCorrida() {
         out.push({ d, tipo, nome: it.nome, km: it.un === "km" ? q : it.un === "m" ? q / 1000 : 0, min: it.un === "min" ? q : 0, series: feitas });
       });
     }
-    for (const e of rec.extras || []) if (ehCorrida(e)) out.push({ d, tipo: "livre", nome: TIPOS_CORRIDA.livre, km: e.gps?.km ?? e.dados.dist, min: 0, tempo: e.dados?.tempo || 0, vezes: 1 });
+    for (const e of rec.extras || []) if (ehCorrida(e) && !e.missao) out.push({ d, tipo: "livre", nome: TIPOS_CORRIDA.livre, km: e.gps?.km ?? e.dados.dist, min: 0, tempo: e.dados?.tempo || 0, vezes: 1 });
   }
   return out;
 }
 // Família do contador de um exercício (pelo nome e pela unidade)
-export const familia = (nome, un) => un === "x" ? null : CONTADORES.find(c => c.re.test(nome) && (c.un === "s") === (un === "s")) || null;
+export const familia = (nome, un) => ehCarga(un) ? null : CONTADORES.find(c => c.re.test(nome) && (c.un === "s") === (un === "s")) || null;
 
 export function totais(ate = today(), desde = "") {
   const t = { missoes: 0, km: 0, ton: 0, corrida: 0 };
@@ -116,7 +118,7 @@ export function totais(ate = today(), desde = "") {
   for (const [d, rec] of Object.entries(S.days)) {
     if (d < desde || d > ate) continue;
     if (rec.workout?.done) t.missoes++;
-    for (const e of rec.extras || []) if (e.dados?.dist) t.km += e.dados.dist;
+    for (const e of rec.extras || []) if (e.dados?.dist && !e.missao) t.km += e.dados.dist; // a da missão já conta na missão
   }
   for (const f of feitosExercicios()) {
     if (f.d < desde || f.d > ate) continue;
@@ -149,9 +151,9 @@ export function textoMarco(k, v) {
 const FAM = {};
 export function familiasDe(id) {
   if (FAM[id]) return FAM[id];
-  const f = new Set(), add = (nome, un, carga) => { if (un === "km") f.add("km"); if (carga || un === "x") return f.add("ton"); const c = familia(nome, un); if (c) f.add(c.id); };
+  const f = new Set(), add = (nome, un, carga) => { if (un === "km") f.add("km"); if (carga || un === "x") return f.add("ton"); if (un === "xc") un = "reps"; const c = familia(nome, un); if (c) f.add(c.id); };
   for (const ph of trackById(id)?.phases || []) {
-    for (const [, exs] of ph.days || []) for (const ex of exs) add(ex[0], ex[5], ex[7]?.carga);
+    for (const [, exs] of ph.days || []) for (const ex of exs) add(ex[0], ex[5], ex[7]?.carga && !ex[7].corpo);
     for (const [n, , un] of ph.tests) add(n, un);
   }
   return (FAM[id] = f);
@@ -262,9 +264,8 @@ const REGRA = {
 for (const cl of CLASSES) for (const { regra, ...t } of cl.titulos) TITULOS.push({ ...t, classe: cl.id, ...REGRA[regra] });
 // Modalidades de cada trilha: decidem quais títulos de trilha aparecem. As trilhas novas trazem as delas em `tags`.
 // longa = meia ou maratona · curta = até 10 km · combo = força e corrida no mesmo dia · v = V shape · heavy = heavy lifting
-const TAGS = { calistenia: ["calistenia"], academia: ["academia", "v"], corrida: ["corrida", "longa", "maratona"] };
 export function tagsTrilha() {
-  const g = new Set(ativas().flatMap(id => trackById(id)?.tags || TAGS[id] || []));
+  const g = new Set(ativas().flatMap(id => trackById(id)?.tags || []));
   if (g.has("corrida") && (g.has("calistenia") || g.has("academia"))) g.add("combo");
   return g;
 }
@@ -304,8 +305,8 @@ export const corRar = r => RAR[r]?.cor || "#9aa7b8";
 // O número gravado no escudo do Tanque: o total da vida inteira na trilha principal
 export function numeroVivo() {
   const t = totais(), id = principalId();
-  if (id === "academia") return { v: t.ton / 1000, un: "toneladas", dec: 1 };
-  if (id === "corrida" || id === "ciclismo") return { v: t.km, un: "km", dec: 1 };
+  if (temTag("academia", id)) return { v: t.ton / 1000, un: "toneladas", dec: 1 };
+  if (temTag("corrida", id) && !temTag("calistenia", id)) return { v: t.km, un: "km", dec: 1 };
   return { v: t.flexoes + t.agachamentos + t.abdominais + t.barras + t.mergulhos + t.remadas, un: "repetições", dec: 0 };
 }
 
@@ -314,16 +315,12 @@ const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const escala = f => 10 + Math.round(90 * Math.max(0, Math.min(1, f)));
 // Corridas de verdade rastreadas por GPS, com tempo: [{ km, min, km1 }] (km1 = o 1 km mais rápido, em segundos)
 const corridasGps = () => Object.values(S.days).flatMap(r => (r.extras || []).filter(e => e.gps && ehCorrida(e) && e.dados?.tempo > 0).map(e => ({ km: e.gps.km || 0, min: e.dados.tempo, km1: e.gps.km1 || null })));
-// A corrida do rank S da trilha: a maior distância das trilhas ativas e o tempo de quem chega lá. Trilha com força tem
-// tempos próprios (o corpo carrega as duas coisas). Sem corrida na trilha, a referência são os 10 km.
-const TEMPOS_S = { combinada: { 10: 41, 21: 90, 42: 190 }, corrida: { 10: 38, 21: 82, 42: 170 } };
-const FEM = 1.12; // diferença média entre os tempos de elite de homens e mulheres
+// A corrida do rank S da trilha (tempos.js), já ajustada a idade e sexo. Sem corrida na trilha, a referência são os 10 km.
 export function corridaS(g = tagsTrilha()) {
-  const d = !g.has("corrida") ? 10 : g.has("maratona") ? 42 : g.has("longa") ? 21 : 10, forca = g.has("calistenia") || g.has("academia");
-  return { km: { 10: 10, 21: 21.1, 42: 42.2 }[d], min: TEMPOS_S[forca || !g.has("corrida") ? "combinada" : "corrida"][d] * (S.profile?.sexo === "feminino" ? FEM : 1),
-    nome: { 10: "10 km", 21: "meia maratona", 42: "maratona" }[d] };
+  const d = !g.has("corrida") ? 10 : g.has("maratona") ? 42 : g.has("longa") ? 21 : 10, so = g.has("corrida") && !g.has("calistenia") && !g.has("academia");
+  const [un, min] = TEMPOS[so ? "corrida" : "combinada"][d].S;
+  return { km: DIST[un], min: ajustado(min), nome: { 10: "10 km", 21: "meia maratona", 42: "maratona" }[d] };
 }
-const ritmo = min => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}/km`; };
 const LENTO = 8;              // min/km: daqui para cima o ritmo vale zero
 const KM1 = { zero: 420, s: 190 }; // melhor 1 km, em segundos: 7:00 vale zero, 3:10 é o rank S
 // O 1 km mais rápido no GPS. Percurso sem essa medida (app antigo): o ritmo médio, que nunca é melhor que o melhor km.
@@ -340,10 +337,12 @@ export function atributos() {
   const lim = x => Math.max(0, Math.min(1, x));
   const metasS = { flexoes: 100, mergulhos: 50, barra: 30, agachamentos: 300, abdominais: 300, prancha: 300 };
   const cal = media(Object.entries(metasS).map(([k, m]) => Math.min(1, (pr(k) || 0) / m)));
+  // calistenia V: as provas do rank S dela (a carga extra parte do peso do corpo: 1× vale zero)
+  const calV = g.has("v") && g.has("calistenia") ? media(trackById("calistenia-v").phases.at(-1).tests.map(([n, m, un]) => un === "xc" ? lim(((pr(TEST_KEY[n]) || 0) - 1) / (m - 1)) : Math.min(1, (pr(TEST_KEY[n]) || 0) / m))) : 0;
   // academia (× o peso): de 60% da meta do rank D (quem nunca treinou já levanta isso) até a meta do S
-  const fasesG = trackById("academia")?.phases || [], provasS = fasesG.at(-1)?.tests || [];
+  const fasesG = trackById(g.has("heavy") ? "academia-heavy" : "academia").phases, provasS = fasesG.at(-1)?.tests || [];
   const gym = media(provasS.map(([n, m], i) => { const b = .6 * fasesG[0].tests[i][1]; return lim(((pr(TEST_KEY[n]) || 0) - b) / (m - b)); }));
-  const km1 = soCorrida ? melhorKm() : null, forca = soCorrida ? (km1 ? lim((KM1.zero * fem - km1) / ((KM1.zero - KM1.s) * fem)) : 0) : Math.max(cal, gym);
+  const km1 = soCorrida ? melhorKm() : null, forca = soCorrida ? (km1 ? lim((KM1.zero * fem - km1) / ((KM1.zero - KM1.s) * fem)) : 0) : Math.max(cal, calV, gym);
   // AGI: até 80 pontos pela maior corrida sem parar (GPS; caminhada não conta) e 20 pelo ritmo, rumo ao rank S da trilha
   const alvo = corridaS(g), kmMax = maiorCorrida(), rit = ritmoProjetado(alvo), ritS = alvo.min / alvo.km;
   const agi = .8 * lim(kmMax / (alvo.km - .15)) + .2 * (rit ? lim((LENTO - rit) / (LENTO - ritS)) : 0); // 0,15 km: a folga normal do GPS

@@ -296,3 +296,18 @@ README e no Manual).
       da semana e os dias da semana. Só mostram o que passa num controle de falsas descobertas (10%), porque são dezenas
       de comparações de uma vez. Medido com dados aleatórios: cerca de 9 em 10 telas sem nenhuma pista falsa.
     - As três pistas mais fortes também aparecem em Evolução.
+
+### Trilhas (30/12/2026, feitas na branch `versao-3`)
+
+47. **[feito]** Itens 26 a 31: as 12 trilhas, em blocos. Escolhas de conteúdo, a cargo do Claude, além do que estava decidido:
+    - **Tempos do rank A que faltavam:** só corrida, meia em 1h35 (meia e maratona); 10 km combinado em 47 min; combinada
+      maratona, meia em 1h45.
+    - **Dungeon de Rank em 3 dias** na Calistenia + corrida, A e S (habilidades e força, resistência, corrida); 2 dias nas
+      outras combinadas do B em diante e na Calistenia A e S. O dia vencido vale 21 dias. Na antecipada, a meia e a
+      maratona pedem uma entrada só.
+    - **Medição de Rank** com muitas provas: o que o jogador não faz ainda fica em branco e vale zero. Tempo de corrida: vale
+      a melhor marca dos últimos 60 dias.
+    - Provas da Calistenia V e do heavy lifting: no `js/blocos.js` (resumo no README).
+    - O ajuste por idade é uma aproximação das tabelas de age grade (o acesso às tabelas completas falhou): conferir se alguém
+      de mais de 40 anos for jogar.
+    - Falta testar num celular de verdade.

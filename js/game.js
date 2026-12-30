@@ -2,7 +2,7 @@
 import { diaCompleto } from "./condicao.js";
 import { S, day, save } from "./store.js";
 import { today, addDays, weekday, daysBetween, fmt, fmtDate, parseDay } from "./util.js";
-import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById } from "./tracks.js";
+import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById, temTag, combinada, linhaCorrida } from "./tracks.js";
 import { RANK_ORDER, rankJogadorIdx, principalId } from "./rank.js";
 import { K, escudoDaFalta } from "./classes.js";
 import { fecharSaber } from "./saber.js";
@@ -153,11 +153,11 @@ export function somarGasto(date, tipo, kcal) {
 // tempo da sessão, eles encolhem para caber nela. Sessões sem séries (Avaliação, Dungeon de Rank, Medição) usam um
 // MET médio para a sessão toda. MET corrigido pelo repouso: (MET − 1) × repouso por hora × horas (o 1 é o repouso,
 // que já está no gasto do dia). METs do Compendium of Physical Activities; na distância, pela equação do ACSM.
-const MET_LEVE = 2, MET_MODO = { calistenia: 4, corrida: 6, academia: 5 }, MET_INDOOR = 5, MET_FORCA = 8, MET_ISO = 4;
+const MET_LEVE = 2, metModo = id => temTag("corrida", id) ? (combinada(id) ? 5 : 6) : temTag("academia", id) ? 5 : 4, MET_INDOOR = 5, MET_FORCA = 8, MET_ISO = 4;
 const RITMO = { leve: [8, 7, 6.5, 6, 5.75], forte: [6, 5.5, 5, 4.6, 4.3] }; // min/km por fase (D, C, B, A, S)
 const metCorrida = minKm => (0.2 * 1000 / minKm + 3.5) / 3.5; // ACSM: VO2 = 0,2 × m/min + 3,5 (ml/kg/min)
 const MET_MIN = [ // exercícios em minutos: vale o primeiro que casar
-  [/Prancha|Suspensão|Hollow|L-sit|lever/i, MET_ISO], [/^Aquecimento|^Caminhada rápida/i, 4.3], [/^Desaquecimento/i, 3], [/caminhada$/i, 4.5], [/Trote/i, 6],
+  [/Prancha|Suspensão|Hollow|L-sit|lever|flag|parada de mão/i, MET_ISO], [/^Aquecimento|^Caminhada rápida/i, 4.3], [/^Desaquecimento/i, 3], [/caminhada$/i, 4.5], [/Trote/i, 6],
   [/leve contínua/i, 7], [/moderado-forte/i, 9], [/moderado/i, 8.3], [/maratona/i, 9.8], [/prova/i, 10.5], [/estacionária/i, 8],
 ];
 // [minutos, MET] de UMA série do exercício
@@ -165,27 +165,47 @@ export function partesItem(it, fase = 0) {
   const n = it.nome, lv = RITMO.leve[fase] ?? 8, ft = RITMO.forte[fase] ?? 6;
   let m = n.match(/^Tiro de (\d+) min \+ (\d+) min (caminhando|trotando)/i);
   if (m) return [[+m[1], 10], [+m[2], /caminhando/i.test(m[3]) ? 3.5 : 6]];
-  m = n.match(/^(\d+) (m|km) forte \+ (\d+) (m|min) trotando/i);
-  if (m) { const km = +m[1] * (m[2] === "km" ? 1 : 0.001); return [[km * ft, metCorrida(ft)], [m[4] === "min" ? +m[3] : +m[3] / 1000 * lv, 6]]; }
+  m = n.match(/^(\d+) (m|km) forte \+ (\d+) (m|min) (trotando|caminhando)/i);
+  if (m) { const km = +m[1] * (m[2] === "km" ? 1 : 0.001); return [[km * ft, metCorrida(ft)], [m[4] === "min" ? +m[3] : +m[3] / 1000 * (/caminhando/i.test(m[5]) ? 11 : lv), /caminhando/i.test(m[5]) ? 3.5 : 6]]; }
   if (it.un === "min") return [[it.alvo, (MET_MIN.find(([re]) => re.test(n)) || [0, 6])[1]]];
-  if (it.un === "km" || it.un === "m") { const r = /longa e lenta/i.test(n) ? lv + 0.5 : lv; return [[it.alvo * (it.un === "m" ? 0.001 : 1) * r, metCorrida(r)]]; }
+  if (it.un === "km" || it.un === "m") { const r = /longa e lenta/i.test(n) ? lv + 0.5 : /último terço/i.test(n) ? lv + 0.1 : /ritmo/i.test(n) ? ft + 0.2 : lv; return [[it.alvo * (it.un === "m" ? 0.001 : 1) * r, metCorrida(r)]]; }
   const lados = /cada (perna|lado)/i.test(n) ? 2 : 1;
   if (it.un === "s") return [[it.alvo * lados / 60, MET_ISO]];
   const seg = /pausa|negativa|lento|só a descida/i.test(n) ? 5 : /polichinelo|escalador/i.test(n) ? 1 : 3;
   return [[it.alvo * lados * seg / 60, MET_FORCA]];
 }
+// Duração estimada de um treino: o tempo dos exercícios mais o descanso entre as séries (75 s; 3 min nos levantamentos
+// pesados, de até 6 reps com carga). Em minutos: { forca, corrida }.
+export function duracaoPlano(plan, fase = 0) {
+  const r = { forca: 0, corrida: 0 };
+  for (const it of plan.itens) {
+    const min = partesItem(it, fase).reduce((n, [m]) => n + m, 0) * it.series, corre = ["min", "km", "m"].includes(it.un);
+    r[corre ? "corrida" : "forca"] += min + (corre ? 0 : it.series * (it.carga && it.alvo <= 6 ? 3 : 1.25));
+  }
+  return { forca: Math.round(r.forca), corrida: Math.round(r.corrida) };
+}
+// Até 2 h por sessão (esquecer o ponto de saída não vira gasto), a não ser que o próprio treino peça mais: um longão,
+// ou a Dungeon de Rank de corrida, até 4 h.
 export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
-  const dur = Math.min(Math.max(0, w.durMin || 0), 120), hora = tmb(date) / 24, k = (met, min) => (met - 1) * hora * min / 60;
+  const longa = !w.plano?.itens?.length && temTag("corrida", w.trackId || S.track?.id) ? 240 : 120;
+  let dur = Math.min(Math.max(0, w.durMin || 0), longa);
+  const hora = tmb(date) / 24, k = (met, min) => (met - 1) * hora * min / 60;
   const itens = w.plano?.itens || [], tid = w.trackId || S.track?.id;
-  if (!itens.length) return Math.round(k(w.indoor ? MET_INDOOR : MET_MODO[tid] || 4.5, dur));
+  if (!itens.length) return Math.round(k(w.indoor ? MET_INDOOR : metModo(tid), dur));
   const fase = w.fase ?? S.progress?.[tid]?.phase ?? 0, partes = [];
   const tudo = semMarcasTudo && !Object.values(w.sets || {}).flat().some(Boolean); // antigos sem marcas: o plano inteiro
+  // corrida da missão medida pelo GPS: vale o tempo e o ritmo dela, no lugar da estimativa da linha
+  const gps = (S.days[date]?.extras || []).filter(e => e.missao && e.dados?.tempo && e.met), corre = gps.length ? linhaCorrida(w)?.i : null;
+  if (corre != null) for (const e of gps) partes.push([e.dados.tempo, e.met]);
   itens.forEach((it, e) => {
+    if (e === corre) return;
     const marcas = tudo ? Array(it.series).fill(true) : w.sets?.[e] || [];
     let feito = 0; for (let i = 0; i < it.series; i++) feito += marcas[i] === true ? 1 : marcas[i] === "low" ? 0.7 : 0;
     if (feito) for (const [min, met] of partesItem(it, fase)) partes.push([min * feito, met]);
   });
-  const ativo = partes.reduce((n, [m]) => n + m, 0), f = ativo > dur ? dur / ativo : 1;
+  const ativo = partes.reduce((n, [m]) => n + m, 0);
+  dur = Math.min(Math.max(0, w.durMin || 0), Math.max(120, ativo + 45));
+  const f = ativo > dur ? dur / ativo : 1;
   return Math.round(partes.reduce((n, [m, met]) => n + k(met, m * f), 0) + k(MET_LEVE, Math.max(0, dur - ativo)));
 }
 // Parte de força de uma dungeon: os itens marcados como feitos, como na missão (reps × 3 s com MET 8, segundos com
@@ -290,7 +310,7 @@ export const trocaNoMes = mes => trocas().find(x => x.para.slice(0, 7) === mes) 
 export const podeDesfazerTroca = (x, t = today()) => t < x.para;
 export function opcoesTroca(t = today()) {
   if (!S.track) return { motivo: "Escolha uma trilha primeiro: sem trilha não há missão para trocar." };
-  const hojeOcupado = ["workout", "treino2"].some(k => S.days[t]?.[k]?.done || S.days[t]?.[k]?.in);
+  const hojeOcupado = ["workout", "treino2"].some(k => S.days[t]?.[k]?.done || S.days[t]?.[k]?.in || S.days[t]?.[k]?.partes);
   return { semanas: [0, 7].map(n => {
     const ws = addDays(weekStart(t), n), de = addDays(ws, 6), feita = trocas().find(x => x.de === de) || null;
     const dias = feita ? [] : [...Array(6)].map((_, i) => addDays(ws, i))
@@ -521,7 +541,7 @@ export function completeTreino2(date = today()) {
 export function passTest(antecipado = false) {
   const id = S.track.id, p = progress(), ph = currentPhase(), before = levelInfo(), principal = id === principalId();
   // a trilha avança de fase na hora (treinos da fase seguinte), em qualquer nível
-  p.phase++; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada;
+  p.phase++; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada; delete p.provas;
   p.vitorias = (p.vitorias || 0) + 1; p.prov = false; delete p.conf; delete p.confDesde; // vencido na dungeon: confirmado
   (p.ranks ||= {})[ph.rank] = today();
   const ev = grant(principal ? R.testeXp : R.testeSecXp, principal ? R.testeOuro : R.testeSecOuro,

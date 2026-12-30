@@ -146,7 +146,7 @@ export function aplicarMedicao(id, vals) {
   p.medicao = { feito: today(), rank: medido, vals };
   let premios = null;
   if (r > antes) {
-    p.phase = r; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada; p.prov = true;
+    p.phase = r; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada; delete p.provas; p.prov = true;
     if (principal) {
       const conf = Math.min(r, antes + 1);
       if (conf < r) { p.conf = conf; p.confDesde = today(); } else p.prov = false;

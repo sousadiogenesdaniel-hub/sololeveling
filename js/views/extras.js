@@ -8,8 +8,9 @@ import { today, iso, esc, fmt, num, uid, fmtDate, fmtShort, addDays, distM, $ } 
 import { header, panel, modal, closeModal, toast, confirmBox, showEvents } from "../ui.js";
 import { checarMarcos, checarConquistas } from "../conquistas.js";
 import { mostrarTitulos } from "./recompensas-ui.js";
-import { tmb, weightOn, metPercurso, grant, extrasKcal, kcalFaixas, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
+import { kcalSessao, tmb, weightOn, metPercurso, grant, extrasKcal, kcalFaixas, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
 import { finalizarCampo } from "../portoes.js";
+import { linhaCorrida } from "../tracks.js";
 import { bauFx, portaoFx, falhaFx } from "../fx.js";
 import { RAR } from "../premios.js";
 import { mudarHp } from "../premios.js";
@@ -136,9 +137,9 @@ views.extras = () => {
   const dias = [];
   for (let i = 1; i <= 30; i++) { const d = addDays(t, -i); if (extrasOf(d).length) dias.push(d); }
   const item = (d, e, semData) => `<li><span style="font-size:1.3rem">${typeOf(e.tipo)?.icone || "✨"}</span>
-    <button class="item" data-act="editExtra" data-date="${d}" data-id="${e.id}"><div>${esc(typeOf(e.tipo)?.nome || e.tipo)}${e.campo ? ` <span class="small" style="color:${VERDE}">· Dungeon de Campo ${e.campo.venceu ? "✔" : "✗"}</span>` : ""}</div>
+    <button class="item" data-act="editExtra" data-date="${d}" data-id="${e.id}"><div>${esc(typeOf(e.tipo)?.nome || e.tipo)}${e.campo ? ` <span class="small" style="color:${VERDE}">· Dungeon de Campo ${e.campo.venceu ? "✔" : "✗"}</span>` : ""}${e.missao ? ` <span class="small ok">· da missão</span>` : ""}</div>
     <div class="small muted">${[e.dados.dist && fmt(e.dados.dist, 2) + " km", e.dados.tempo + " min", e.dados.elev && fmt(e.dados.elev) + " m ↑", e.gps?.passos > 0 && fmt(e.gps.passos) + " passos"].filter(Boolean).join(" · ")}</div></button>
-    <span class="num">${d !== t && !semData ? `<span class="small muted">${fmtShort(d)}</span> ` : ""}~${fmt(e.kcal)} kcal</span></li>`;
+    <span class="num">${d !== t && !semData ? `<span class="small muted">${fmtShort(d)}</span> ` : ""}${e.missao ? `<span class="small muted">na missão</span>` : `~${fmt(e.kcal)} kcal`}</span></li>`;
   const meta = tr?.campo ? metaTr(tr) : null;
   const tracking = tr ? panel(tr.campo ? `Dungeon de Campo${tr.pausado ? ": pausado" : ""}` : tr.pausado ? "Pausado" : "Rastreando", `
       <p class="mid glow center num" id="tr-dist">${fmt(tr.dist / 1000, 2)} km</p>
@@ -239,7 +240,19 @@ async function salvarCampo(tr) {
 
 // ---- formulário -----------------------------------------------------------------
 // gps: { km, tipo } do rastreamento (fica guardado mesmo se você editar a distância: é o que vale para o bônus)
-function form({ date = today(), tipo = "caminhada", dados = {}, intensidade = "moderada", id = "", gps = null } = {}) {
+// Corrida da missão rastreada pelo GPS: ela já é uma linha do treino, então as calorias e os km contam na missão (aqui
+// ficam zeradas, para não contar duas vezes), mas a distância e o ritmo valem como corrida de verdade. Se a linha é por
+// distância, a série é marcada sozinha.
+const treinoComCorrida = date => { const w = S.days[date]?.workout, l = w && (w.in || w.partes || w.done) ? linhaCorrida(w) : null; return l && { w, ...l }; };
+function marcarCorrida(date, km) {
+  const c = treinoComCorrida(date); if (!c || c.w.done || c.it.un !== "km") return null;
+  const v = km >= c.it.alvo * .97 ? true : km >= c.it.alvo * .5 ? "low" : null; if (!v) return null;
+  ((c.w.sets ||= {})[c.i] ||= [])[0] = v;
+  return v === true ? "Corrida da missão marcada: no alvo." : "Corrida da missão marcada: abaixo do alvo.";
+}
+function form({ date = today(), tipo = "caminhada", dados = {}, intensidade = "moderada", id = "", gps = null, missao = null } = {}) {
+  const daMissao = missao ?? (!id && gps?.tipo === "corrida" && !!treinoComCorrida(date));
+  const podeMissao = missao != null || daMissao;
   const o = modal(`<div class="ptitle"><h2>${id ? "Editar atividade" : "Nova atividade"}</h2><button class="btn sm ghost" data-close aria-label="Fechar">✕</button></div>
     <form id="xf"><div class="field"><label for="xt">Atividade</label><select id="xt" name="tipo">
       ${TYPES.map(t => `<option value="${t.id}" ${t.id === tipo ? "selected" : ""}>${t.icone} ${t.nome}</option>`).join("")}</select></div>
@@ -247,6 +260,7 @@ function form({ date = today(), tipo = "caminhada", dados = {}, intensidade = "m
       <div class="field" id="xint"><label for="xi">Intensidade</label><select id="xi" name="intensidade">
         ${INT.map(i => `<option ${i === intensidade ? "selected" : ""}>${i}</option>`).join("")}</select></div>
       <div class="field"><label for="xd">Data</label><input id="xd" type="date" name="data" value="${date}" max="${today()}"></div>
+      ${podeMissao ? `<label class="check" id="xmis"><input type="checkbox" name="missao" ${daMissao ? "checked" : ""}><span class="grow">Foi a corrida da missão de hoje<br><span class="small muted">As calorias e os km contam na missão, não aqui.</span></span></label>` : ""}
       <p class="center mid num glow" id="xk" style="margin:4px 0"></p><p class="center small muted" id="xdet" style="margin-top:0"></p>
       <div class="row">${id ? `<button type="button" class="btn danger" id="xdel">Excluir</button>` : ""}<button class="btn primary grow">Salvar</button></div></form>`);
   const f = $("#xf", o);
@@ -277,19 +291,20 @@ function form({ date = today(), tipo = "caminhada", dados = {}, intensidade = "m
     if (d.tempo > 600 || (d.dist ?? 0) > 300 || (d.elev ?? 0) > 5000) return toast("Algum valor está fora do esperado.");
     const est = estimate(f.tipo.value, d, f.intensidade.value, date);
     const antigo = id ? Object.keys(S.days).flatMap(k => extrasOf(k)).find(e => e.id === id) : null; // editar não muda quando foi salva
-    const rec = { id: id || uid(), tipo: f.tipo.value, dados: d, intensidade: f.intensidade.value, ...est, ...(gps ? { gps } : {}), salvo: antigo?.salvo ?? (id ? 0 : Date.now()) };
+    const rec = { id: id || uid(), tipo: f.tipo.value, dados: d, intensidade: f.intensidade.value, ...est, ...(gps ? { gps } : {}), ...(f.missao?.checked ? { missao: true, kcal: 0, kcalMissao: est.kcal } : {}), salvo: antigo?.salvo ?? (id ? 0 : Date.now()) };
     const velha = id ? dateOf(id) : null;
     if (velha) removeExtra(velha, id);
-    const dd = day(date); (dd.extras ??= []).push(rec);
+    const dd = day(date); (dd.extras ??= []).push(rec); if (rec.missao) acertarMissao(date);
     const ev = premiarAtividades(date);
     if (velha && velha !== date) ev.push(...premiarAtividades(velha));
     const bonus = checkGpsBonus(date); if (bonus) ev.push(bonus);
     const campo = bonus ? finalizarCampo(date) : null; if (campo) ev.push(...campo.eventos);
+    const marcou = rec.missao && !id ? marcarCorrida(date, d.dist || gps?.km || 0) : null;
     checarMarcos(); const titulos = checarConquistas(); // km somados: marcos e títulos
     save(); closeModal(); refresh();
     if (titulos.length) setTimeout(() => mostrarTitulos(titulos), 1200);
     const fim = ev.length ? showEvents(campo ? "Dungeon de Campo vencida" : "Atividade registrada", ev, `<p class="small muted">~${fmt(est.kcal)} kcal somadas ao gasto de ${date === today() ? "hoje" : fmtDate(date)}.</p>`)
-      : (toast(`Atividade salva: ~${fmt(est.kcal)} kcal.`), Promise.resolve());
+      : (toast(marcou || (rec.missao ? "Corrida da missão salva." : `Atividade salva: ~${fmt(est.kcal)} kcal.`)), Promise.resolve());
     if (campo?.bau) fim.then(() => bauFx(campo.bau.raridade, RAR[campo.bau.raridade].nome, RAR[campo.bau.raridade].cor, campo.bau.premios));
   };
   if (id) $("#xdel", o).onclick = async () => {
@@ -315,13 +330,15 @@ function fichaCampo(date, e) {
 }
 
 const dateOf = id => Object.keys(S.days).find(d => extrasOf(d).some(e => e.id === id));
-function removeExtra(date, id) { const d = S.days[date]; d.extras = d.extras.filter(e => e.id !== id); }
+function removeExtra(date, id) { const d = S.days[date]; d.extras = d.extras.filter(e => e.id !== id); acertarMissao(date); }
+// Corrida da missão salva, editada ou excluída depois do ponto de saída: refaz as calorias da missão
+function acertarMissao(date) { const w = S.days[date]?.workout; if (w?.done && w.plano?.itens?.length && linhaCorrida(w)) w.kcal = kcalSessao(date, w); }
 
 actions.newExtra = () => form();
 actions.editExtra = ({ date, id }) => {
   const e = extrasOf(date).find(x => x.id === id);
   if (e.campo) return fichaCampo(date, e);
-  form({ date, tipo: e.tipo, dados: e.dados, intensidade: e.intensidade, id, gps: e.gps || null });
+  form({ date, tipo: e.tipo, dados: e.dados, intensidade: e.intensidade, id, gps: e.gps || null, missao: e.missao ? true : null });
 };
 
 // ---- rastreamento por GPS -----------------------------------------------------------

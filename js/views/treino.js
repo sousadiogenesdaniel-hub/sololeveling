@@ -4,9 +4,10 @@ import { S, day, save, photos } from "../store.js";
 import { today, addDays, daysBetween, esc, fmt, fmtTime, fmtDate, getPosition, getPreciseFix, distM, shrinkImage, uid, $, num } from "../util.js";
 import { header, panel, toast, sysMessage, showEvents, modal, closeModal, confirmBox, aviso } from "../ui.js";
 import { panel as panelBase } from "../ui.js";
-import { completeWorkout, completeTreino2, slotHoje, sessaoAtiva, passTest, isRestDay, kcalSessao, grant, R, RANK_ORDER } from "../game.js";
+import { completeWorkout, completeTreino2, slotHoje, sessaoAtiva, passTest, isRestDay, kcalSessao, duracaoPlano, grant, R, RANK_ORDER } from "../game.js";
 import { TRACKS, trackById, currentTrack, currentPhase, progress, workoutFor, precisaAparelho, testUnlocked, testStatus, TEST_COOLDOWN, JANELA_2A, trackFinished, unitLabel, SESSIONS_PER_STAGE, testKey, setPR,
-  ativas, multi, setFoco, trilhaSugerida, pesaPernas, nomeDungeonRank, CONF_DIAS, medicaoStatus, provasMedicao, medicaoHoje, rankMedido, propV, vOk, V_DIAS, V_MIN } from "../tracks.js";
+  ativas, multi, setFoco, trilhaSugerida, pesaPernas, nomeDungeonRank, CONF_DIAS, medicaoStatus, provasMedicao, medicaoHoje, rankMedido, propV, vOk, V_DIAS, V_MIN,
+  GRUPOS_TRILHA, gravarParte, PARTE_VALE, ehCarga, ehTempo, temTag, combinada, SEM_BARRA_ALTA } from "../tracks.js";
 import { principalId, rotuloRank, nomeTrilha, confirmarDegrau, falhouDegrau, aplicarMedicao, pularMedicao, podePromover, minimoSemanal, obrigaPrincipal } from "../principal.js";
 import { perguntarPromocao, textoPremios } from "./principal-ui.js";
 import { premiarAtividades } from "./extras.js";
@@ -30,6 +31,12 @@ export const MIN_DIST = 1000, MIN_MIN = 30;
 const minDist = () => Math.max(MIN_DIST, S.profile.minDist ?? MIN_DIST);
 const minMin = () => Math.max(MIN_MIN, S.profile.minMin ?? MIN_MIN);
 const elapsedMin = w => (Date.now() - w.in.t) / 60000;
+
+// Treino dividido em dois horários (trilhas combinadas): ponto de entrada e de saída nas duas partes, no mesmo dia
+const PARTE_MIN = 15;         // minutos mínimos de cada parte
+const pausado = w => !!w && !w.done && !w.in && !!w.partes?.length;
+const emCurso = t => sessaoAtiva(t) || (pausado(S.days[t]?.workout) ? S.days[t].workout : null); // andando ou entre as duas partes
+const minFeitos = w => (w.partes || []).reduce((n, x) => n + x.min, 0);
 
 // Locais de treino: o ponto só vale dentro do raio de um local cadastrado
 export const SPOT = { raio: 100, folgaMax: 50, max: 3, carenciaDias: 3 };
@@ -89,14 +96,19 @@ actions.encerrarViagem = async () => {
   if (dias != null) toast(`Modo viagem encerrado (${dias} dias).`);
 };
 
+// As 12 trilhas, por grupo. acao: o botão de cada uma ("Iniciar"); também usada na abertura de um personagem novo
+export function listaTrilhas(botao = t => `<button class="btn sm primary" data-act="pickTrack" data-id="${t.id}">Iniciar</button>`, fora = []) {
+  return GRUPOS_TRILHA.map(([g, nome]) => { const l = TRACKS.filter(t => t.grupo === g && !fora.includes(t.id)); return !l.length ? "" : `<h3 class="tl-grupo">${nome}</h3>
+    <ul class="list tl-lista">${l.map(t => `<li><span class="tl-ico">${t.icone}</span>
+      <span class="grow"><b>${esc(t.nome)}</b><br><span class="small muted">${esc(t.resumo)}</span>
+        <details class="tl-provas"><summary class="small glow">O que o rank S pede</summary>
+          <ul class="small muted">${t.phases.at(-1).tests.map(([n, m, un]) => `<li>${esc(n)}: <b class="num">${unitLabel(m, un)}</b></li>`).join("")}${t.phases.at(-1).vMin ? `<li>Ombro ÷ cintura: <b class="num">${fmt(t.phases.at(-1).vMin, 2)}</b></li>` : ""}</ul></details></span>
+      ${botao(t)}</li>`).join("")}</ul>`; }).join("");
+}
 function chooseTrack() {
   return `${header()}<div class="stack">
     ${panel("Escolha sua trilha", `<p>A trilha define seus treinos diários. O Sistema aumenta as cargas conforme você cumpre as missões.</p>
-    <ul class="list">${TRACKS.map(t => `<li>
-      <span style="font-size:1.6rem">${t.icone}</span>
-      <span class="grow"><b>${t.nome}</b><br><span class="small muted">${t.resumo}</span></span>
-      ${t.building ? `<span class="chip muted">Building…</span>` : `<button class="btn sm primary" data-act="pickTrack" data-id="${t.id}">Iniciar</button>`}
-    </li>`).join("")}</ul>`)}</div>`;
+    <p class="small muted">Nas combinadas, todo treino tem força e corrida juntas, com um rank só: o treino é mais longo.</p>${listaTrilhas()}`)}</div>`;
 }
 
 actions.pickTrack = async ({ id }) => {
@@ -129,6 +141,7 @@ function trailCard() {
       <span class="muted">${p.week > ph.stages ? `Dungeon de Rank ${ph.rank} aberta` : `${p.sessions}/${SESSIONS_PER_STAGE} treinos no alvo para subir a carga`}</span></div>
     ${p.week <= ph.stages ? `<p class="small muted" style="margin:4px 0 0">Conta o treino com todas as séries feitas e pelo menos 80% dos exercícios no alvo (todas as séries verdes).</p>` : ""}
     ${p.week < Math.ceil(ph.stages / 2) + 1 ? `<p class="small muted" style="margin:4px 0 0">Entrada antecipada na Dungeon de Rank a partir da etapa ${Math.ceil(ph.stages / 2) + 1}.</p>` : ""}
+    ${ph.grupos ? `<p class="small muted" style="margin:4px 0 0">A Dungeon de Rank ${ph.rank} é em ${ph.grupos.length} dias: ${ph.grupos.map(x => x.toLowerCase()).join(" · ")}.</p>` : ""}
     ${p.prov ? `<p class="small warn" style="margin:4px 0 0">Rank ${RANK_ORDER[p.phase]} provisório (da Medição de Rank): vira confirmado quando a trilha vencer a Dungeon de Rank ${ph.rank}${p.conf != null ? " ou subir os degraus de confirmação" : ""}.</p>` : ""}
     <div class="bar" style="margin:6px 0 12px"><i style="width:${p.week > ph.stages ? 100 : pct}%"></i></div>
     <h3>Dungeon de Rank ${ph.rank}: <span style="color:${RANK_COLORS[ph.rank]}">${nomeDungeonRank(ph.rank)}</span> · ~${ph.prazo.replace("~", "")} de jogo perfeito</h3>
@@ -140,12 +153,13 @@ function trailCard() {
     <a class="btn sm ghost block" style="margin-top:8px" href="#/evolucao">Ver quadro de assiduidade</a>`);
 }
 
-const fmtV = (v, un) => unitLabel(fmt(v, un === "x" ? 2 : un === "km" || v % 1 ? 1 : 0), un);
+const fmtV = (v, un) => ehTempo(un) ? unitLabel(v, un) : unitLabel(fmt(v, ehCarga(un) ? 2 : un === "km" || v % 1 ? 1 : 0), un);
+const aoMenos = (v, un) => `${ehTempo(un) ? "até" : "≥"} ${fmtV(v, un)}`;
 // Quanto a 2ª tentativa precisa, prova a prova, para a média bater a meta
-const precisaNa2a = (ph, t1) => ph.tests.map(([n, meta, un], i) => { const q = un === "x" ? 100 : 10;
-  return { n, un, v1: t1.vals[i], min: Math.max(0, Math.ceil((2 * meta - (t1.vals[i] || 0)) * q - 1e-9) / q) }; });
-const listaPrecisa = ph => l => `<ul class="list small">${l.map(x => `<li><span class="grow">${esc(x.n)} <span class="muted">(1ª: ${fmtV(x.v1 || 0, x.un)})</span></span>
-  <b class="num">${x.min ? "≥ " + fmtV(x.min, x.un) : "já garantido"}</b></li>`).join("")}</ul>`;
+const precisaNa2a = (tests, t1) => tests.map(([n, meta, un], i) => { const q = ehTempo(un) ? 1e6 : ehCarga(un) ? 100 : 10;
+  return { n, un, v1: t1.vals[i], min: Math.max(0, Math.ceil((2 * meta - (t1.vals[i] || 0)) * q - 1e-6) / q) }; });
+const listaPrecisa = l => `<ul class="list small">${l.map(x => `<li><span class="grow">${esc(x.n)} <span class="muted">(1ª: ${fmtV(x.v1 || 0, x.un)})</span></span>
+  <b class="num">${x.min ? aoMenos(x.min, x.un) : "já garantido"}</b></li>`).join("")}</ul>`;
 
 // Academia, do rank C em diante: a proporção do V (ombro ÷ cintura) também é exigida
 function reqV(ph) {
@@ -154,17 +168,20 @@ function reqV(ph) {
   const sua = p.v != null ? `a sua: <b class="num">${fmt(p.v, 2)}</b> em ${fmtDate(p.d, { day: "2-digit", month: "2-digit" })}${p.fresca ? "" : ` (mais de ${V_DIAS} dias: meça de novo)`}` : esc(p.falta || "ainda sem medida");
   return `<p class="small ${ok ? "ok" : "warn"}">${ok ? "✔" : "✗"} <b>Proporção do V:</b> ombro ÷ cintura de pelo menos <b>${fmt(ph.vMin, 2)}</b>, medida nos últimos ${V_DIAS} dias · ${sua}.${ok ? "" : ` Registre os ombros nas medidas semanais e o abdômen no mesmo dia (ou até 3 dias de diferença). Sem ela, a dungeon não abre o formulário.`}</p>`;
 }
-const vLinhaMedicao = id => id === "academia" ? `<p class="small muted">Do rank C em diante, a Academia também pede a <b>proporção do V</b> (ombro ÷ cintura, medida nos últimos ${V_DIAS} dias): ${Object.entries(V_MIN).map(([r, v]) => `${r} ${fmt(v, 2)}`).join(" · ")}${(p => p.v != null ? `. A sua: <b>${fmt(p.v, 2)}</b>${p.fresca ? "" : " (medida antiga)"}` : "")(propV())}.</p>` : "";
+const vLinhaMedicao = id => trackById(id)?.phases.some(ph => ph.vMin) ? `<p class="small muted">Do rank C em diante, esta trilha também pede a <b>proporção do V</b> (ombro ÷ cintura, medida nos últimos ${V_DIAS} dias): ${Object.entries(V_MIN).map(([r, v]) => `${r} ${fmt(v, 2)}`).join(" · ")}${(p => p.v != null ? `. A sua: <b>${fmt(p.v, 2)}</b>${p.fresca ? "" : " (medida antiga)"}` : "")(propV())}.</p>` : "";
 // Academia: como provar a força (uma série de 3 a 10 reps, até perto da falha; o Sistema estima o máximo)
+const notaTempo = `<p class="small muted">Corrida contra o tempo: numa prova de rua ou sozinho, com o GPS do app em Atividades. O tempo já está ajustado à sua idade e ao seu sexo.</p>`;
 const notaCarga = `<p class="small muted">Em cada levantamento, aqueça e faça <b>uma série só</b> com uma carga que dê de <b>3 a 10 reps</b>: faça todas as que conseguir com boa forma e pare quando a próxima sairia feia. Informe a carga e as reps: o Sistema estima o seu máximo e divide pelo seu peso de hoje. Peça ao professor para acompanhar o supino e o agachamento.</p>`;
-// Dano no chefe: média de (resultado / meta) em cada prova, até 100% por prova
-const dano = (ph, vals) => ph.tests.reduce((n, [, meta], i) => n + Math.min(1, (vals[i] || 0) / meta), 0) / ph.tests.length;
+// Dano no chefe: média de (resultado / meta) em cada prova, até 100% por prova. As partes vencidas contam inteiras; a
+// 1ª entrada, o que ela fez.
+const dano = (tests, vals) => tests.reduce((n, [, meta], i) => n + Math.min(1, (vals[i] || 0) / meta), 0);
+const sofrido = st => st.partes.reduce((n, x) => n + (x.estado === "ok" ? x.tests.length : x.t1 ? dano(x.tests, x.t1.vals) : 0), 0) / st.ph.tests.length;
 function chefeHtml(ph, st) {
-  const k = chefeDe(ph.rank), hp = st.tentativa === 2 ? Math.max(0, 1 - dano(ph, st.t1.vals)) : 1, pri = S.track.id === principalId();
+  const k = chefeDe(ph.rank), d = sofrido(st), pri = S.track.id === principalId(), feitas = st.partes.filter(x => x.estado === "ok").length;
   return `<div class="cmd" style="margin-bottom:10px">${arteCol({ cmd: ph.rank }, { tam: 84 })}
     <div class="grow"><div class="small muted">Chefe da Dungeon de Rank ${ph.rank}</div><b style="color:${k.cor}">${k.nome}</b>
-    <div class="hp" style="margin-top:6px"><i style="width:${Math.round(hp * 100)}%"></i></div>
-    <div class="small muted">${st.tentativa === 2 ? `A 1ª tentativa causou ${Math.round((1 - hp) * 100)}% de dano. Cada prova é uma parte da vida dele.` : "Cada prova é uma parte da vida dele. Bata todas as metas para derrotá-lo."}</div>
+    <div class="hp" style="margin-top:6px"><i style="width:${Math.round(Math.max(0, 1 - d) * 100)}%"></i></div>
+    <div class="small muted">${d ? `Ele já levou ${Math.round(d * 100)}% de dano${feitas ? ` (${feitas} de ${st.partes.length} dias vencidos)` : " na 1ª entrada"}. Cada prova é uma parte da vida dele.` : "Cada prova é uma parte da vida dele. Bata todas as metas para derrotá-lo."}</div>
     ${!pri ? `<div class="small muted" style="margin-top:4px">Trilha secundária: o chefe cai, mas não vai para ${oExercito()}. Ele e a classe vêm só da trilha principal.</div>`
       : ph.rank === "D" && !desperto() ? `<div class="small glow" style="margin-top:4px">Vencer este chefe abre a sua classe: ${S.classe ? K().nome : `escolha uma ${noExercito()}`}.</div>` : ""}</div></div>`;
 }
@@ -173,48 +190,71 @@ function sobreVitoria(ph, st) {
   const t = currentTrack(), pri = S.track.id === principalId();
   if (st.conf) return `<p class="small glow">Venceu: o rank ${ph.rank} passa a ser o seu (degrau confirmado), com +${R.testeXp} XP, +${R.testeOuro} Ouro e os prêmios do rank${ph.rank === "D" && !desperto() ? " (a mudança de classe)" : ""}.</p>`;
   return pri
-    ? `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome} (a principal) e o seu` : ""} na hora, em qualquer nível. A fase seguinte começa (os treinos mudam) e você ganha +${R.testeXp} XP, +${R.testeOuro} Ouro e o chefe do seu lado, ${noExercito()}.</p>`
-    : `<p class="small glow">Venceu: rank ${ph.rank} na ${t.nome} (secundária). A fase seguinte começa e você ganha +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha.</p>`;
+    ? `<p class="small glow">Venceu: rank ${ph.rank}${multi() ? ` na ${t.nome} (a principal) e o seu` : ""} na hora, em qualquer nível. ${ph.rank === "S" ? "É o topo: os treinos da fase continuam, e você" : "A fase seguinte começa (os treinos mudam) e você"} ganha +${R.testeXp} XP, +${R.testeOuro} Ouro e o chefe do seu lado, ${noExercito()}.</p>`
+    : `<p class="small glow">Venceu: rank ${ph.rank} na ${t.nome} (secundária). ${ph.rank === "S" ? "É o topo dela, e você" : "A fase seguinte começa e você"} ganha +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha.</p>`;
+}
+
+// Formulário de uma parte (a dungeon inteira, quando é em um dia só)
+function formParte(st, pt) {
+  const ph = st.ph, precisa = pt.tentativa === 2 ? precisaNa2a(pt.tests, pt.t1) : null, id = i => `t${pt.g}-${i}`;
+  if (!vOk(ph)) return reqV(ph);
+  return `${reqV(ph)}<form data-act="submitTest" data-rascunho="teste${pt.g || ""}"><input type="hidden" name="g" value="${pt.g}">${pt.tests.some(([, , un]) => ehCarga(un)) ? notaCarga : ""}${pt.tests.some(([, , un]) => ehTempo(un)) ? notaTempo : ""}${pt.tests.map(([n, v, un], i) => `<div class="field">
+      <label for="${id(i)}">${esc(n)} (meta: ${ehTempo(un) ? "até " : ""}${unitLabel(v, un)}${precisa ? ` · hoje: ${precisa[i].min ? aoMenos(precisa[i].min, un) : "qualquer valor"}` : ""})${ehCarga(un) ? `<br><span class="muted" style="text-transform:none;letter-spacing:0">${metaEmKg(precisa?.[i]?.min || v, undefined, un)}</span>` : ""}</label>
+      ${camposProva(id(i), "t" + i, un)}</div>`).join("")}
+      <button class="btn primary block">${pt.tentativa === 1 ? "Registrar 1ª entrada" : pt.tentativa === 2 ? "Registrar 2ª entrada" : "Enviar resultado"}</button></form>`;
+}
+const dm = d => fmtDate(d, { day: "2-digit", month: "2-digit" });
+// Dungeon de Rank em mais de um dia: cada parte com o seu estado e o seu formulário
+function partesHtml(st) {
+  return st.partes.map((pt, i) => {
+    const titulo = `Dia ${i + 1} · ${pt.nome}`, provas = `<p class="small muted" style="margin:4px 0">${pt.tests.map(([n, v, un]) => `${esc(n)}: <span class="num">${unitLabel(v, un)}</span>`).join(" · ")}</p>`;
+    if (pt.estado === "ok") return `<div class="dr-parte ok"><div class="row between"><b>${titulo}</b><span class="chip ok">✔ vencido</span></div><p class="small muted" style="margin:4px 0 0">Em ${dm(pt.d)}. Vale até ${dm(pt.ate)}: vença os outros até lá.</p></div>`;
+    if (pt.estado === "espera") return `<div class="dr-parte"><div class="row between"><b>${titulo}</b><span class="chip">${pt.tentativa === 2 ? "2ª entrada" : "Reabre"} ${dm(pt.nextTry)}</span></div>
+      ${pt.tentativa === 2 ? `<p class="small muted" style="margin:4px 0">1ª entrada em ${dm(pt.t1.d)}. A 2ª vai de ${dm(pt.de)} a ${dm(pt.ate)} e pede:</p>${listaPrecisa(precisaNa2a(pt.tests, pt.t1))}` : provas}</div>`;
+    return `<div class="dr-parte aberta"><div class="row between"><b>${titulo}</b><span class="chip glow">${pt.tentativa ? `${pt.tentativa}ª entrada` : "Aberto"}</span></div>${provas}
+      ${pt.expirou ? `<p class="small warn" style="margin:4px 0">A 1ª entrada de ${dm(pt.expirou)} venceu sem a 2ª.</p>` : ""}
+      <details><summary class="btn block" style="list-style:none">Registrar este dia</summary><div style="margin-top:12px">${formParte(st, pt)}</div></details></div>`;
+  }).join("");
 }
 
 function testCard() {
-  const st = testStatus(), ph = st.ph, t = currentTrack();
+  const st = testStatus(), ph = st.ph, t = currentTrack(), varias = st.partes.length > 1, so = st.partes[0];
   // a cor é a do rank que a dungeon dá (classe dr-<rank> no CSS); o nome é próprio de cada rank
   const topo = `<p class="dr-nome">${nomeDungeonRank(ph.rank)}</p>`;
   const panel = (titulo, corpo, cls) => panelBase(titulo, topo + chefeHtml(ph, st) + corpo, `${cls || ""} dr dr-${ph.rank}`);
   const titulo = `Dungeon de Rank ${ph.rank}${st.conf ? " · confirmação" : st.early ? " · entrada antecipada" : ""}`;
-  const sobre = sobreVitoria(ph, st);
-  const form = (precisa) => !vOk(ph) ? reqV(ph) : `${reqV(ph)}<form data-act="submitTest" data-rascunho="teste">${ph.tests.some(([, , un]) => un === "x") ? notaCarga : ""}${ph.tests.map(([n, v, un], i) => `<div class="field">
-      <label for="t${i}">${n} (meta: ${unitLabel(v, un)}${precisa ? ` · hoje: ${precisa[i].min ? "≥ " + fmtV(precisa[i].min, un) : "qualquer valor"}` : ""})${un === "x" ? `<br><span class="muted" style="text-transform:none;letter-spacing:0">${metaEmKg(precisa?.[i]?.min || v)}</span>` : ""}</label>
-      ${camposProva("t" + i, "t" + i, un)}</div>`).join("")}
-      <button class="btn primary block">${st.tentativa === 1 ? "Registrar 1ª entrada" : st.tentativa === 2 ? "Registrar 2ª entrada" : "Enviar resultado"}</button></form>`;
-  if (st.conf) {
-    const p = progress();
-    const intro = `<p>A ${t.nome} foi medida no rank <b>${RANK_ORDER[p.phase]}</b>, e o seu rank sobe <b>um degrau por vez</b>: hoje é <b>${RANK_ORDER[p.conf]}</b>.
-      Vença esta dungeon para confirmar o rank <b>${ph.rank}</b>. Uma entrada basta.</p>`;
-    if (st.nextTry) return panel(titulo, `${intro}<p>Ela abre em <b>${fmtDate(st.nextTry)}</b> (um degrau a cada ${CONF_DIAS} dias). Enquanto isso, siga os treinos da fase normalmente.</p>${sobre}`);
-    return panel(titulo, `${intro}${sobre}<p class="small muted">Se não vencer, nada perde: o degrau reabre em ${CONF_DIAS} dias.</p>${form()}`, "good");
+  const sobre = sobreVitoria(ph, st), form = () => formParte(st, so);
+  const emDias = varias ? `<p class="small">São <b>${st.partes.length} dias</b>, em qualquer ordem. O dia vencido vale por ${PARTE_VALE} dias, enquanto você faz os outros; o que não vencer, você refaz só ele.</p>` : "";
+  const intro = st.conf ? (p => `<p>A ${t.nome} foi medida no rank <b>${RANK_ORDER[p.phase]}</b>, e o seu rank sobe <b>um degrau por vez</b>: hoje é <b>${RANK_ORDER[p.conf]}</b>.
+      Vença esta dungeon para confirmar o rank <b>${ph.rank}</b>.${varias ? "" : " Uma entrada basta."}</p>`)(progress()) : "";
+  if (st.conf && st.nextTry) return panel(titulo, `${intro}<p>Ela abre em <b>${fmtDate(st.nextTry)}</b> (um degrau a cada ${CONF_DIAS} dias). Enquanto isso, siga os treinos da fase normalmente.</p>${sobre}`);
+  if (varias) {
+    const cedo = st.early ? `<p>Você já completou metade da fase <b>${ph.nome}</b>. Se já consegue as metas do rank <b>${ph.rank}</b>, prove agora${ph.rank === "S" ? ": é o último rank" : " e pule direto para a próxima fase"}.</p>
+      <p class="small">Cada dia vale pela <b>média de 2 entradas</b> (a 2ª de ${JANELA_2A.de} a ${JANELA_2A.ate} dias depois da 1ª)${st.partes.some(x => x.tests.some(([, , un]) => un === "t21" || un === "t42")) ? "; a corrida longa, por uma só" : ""}.</p>`
+      : st.conf ? intro : `<p>Você concluiu todas as etapas da fase <b>${ph.nome}</b>. Prove que está pronto para o rank <b>${ph.rank}</b>. No fim da fase, uma entrada por dia basta.</p>`;
+    return panel(titulo, `${cedo}${emDias}${partesHtml(st)}${sobre}<p class="small muted" style="margin-bottom:0">Não venceu um dia? Nada se perde: ele reabre em ${st.conf ? CONF_DIAS : TEST_COOLDOWN} dias, e os treinos seguem normais.</p>`, st.nextTry ? "" : "good");
   }
+  if (st.conf) return panel(titulo, `${intro}${sobre}<p class="small muted">Se não vencer, nada perde: o degrau reabre em ${CONF_DIAS} dias.</p>${form()}`, "good");
   if (st.tentativa === 2) {
-    const precisa = precisaNa2a(ph, st.t1);
     if (st.nextTry) {
       return panel(titulo, `<p>1ª entrada feita em ${fmtDate(st.t1.d)}. A 2ª abre em <b>${fmtDate(st.de)}</b> e vai até <b>${fmtDate(st.ate)}</b>: descanse entre as duas.</p>
-        <p class="small muted">Passa se a média das duas bater a meta em cada prova. Na 2ª, você vai precisar de:</p>${listaPrecisa(ph)(precisa)}${sobre}`);
+        <p class="small muted">Passa se a média das duas bater a meta em cada prova. Na 2ª, você vai precisar de:</p>${listaPrecisa(precisaNa2a(so.tests, so.t1))}${sobre}`);
     }
     return panel(titulo, `<p><b>2ª entrada</b> na Dungeon de Rank <b>${ph.rank}</b> (a 1ª foi em ${fmtDate(st.t1.d)}). Vale até ${fmtDate(st.ate)}.</p>
       <p class="small muted">Passa se a média das duas entradas bater a meta em cada prova. Faça descansado, no início do treino.</p>
-      ${sobre}${form(precisa)}`, "good");
+      ${sobre}${form()}`, "good");
   }
   if (st.nextTry) {
     return panel(titulo, `<p>A Dungeon de Rank <b>${ph.rank}</b> reabre em <b>${fmtDate(st.nextTry)}</b>.</p>
       <p class="small muted">Uma entrada a cada ${TEST_COOLDOWN} dias. Enquanto isso, siga a fase normalmente; o Sistema avisa quando ela reabrir.</p>`);
   }
   if (st.early) {
-    return panel(titulo, `<p>Você já completou metade da fase <b>${ph.nome}</b>. Se já consegue as metas do rank <b>${ph.rank}</b>, prove agora e pule direto para a próxima fase.</p>
-      <p class="small">Vale pela <b>média de 2 entradas em dias diferentes</b>: a 2ª entre ${JANELA_2A.de} e ${JANELA_2A.ate} dias depois da 1ª. Assim um dia inspirado não engana o Sistema.</p>
+    return panel(titulo, `<p>Você já completou metade da fase <b>${ph.nome}</b>. Se já consegue as metas do rank <b>${ph.rank}</b>, prove agora${ph.rank === "S" ? ": é o último rank" : " e pule direto para a próxima fase"}.</p>
+      ${st.tentativa === 1 ? `<p class="small">Vale pela <b>média de 2 entradas em dias diferentes</b>: a 2ª entre ${JANELA_2A.de} e ${JANELA_2A.ate} dias depois da 1ª. Assim um dia inspirado não engana o Sistema.</p>`
+        : `<p class="small">Uma entrada basta: uma corrida dessas não se repete na mesma semana.</p>`}
       ${st.expirou ? `<p class="small warn">A 1ª entrada de ${fmtDate(st.expirou)} venceu sem a 2ª. Comece de novo.</p>` : ""}
       ${sobre}<p class="small muted">Se não vencer, nada perde: continua a fase normalmente e a dungeon reabre em ${TEST_COOLDOWN} dias.</p>
-      <details><summary class="btn block" style="list-style:none">Fazer a 1ª entrada agora</summary><div style="margin-top:12px">${form()}</div></details>`);
+      <details><summary class="btn block" style="list-style:none">Fazer a ${st.tentativa === 1 ? "1ª entrada" : "entrada"} agora</summary><div style="margin-top:12px">${form()}</div></details>`);
   }
   return panel(titulo, `<p>Você concluiu todas as etapas da fase <b>${ph.nome}</b>. Prove que está pronto para o rank <b>${ph.rank}</b>:
     informe seu melhor resultado em cada prova (faça descansado, de preferência no início do treino). No fim da fase, uma entrada basta.</p>
@@ -231,34 +271,43 @@ const textoChefe = (ch, ph, trilha) => {
 actions.submitTest = async data => {
   const st = testStatus(), p = progress(), id = S.track.id;
   if (!st || st.nextTry) return toast("A Dungeon de Rank não está aberta agora.");
-  const ph = st.ph;
+  const ph = st.ph, g = +data.g || 0, pt = st.partes.find(x => x.g === g), varias = st.partes.length > 1;
+  if (pt?.estado !== "aberta") return toast("Esta parte não está aberta agora.");
   if (!vOk(ph)) return toast(`Antes, a proporção do V: ombro ÷ cintura de ${fmt(ph.vMin, 2)}, medida nos últimos ${V_DIAS} dias.`, 5000);
-  const lidos = ph.tests.map(([, , un], i) => lerProva(data, "t" + i, un));
-  if (lidos.some(x => !x)) return toast("Preencha todas as provas (na academia, a carga e as reps).");
+  const lidos = pt.tests.map(([, , un], i) => lerProva(data, "t" + i, un));
+  if (lidos.some(x => !x)) return toast("Preencha todas as provas (com carga, a carga e as reps).");
   const vals = lidos.map(x => x.v);
-  ph.tests.forEach(([n], i) => setPR(testKey(n), vals[i], today(), "teste", lidos[i])); // cada tentativa, mesmo reprovada, atualiza seus máximos
+  pt.tests.forEach(([n], i) => setPR(testKey(n), vals[i], today(), "teste", lidos[i])); // cada tentativa, mesmo reprovada, atualiza seus máximos
   day().testeFeito = id; // vale para concluir o "Dia de Dungeon de Rank" desta trilha
-  if (S.rascunhos) delete S.rascunhos.teste;
-  if (st.tentativa === 1) {
-    p.antecipada = { d: today(), fase: p.phase, vals };
+  if (S.rascunhos) delete S.rascunhos[`teste${g || ""}`];
+  if (pt.tentativa === 1) {
+    gravarParte(st, g, "t1", vals);
     save(); refresh();
-    return aviso("1ª entrada registrada", `<p>Agora descanse. A 2ª entrada abre em <b>${fmtDate(addDays(today(), JANELA_2A.de))}</b> e vai até <b>${fmtDate(addDays(today(), JANELA_2A.ate))}</b>.</p>
-      <p class="small muted">Passa se a média das duas bater a meta em cada prova. Na 2ª, você vai precisar de:</p>${listaPrecisa(ph)(precisaNa2a(ph, p.antecipada))}
-      <p class="small muted">O chefe levou ${Math.round(dano(ph, vals) * 100)}% de dano.</p>`).then(mostrarRecordes);
+    return aviso("1ª entrada registrada", `<p>Agora descanse. A 2ª entrada${varias ? ` de "${pt.nome}"` : ""} abre em <b>${fmtDate(addDays(today(), JANELA_2A.de))}</b> e vai até <b>${fmtDate(addDays(today(), JANELA_2A.ate))}</b>.</p>
+      <p class="small muted">Passa se a média das duas bater a meta em cada prova. Na 2ª, você vai precisar de:</p>${listaPrecisa(precisaNa2a(pt.tests, { vals }))}
+      <p class="small muted">O chefe levou ${Math.round(sofrido(testStatus()) * 100)}% de dano.</p>`).then(mostrarRecordes);
   }
-  const media = st.tentativa === 2;
-  const finais = media ? vals.map((v, i) => (v + (st.t1.vals[i] || 0)) / 2) : vals;
-  if (media) delete p.antecipada;
-  const falhas = ph.tests.map(([n, meta, un], i) => ({ n, meta, un, v: finais[i] })).filter(x => x.v < x.meta);
+  const media = pt.tentativa === 2;
+  const finais = media ? vals.map((v, i) => (v + (pt.t1.vals[i] || 0)) / 2) : vals;
+  const falhas = pt.tests.map(([n, meta, un], i) => ({ n, meta, un, v: finais[i] })).filter(x => x.v < x.meta - 1e-9);
   if (falhas.length) {
-    if (st.conf) falhouDegrau(id); else p.lastTestTry = today();
+    const resta = Math.max(1, Math.round((1 - (sofrido({ ...st, partes: st.partes.filter(x => x !== pt) }) + dano(pt.tests, finais) / ph.tests.length)) * 100));
+    gravarParte(st, g, "falhou"); if (st.conf) falhouDegrau(id);
     save(); refresh();
-    return aviso("O chefe resistiu", `<p>${chefeDe(ph.rank).nome} resistiu com ${Math.round((1 - dano(ph, finais)) * 100)}% da vida. ${media ? "Na média das duas entradas, ainda" : "Ainda"} falta em:</p>
+    return aviso("O chefe resistiu", `<p>${chefeDe(ph.rank).nome} resistiu com ${resta}% da vida. ${media ? "Na média das duas entradas, ainda" : "Ainda"} falta em:</p>
       <ul class="list small">${falhas.map(f => `<li><span class="grow">${esc(f.n)}</span><b class="num">${fmtV(f.v, f.un)} de ${unitLabel(f.meta, f.un)}</b></li>`).join("")}</ul>
-      <p class="small muted">${st.conf ? "Sem problema: siga os treinos da fase." : st.early ? "Sem problema: continue a fase normalmente." : "Continue treinando na etapa final."} A dungeon reabre em ${fmtDate(addDays(today(), st.conf ? CONF_DIAS : TEST_COOLDOWN))}.</p>`).then(mostrarRecordes);
+      <p class="small muted">${st.conf ? "Sem problema: siga os treinos da fase." : st.early ? "Sem problema: continue a fase normalmente." : "Continue treinando na etapa final."} ${varias ? `O dia "${pt.nome}" reabre` : "A dungeon reabre"} em ${fmtDate(addDays(today(), st.conf ? CONF_DIAS : TEST_COOLDOWN))}.</p>`).then(mostrarRecordes);
+  }
+  gravarParte(st, g, "ok", finais);
+  const faltam = testStatus().partes.filter(x => x.estado !== "ok");
+  if (faltam.length) {
+    save(); refresh();
+    return aviso("Dia vencido", `<p class="mid ok">✔ ${esc(pt.nome)}</p><p>Falta${faltam.length > 1 ? "m" : ""}: <b>${faltam.map(x => esc(x.nome)).join(" e ")}</b>. Este dia vale até <b>${fmtDate(addDays(today(), PARTE_VALE))}</b>.</p>
+      <p class="small muted">O chefe já levou ${Math.round(sofrido(testStatus()) * 100)}% de dano.</p>`).then(mostrarRecordes);
   }
   const trilha = currentTrack().nome;
   if (st.conf) { // degrau de confirmação da principal
+    delete p.provas;
     const ev = confirmarDegrau(id), ch = derrotarChefe(ph.rank); save(); refresh();
     await showEvents("Degrau confirmado", [ev], textoChefe(ch, ph, trilha) + `<p>Rank <b class="glow">${ph.rank}</b> reconhecido.
       ${ev.falta ? `O próximo degrau abre em ${fmtDate(addDays(today(), CONF_DIAS))}, até o rank medido (${RANK_ORDER[progress().phase]}).` : "Você chegou ao rank que mediu: a trilha está confirmada."}</p>`);
@@ -287,8 +336,9 @@ function medicaoCard() {
   const st = medicaoStatus(); if (!st) return "";
   const t = currentTrack(), id = S.track.id, provas = provasMedicao(id), pri = id === principalId();
   const lista = `<ul class="list small">${provas.map(x => `<li style="display:block"><b>${esc(x.n)}</b><div class="muted num">${metasProva(x)}</div></li>`).join("")}</ul>`;
-  const form = () => `<form data-act="submitMedicao" data-rascunho="medicao">${provas.some(x => x.un === "x") ? notaCarga : ""}${provas.map((x, i) => `<div class="field">
-      <label for="m${i}">${esc(x.n)} (${x.un === "x" ? "uma série: carga × reps" : `seu máximo, em ${x.un}`})</label>${camposProva("m" + i, "m" + i, x.un)}</div>`).join("")}
+  const form = () => `<form data-act="submitMedicao" data-rascunho="medicao">${provas.some(x => ehCarga(x.un)) ? notaCarga : ""}
+      <p class="small">Deixe <b>em branco</b> o que você ainda não consegue fazer. Pode dividir as provas em 2 dias antes de registrar: o que você digita fica guardado.${provas.some(x => ehTempo(x.un)) ? ` Na corrida contra o tempo, vale a sua melhor marca dos últimos 60 dias, sem precisar repetir.` : ""}</p>${provas.map((x, i) => `<div class="field">
+      <label for="m${i}">${esc(x.n)} (${ehCarga(x.un) ? `uma série: ${x.un === "xc" ? "carga extra" : "carga"} × reps` : ehTempo(x.un) ? "seu tempo" : `seu máximo, em ${x.un}`})</label>${camposProva("m" + i, "m" + i, x.un, { required: false })}</div>`).join("")}
       <button class="btn primary block">${st.tentativa === 2 ? "Registrar 2ª medição" : "Registrar 1ª medição"}</button></form>`;
   const regra = pri
     ? `É a sua trilha principal: o rank do jogador entra <b>um degrau por vez</b> (um rank acima do atual, nunca acima do medido) e sobe um a cada ${CONF_DIAS} dias pela Dungeon de Rank de confirmação. Cada degrau traz os prêmios do rank.`
@@ -318,8 +368,8 @@ actions.submitMedicao = async data => {
   const id = S.track.id, st = medicaoStatus(id), p = progress(id);
   if (!st || st.nextTry) return toast("A Medição de Rank não está aberta agora.");
   const provas = provasMedicao(id), vals = {}, lidos = provas.map((x, i) => lerProva(data, "m" + i, x.un));
-  if (lidos.some(x => !x)) return toast("Preencha todas as provas (na academia, a carga e as reps).");
-  provas.forEach((x, i) => { vals[x.key] = lidos[i].v; });
+  if (!lidos.some(Boolean)) return toast("Preencha pelo menos uma prova (com carga, a carga e as reps).");
+  provas.forEach((x, i) => { vals[x.key] = lidos[i]?.v || 0; });
   provas.forEach((x, i) => setPR(x.key, vals[x.key], today(), "medicao", lidos[i]));
   if (S.rascunhos) delete S.rascunhos.medicao;
   if (st.tentativa === 1) {
@@ -331,7 +381,7 @@ actions.submitMedicao = async data => {
       <p class="small muted">Enquanto isso, treine normalmente.</p>`);
     return mostrarRecordes();
   }
-  const finais = Object.fromEntries(provas.map(x => [x.key, ((vals[x.key] || 0) + (st.t1.vals[x.key] || 0)) / 2]));
+  const finais = Object.fromEntries(provas.map(x => [x.key, ehTempo(x.un) ? Math.max(vals[x.key] || 0, st.t1.vals[x.key] || 0) : ((vals[x.key] || 0) + (st.t1.vals[x.key] || 0)) / 2]));
   const res = aplicarMedicao(id, finais);
   save(); refresh();
   const linhas = provas.map(x => `<li><span class="grow">${esc(x.n)}</span><b class="num">${fmtV(finais[x.key], x.un)}</b></li>`).join("");
@@ -370,19 +420,37 @@ function botaoSemAparelhos(plan, cur = null) {
     <p class="small muted" style="margin:4px 0 0">Troca ${n} exercício${n === 1 ? "" : "s"} de barra, paralela ou banco. Cadeira e mesa ficam de fora: podem quebrar.</p>` : "";
 }
 actions.semAparelhos = ({ on }) => {
-  const t = today(), w = sessaoAtiva(t);
+  const t = today(), w = emCurso(t);
   if (+on) day(t).semAparelhos = true; else delete day(t).semAparelhos;
-  if (w?.in && !w.plano?.modo) w.plano = workoutFor(t, !!w.indoor); // em andamento: as séries marcadas ficam
+  if (w && !w.plano?.modo) w.plano = workoutFor(t, !!w.indoor); // em andamento: as séries marcadas ficam
   save(); refresh();
   toast(+on ? "Sem aparelhos: exercícios trocados por chão e mochila." : "De volta aos aparelhos.");
+};
+
+// Dia do local com barra alta: muscle up e human flag pedem barra livre por cima e poste ou espaldar
+function barraAltaHtml(plan) {
+  if (!plan?.barraAlta || plan.semAparelhos) return "";
+  const n = plan.itens.filter(it => SEM_BARRA_ALTA[it.nome]).length;
+  return plan.semBarraAlta
+    ? `<p class="small ok" style="margin-bottom:4px">↔ Sem barra alta hoje: muscle up e human flag viraram exercícios parecidos. A missão vale normal; a Dungeon de Rank continua pedindo os de verdade.</p>
+      <button class="btn ghost sm block" data-act="barraAlta" data-on="1">Tenho a barra alta: voltar</button>`
+    : `<p class="small" style="color:var(--glow);margin-bottom:4px">📍 <b>Dia do local com barra alta:</b> ${n > 1 ? "estes exercícios pedem" : "este exercício pede"} uma barra livre por cima e um poste ou espaldar. Bata o ponto no local que tem.</p>
+      <button class="btn ghost sm block" data-act="barraAlta" data-on="0">Não tenho a barra alta hoje</button>`;
+}
+actions.barraAlta = ({ on }) => {
+  const t = today(), w = emCurso(t);
+  if (+on) delete day(t).semBarraAlta; else day(t).semBarraAlta = true;
+  if (w && !w.plano?.modo) w.plano = workoutFor(t, !!w.indoor);
+  save(); refresh();
 };
 
 function exerciseList(w, plan, active) {
   return `<ul class="list">${plan.itens.map((it, e) => `<li style="display:block">
     <div class="row between"><b>${esc(it.nome)}</b><span class="chip">${it.series} × ${unitLabel(it.alvo, it.un)}</span></div>
-    ${it.orig ? `<div class="small" style="color:var(--glow)">🎒 No lugar de: ${esc(it.orig)}</div>` : ""}
+    ${it.orig ? `<div class="small" style="color:var(--glow)">${plan.semBarraAlta ? "↔" : it.corrida ? "🌧" : "🎒"} No lugar de: ${esc(it.orig)}</div>` : ""}
     <div class="small muted">${esc(it.dica)}</div>
     ${it.calib ? `<div class="small glow">⚡ Ajustado ao seu máximo (${it.calib.v}): ${it.calib.pct}%</div>` : ""}
+    ${it.corridaAj ? `<div class="small glow">🏃 ${it.corridaAj.maior ? `Ajustado à sua maior corrida das últimas 6 semanas (${fmt(it.corridaAj.maior, 1)} km)` : "Começo leve: ainda não há corrida sua registrada"}${it.corridaAj.menos ? ": sobe até 15% por vez, até alcançar o plano" : ""}</div>` : ""}
     ${it.carga ? cargaLinha(w, it, e, active) : ""}
     <div class="sets">${Array.from({ length: it.series }, (_, i) => `<button class="set ${w?.sets?.[e]?.[i] === true ? "on" : w?.sets?.[e]?.[i] === "low" ? "low" : ""}"
       ${active ? "" : "disabled"} data-act="toggleSet" data-e="${e}" data-i="${i}" aria-pressed="${!!w?.sets?.[e]?.[i]}" aria-label="Série ${i + 1} de ${esc(it.nome)}">${i + 1}</button>`).join("")}</div>
@@ -393,7 +461,7 @@ function exerciseList(w, plan, active) {
 const fmtKg = v => fmt(v, v % 1 ? 1 : 0);
 function cargaLinha(w, it, e, active) {
   const sug = cargaSugerida(it), kg = w?.cargas?.[e] ?? sug?.kg;
-  return `<div class="row" style="gap:8px;align-items:center;margin:6px 0 2px"><label class="small" for="kg${e}">Carga${it.halter ? " (cada halter)" : ""}</label>
+  return `<div class="row" style="gap:8px;align-items:center;margin:6px 0 2px"><label class="small" for="kg${e}">${it.corpo ? "Carga extra" : "Carga"}${it.halter ? " (cada halter)" : ""}</label>
       <input id="kg${e}" style="width:88px" inputmode="decimal" value="${kg != null ? kg : ""}" placeholder="kg" ${active ? "" : "disabled"} data-chg="cargaEx" data-e="${e}"><span class="small muted">kg</span></div>
     <div class="small muted">${sug ? `Sugerida: <b>${fmtKg(sug.kg)} kg</b> (${sug.motivo}). Ficou leve ou pesada? Mude aqui: a próxima parte do que você anotar.` : "Primeira vez: comece leve e ajuste a cada série até achar a carga que faz todas as reps com boa forma, sobrando umas 2. Anote essa aqui: o Sistema sugere a próxima a partir dela."}</div>`;
 }
@@ -447,6 +515,12 @@ function modoDoDia() {
   if (st?.padrao && MODOS.medicao.pronto() && d?.semModo !== id) return "medicao";
   return null;
 }
+// Duração estimada do treino, separada em força e corrida nas trilhas combinadas
+function duracaoHtml(plan) {
+  if (!plan?.itens?.length) return "";
+  const d = duracaoPlano(plan, progress().phase), r5 = n => Math.max(5, Math.round(n / 5) * 5), txt = n => n >= 60 ? `${Math.floor(n / 60)}h${String(n % 60).padStart(2, "0")}` : `${n} min`;
+  return `<p class="small muted" style="margin-top:0">⏱ Cerca de <b>${txt(d.forca && d.corrida ? r5(d.forca) + r5(d.corrida) : r5(d.forca + d.corrida))}</b>${d.forca && d.corrida ? `: força ~${txt(r5(d.forca))} e corrida ~${txt(r5(d.corrida))}. Dá para dividir em dois horários` : ""}.</p>`;
+}
 const segundoTit = (seg, titulo) => seg ? `Segundo treino · ${titulo}` : titulo;
 
 function modoCard(m, seg = false, extra = "") {
@@ -476,14 +550,14 @@ function feitoCard(w, seg = false) {
       <div class="tile"><div class="lbl">Duração</div><div class="val num">${w.durMin} min</div></div>
       <div class="tile"><div class="lbl">Gasto</div><div class="val num">~${w.kcal} kcal</div></div>
       <div class="tile"><div class="lbl">${w.plano.modo ? "Tipo" : "Séries"}</div><div class="val">${w.plano.modo ? MODOS[w.plano.modo].icone : w.hit ? "No alvo" : w.etapa ? `${w.exAlvo.verdes}/${w.exAlvo.total} no alvo` : w.full ? "Abaixo" : "Parcial"}</div></div></div>
-    <p class="small muted">${w.indoor ? "Treino indoor validado pelo clima." : `Ponto: entrada ${fmtTime(w.in.t)} (${fmt(w.in.dist / 1000, 1)} km de casa) · saída ${fmtTime(w.out.t)} (${fmt(w.out.dist / 1000, 1)} km)`}
+    <p class="small muted">${w.indoor ? "Treino indoor validado pelo clima." : `Ponto: entrada ${fmtTime(w.in.t)} (${fmt(w.in.dist / 1000, 1)} km de casa) · saída ${fmtTime(w.out.t)} (${fmt(w.out.dist / 1000, 1)} km)${w.partes?.length > 1 ? `. Dividido em duas partes: ${w.partes.map(x => `${x.min} min`).join(" + ")}` : ""}`}
     ${seg ? "<br>Não é a missão: as calorias entraram nas atividades extras do dia." : ""}
     ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.etapa ? `<br>Algumas séries ficaram abaixo do alvo, mas ${w.exAlvo.verdes} de ${w.exAlvo.total} exercícios ficaram no alvo (80% ou mais): o treino conta para a etapa.` : w.full ? `<br>Séries abaixo do alvo em mais de 20% dos exercícios: a carga se mantém e esse treino não conta para a etapa.` : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga, e o gasto conta só as marcadas."}</p>`, "good");
 }
 
 // Treino em andamento (missão ou segundo treino)
 function andamentoCard(cur, seg = false) {
-  const plan = cur.plano, need = cur.indoor ? INDOOR_MIN : minMin();
+  const plan = cur.plano, need = cur.indoor ? INDOOR_MIN : cur.partes ? Math.max(PARTE_MIN, minMin() - minFeitos(cur)) : minMin();
   const chip = `<span class="chip warn">${seg ? "2º treino · " : ""}Em andamento</span>`;
   if (plan.modo) {
     const M = MODOS[plan.modo], feito = M.feito();
@@ -500,6 +574,7 @@ function andamentoCard(cur, seg = false) {
   return panel(segundoTit(seg, plan.titulo), `
     <div class="timer num glow" id="timer">00:00</div>
     <p class="center small muted">${cur.indoor ? "Dungeon Indoor" : `Entrada às ${fmtTime(cur.in.t)} · ${cur.in.spot ? esc(cur.in.spot) : fmt(cur.in.dist / 1000, 1) + " km de casa"}`} · mínimo ${need} min</p>
+    ${cur.partes ? `<p class="small center ok" style="margin-top:0">2ª parte. A 1ª foi das ${fmtTime(cur.partes[0].in.t)} às ${fmtTime(cur.partes[0].out.t)} (${cur.partes[0].min} min).</p>` : ""}${barraAltaHtml(plan)}
     <p class="small muted center">Toque 1× na série = no alvo · 2× = abaixo do alvo (a carga não sobe) · 3× = desmarca. O gasto do treino conta só as séries marcadas.</p>
     ${exerciseList(cur, plan, true)}
     ${botaoSemAparelhos(plan, cur)}
@@ -507,8 +582,34 @@ function andamentoCard(cur, seg = false) {
       ? `<label class="btn primary block" style="margin-top:12px">Concluir: tirar selfie de prova
           <input type="file" accept="image/*" capture="user" class="hidden" data-chg="finishIndoor"></label>`
       : `<button class="btn primary block" style="margin-top:12px" data-act="punchOut">Bater ponto: saída</button>`}
+    ${plan.combinado && !cur.indoor && !cur.partes && !seg ? `<button class="btn block" style="margin-top:8px" data-act="dividirTreino">⏸ Dividir: sair agora e voltar hoje</button>
+      <p class="small muted" style="margin:4px 0 0">Ex.: a corrida de manhã e a força à noite. Ponto nas duas partes, no mínimo ${PARTE_MIN} min em cada. A missão só vale com as duas no mesmo dia.</p>` : ""}
     <button class="btn ghost sm block" style="margin-top:8px" data-act="cancelWorkout">Cancelar este treino</button>`, "", chip);
 }
+
+// Treino dividido, entre as duas partes: o que já foi e o botão de voltar
+function pausaCard(w) {
+  const plan = w.plano, p = w.partes[0], falta = plan.itens.filter((it, e) => !Array.from({ length: it.series }, (_, i) => w.sets?.[e]?.[i]).every(Boolean));
+  return panel(plan.titulo, `<p class="mid ok" style="margin-top:0">✔ 1ª parte feita</p>
+    <p class="small muted">Das ${fmtTime(p.in.t)} às ${fmtTime(p.out.t)} (${p.min} min). ${falta.length ? `Faltam <b>${falta.length}</b> exercício${falta.length > 1 ? "s" : ""}: ${falta.map(it => esc(it.nome)).join(", ")}.` : "Todas as séries já estão marcadas."}</p>
+    <p class="small warn">A missão ainda não vale: volte hoje, até a meia-noite, e bata o ponto da 2ª parte.</p>
+    ${barraAltaHtml(plan)}${exerciseList(w, plan, false)}
+    <button class="btn primary block" style="margin-top:12px" data-act="punchIn">Bater ponto: entrada da 2ª parte</button>
+    <button class="btn ghost sm block" style="margin-top:8px" data-act="cancelWorkout">Cancelar este treino</button>`, "", `<span class="chip warn">Dividido</span>`);
+}
+actions.dividirTreino = async () => {
+  const w = sessaoAtiva(); if (!w || w.partes) return refresh();
+  const falta = Math.ceil(PARTE_MIN - elapsedMin(w));
+  if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b>: cada parte tem no mínimo ${PARTE_MIN} min.</p>`);
+  if (!Object.values(w.sets || {}).flat().some(Boolean)) return sysMessage("Nada marcado", `<p>Marque o que você fez nesta parte antes de sair.</p>`);
+  const pos = await locate(); if (!pos) return;
+  const motivo = refuse(pos, true, w);
+  if (motivo) return sysMessage("Ponto recusado", motivo);
+  w.partes = [{ in: w.in, out: pos, min: Math.round((pos.t - w.in.t) / 60000) }];
+  delete w.in;
+  save(); refresh();
+  sysMessage("1ª parte registrada", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p><p class="small">Volte <b>hoje</b> para a 2ª parte: ponto de entrada e de saída de novo.</p>`, { botao: "Até daqui a pouco" });
+};
 
 // Antes de bater o ponto: o dia especial ou o treino da fila da trilha em foco
 function antesCard(seg = false, extra = "") {
@@ -521,19 +622,19 @@ function antesCard(seg = false, extra = "") {
     `<button class="btn sm ghost grow" data-act="setModo" data-m="${k}">${M.icone} Hoje é ${M.titulo.replace("Dia de ", "dia de ")}</button>`).join("")}</div>` : "";
   const redencao = !seg && S.game.needsWorkout ? `<p class="small warn">Treino de redenção: é o treino que ficou pendente${isRestDay(t) ? ". Hoje seria descanso, mas você está na Zona de Penalidade" : ""}.</p>` : "";
   const leve = plan.leve ? `<p class="small ok">Semana leve: volume 30% menor para o corpo se recuperar. Faz parte do plano.</p>` : "";
-  return panel(segundoTit(seg, plan.titulo), `${extra}${redencao}${leve}
+  return panel(segundoTit(seg, plan.titulo), `${extra}${redencao}${leve}${duracaoHtml(plan)}${barraAltaHtml(plan)}
     ${exerciseList(null, plan, false)}
     ${botaoSemAparelhos(plan)}
     <p class="small muted">${viagem() ? `Em viagem: bata o ponto de entrada em qualquer lugar a ${VIAGEM.km} km ou mais de casa` : `Para valer: bata o ponto de entrada ${activeSpots().length ? "no seu local de treino" : `a mais de ${fmt(minDist() / 1000, 1)} km de casa`}`} (GPS preciso), treine pelo menos ${minMin()} min e bata o ponto de saída no ${viagem() ? "mesmo lugar" : "local"}.</p>
     <button class="btn primary block" data-act="punchIn">Bater ponto: entrada</button>
-    ${seg || S.track?.id === "academia" ? "" : `<button class="btn ghost block" style="margin-top:8px" data-act="checkRain">🌧 Chuva forte? Verificar clima</button>`}
+    ${seg || (temTag("academia") && !temTag("corrida")) ? "" : `<button class="btn ghost block" style="margin-top:8px" data-act="checkRain">🌧 Chuva forte? Verificar clima</button>`}
     ${escolha}${seg ? "" : botaoDoente()}`,
     "", `<span class="chip ${plan.leve ? "ok" : ""}">${plan.leve ? "Semana leve · " : ""}Etapa ${plan.stage}/${plan.stages}</span>`);
 }
 
 // Ponto de entrada que passou de 5 h: vence
 function vencerPonto(t) {
-  for (const k of ["workout", "treino2"]) { const w = S.days[t]?.[k]; if (w?.in && !w.done && elapsedMin(w) > PUNCH_EXPIRES_H * 60) { delete day(t)[k]; save(); } }
+  for (const k of ["workout", "treino2"]) { const w = S.days[t]?.[k]; if (w?.in && !w.done && elapsedMin(w) > PUNCH_EXPIRES_H * 60) { if (w.partes?.length) delete w.in; else delete day(t)[k]; save(); } } // dividido: a 1ª parte fica
 }
 
 function todayCard() {
@@ -545,6 +646,7 @@ function todayCard() {
   }
   const cur = S.days[t]?.workout;
   if (cur?.in) return andamentoCard(cur);
+  if (pausado(cur)) return pausaCard(cur);
   return antesCard();
 }
 
@@ -633,6 +735,11 @@ actions.punchIn = async () => {
   const voltou = viagem() && pos.dist < VIAGEM.km * 1000 ? encerrarViagem() : null;
   const slot = slotHoje(), dd = day();
   if (dd[slot]?.in) return refresh();
+  if (pausado(dd[slot])) { // 2ª parte do treino dividido
+    dd[slot].in = pos; save(); refresh();
+    return sysMessage("2ª parte iniciada", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p>
+      <p class="small muted">Pelo menos ${Math.max(PARTE_MIN, minMin() - minFeitos(dd[slot]))} min até a saída.</p>`, { botao: "Bom treino" });
+  }
   if (slot === "treino2" && dd.workout?.trackId === S.track.id) return toast("Uma sessão por trilha no dia.");
   if (slot === "workout" && obrigaPrincipal() && S.track.id !== principalId()) return toast("Hoje só a trilha principal vale a missão.");
   const m = modoDoDia();
@@ -647,8 +754,8 @@ actions.punchIn = async () => {
 
 actions.punchOut = async () => {
   const w = sessaoAtiva(); if (!w) return refresh();
-  const falta = Math.ceil(minMin() - elapsedMin(w));
-  if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b> para o tempo mínimo de ${minMin()} min de treino.</p>`);
+  const min = w.partes ? Math.max(PARTE_MIN, minMin() - minFeitos(w)) : minMin(), falta = Math.ceil(min - elapsedMin(w));
+  if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b> para o tempo mínimo de ${min} min ${w.partes ? "desta parte" : "de treino"}.</p>`);
   if (w.plano.modo && !MODOS[w.plano.modo].feito()) return sysMessage("Faltam os resultados", `<p>Registre os resultados ${w.plano.modo === "avaliacao" ? "da avaliação" : "da Dungeon de Rank"} antes de bater o ponto de saída.</p>`);
   const pos = await locate(); if (!pos) return;
   const motivo = refuse(pos, true, w);
@@ -715,6 +822,10 @@ actions.delSpot = async ({ id }) => {
 
 async function finish(w) {
   w.durMin = Math.round(((w.out?.t ?? Date.now()) - w.in.t) / 60000);
+  if (w.partes?.length) { // dividido: a duração soma as duas partes, e o treino vai da 1ª entrada à última saída
+    w.partes.push({ in: w.in, out: w.out, min: w.durMin });
+    w.durMin = minFeitos(w); w.in = w.partes[0].in;
+  }
   registrarCargas(w); // academia: a carga de cada exercício e a sugestão do próximo treino
   w.fase = S.progress?.[w.trackId]?.phase ?? 0; // o ritmo da corrida no gasto depende da fase
   w.kcal = kcalSessao(today(), w);
@@ -884,7 +995,8 @@ views.treino = () => {
       <p>${multi() ? "Escolha outra trilha acima para o treino de hoje." : "Escolha uma nova trilha no Perfil para continuar evoluindo."}</p>`, "good")}${trilhasCard()}</div>`;
   }
   // Dungeon de Rank do fim da fase fica no topo; a antecipada (e o aviso de espera) fica abaixo da missão de hoje
-  const st = testStatus(), topo = st && !st.early && !st.nextTry, med = medicaoStatus();
+  // (e a do topo também desce com um treino normal em andamento ou entre as duas partes)
+  const st = testStatus(), cur = emCurso(today()), topo = st && !st.early && !st.nextTry && !(cur && !cur.plano?.modo), med = medicaoStatus();
   return `${header()}<div class="stack">${focoCard()}${viagemCard()}${topo ? testCard() : ""}${todayCard()}${med ? medicaoCard() : ""}${st && !topo ? testCard() : ""}${spotsCard()}${trailCard()}${trilhasCard()}</div>`;
 };
 

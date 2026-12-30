@@ -444,7 +444,9 @@ export function playTrilha(id) {
   noise(ctx, 1.9, .35, .35); tone(ctx, { f: 1250, t: 1.9, d: .9, type: "sine", v: .08 }); tone(ctx, { f: 1870, t: 1.92, d: .6, type: "sine", v: .04 });
   [261.63, 329.63, 392, 523.25].forEach((f, i) => tone(ctx, { f, t: 2.3 + i * .07, d: 1.4, v: .06 }));
 }
-export function trilhaFx({ id, nome, icone = "", fase = "", rank = "", cor = "var(--glow)" }) {
+// Nas combinadas (id "cal-21", "aca-42"…), a cena é a da força e as pegadas da corrida acendem no chão.
+export function trilhaFx({ id: trilha, nome, icone = "", fase = "", rank = "", cor = "var(--glow)" }) {
+  const id = /^cal/.test(trilha) ? "calistenia" : /^aca/.test(trilha) ? "academia" : /^corrida/.test(trilha) ? "corrida" : trilha, combo = /^(cal|aca)-\d/.test(trilha);
   navigator.vibrate?.(id === "corrida" ? [40, 560, 40, 560, 40, 560, 300] : [60, 1800, 200]);
   playTrilha(id);
   const cena = id === "calistenia" ? `<svg class="tr-svg" viewBox="0 0 240 220" aria-hidden="true">
@@ -474,7 +476,7 @@ export function trilhaFx({ id, nome, icone = "", fase = "", rank = "", cor = "va
     : `<div class="tr-icone">${icone}</div>`;
   return overlay(`fx-trilha tr-${id}`, `<div class="fx-dark"></div>
     <div class="fx-type">${typing("[ AVISO DO SISTEMA ] Trilha escolhida.")}</div>
-    <div class="tr-cena" style="--c:${cor}">${cena}</div>
+    <div class="tr-cena" style="--c:${cor}">${cena}${combo ? `<svg class="tr-passos" viewBox="0 0 240 30" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<ellipse class="tr-pe" cx="${22 + i * 28}" cy="${i % 2 ? 20 : 10}" rx="9" ry="4.5" fill="${cor}" style="animation-delay:${1.6 + i * .2}s"/>`).join("")}</svg>` : ""}</div>
     <div class="tr-nome" style="--c:${cor}">${nome.toUpperCase()}</div>
     ${fase ? `<div class="tr-sub">Fase ${fase}${rank ? ` · rumo ao rank ${rank}` : ""}</div>` : ""}
     <div class="fx-lvl">toque para continuar</div>`, 5400);

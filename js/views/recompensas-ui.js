@@ -312,6 +312,7 @@ export async function anunciarDungeonRank() {
   }[a.tipo];
   await aviso(`Dungeon de Rank ${a.rank}`, `<p class="mid" style="color:${cor};margin-top:0"><b>${esc(a.nome)}</b></p>
     ${a.reabriu ? `<p class="small muted">Passaram os 7 dias desde a última entrada.</p>` : ""}${como}
+    ${st.partes.length > 1 ? `<p>Ela é em <b>${st.partes.length} dias</b>, em qualquer ordem: ${st.partes.map(x => `${esc(x.nome.toLowerCase())}${x.estado === "ok" ? " (vencido)" : ""}`).join(", ")}.</p>` : ""}
     <p>Chefe: <b style="color:${k.cor}">${esc(k.nome)}</b>. Cada prova é uma parte da vida dele: bata a meta em todas para derrotá-lo.</p>
     <p class="small glow">${S.track?.id === principalId() ? `Vencendo: rank ${a.rank} na hora, +${R.testeXp} XP, +${R.testeOuro} Ouro e ${a.rank === "D" && !desperto() ? "a mudança de classe" : `o chefe do seu lado, ${noExercito()}`}.`
       : `Trilha secundária (${esc(trackById(S.track.id)?.nome || "")}): vencendo, rank ${a.rank} nela, +${R.testeSecXp} XP, +${R.testeSecOuro} Ouro e o título da trilha. O chefe e a classe vêm só da principal.`}</p>

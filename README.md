@@ -156,11 +156,48 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
     missão (sem XP, Ouro nem baú da missão): as calorias entram nas faixas das atividades extras do dia, a fila e
     a etapa da trilha andam e, se for a principal, conta para o mínimo semanal. Uma sessão por vez, uma por trilha
     no dia.
-- **Trilhas:** Calistenia, Corrida e Academia, cada uma com 5 fases (uma por rank). O S da calistenia exige 100 flexões,
-  50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos; o da corrida, uma maratona. Barra fixa só
-  entra a partir do rank D. O volume sobe a cada 6 treinos **no alvo**, com semana leve a cada 4 etapas. Um treino
-  está no alvo com todas as séries feitas e **pelo menos 80% dos exercícios com todas as séries verdes** (série
-  tocada 2× = abaixo do alvo); com 4 exercícios ou menos, isso quer dizer todos. Só a meta atual fica visível.
+- **Trilhas (3.0): 12**, cada uma com 5 fases (uma por rank): Calistenia, Calistenia V shape, Academia heavy lifting,
+  Academia V shape, Corrida meia maratona, Corrida maratona, e as combinadas Calistenia ou Academia + 10 km, meia ou
+  maratona. O conteúdo fica em blocos que se combinam (`js/blocos.js`): corrigir um bloco corrige todas as trilhas
+  que o usam. O volume sobe a cada 6 treinos **no alvo**, com semana leve a cada 4 etapas. Um treino está no alvo com
+  todas as séries feitas e **pelo menos 80% dos exercícios com todas as séries verdes** (série tocada 2× = abaixo do
+  alvo); com 4 exercícios ou menos, isso quer dizer todos. A missão mostra a **duração estimada** (3 s por rep, 75 s de
+  descanso, 3 min nos levantamentos pesados).
+  - **Calistenia:** muscle up, handstand push up e human flag entram do rank D em diante, no começo do treino e com
+    poucas reps. Provas novas: B, 3 barras até o peito e 45 s de parada de mão; A, 3 muscle ups, 5 handstand push ups na
+    parede e human flag de pernas abertas por 5 s; S, 10 muscle ups, 15 handstand push ups e human flag completa por
+    15 s, com 100 flexões, 50 mergulhos, 30 barras, 300 agachamentos e 300 abdominais seguidos.
+  - **Dia do local com barra alta:** muscle up e human flag ficam juntos em 1 ou 2 treinos da fila, marcados com 📍. Sem
+    a barra naquele dia, o botão "Não tenho a barra alta hoje" troca os dois por exercícios parecidos, e a missão vale.
+  - **Calistenia V shape:** 6 a 15 reps com variações difíceis e carga extra (mochila, colete ou cinto). S: barra fixa
+    com 60% do peso do corpo a mais, mergulho com 75%, 12 handstand push ups, 23 barras, 12 pistolas, 45 s de L-sit e
+    ombro ÷ cintura 1,55.
+  - **Academia heavy lifting:** 3 a 6 reps nos principais. S (× o peso do corpo): supino 1,6, agachamento 2,1, terra 2,5,
+    desenvolvimento 1,05 e barra fixa com 60% a mais.
+  - **Combinadas:** um rank e uma etapa só. **Todo treino tem força e corrida**: longão, leve, trote, leve, forte (tiros
+    numa etapa, ritmo na outra) e trote. A Academia das combinadas é a do V.
+  - **Corrida contra o tempo** (`js/tempos.js`): do rank A em diante, a prova é um tempo, ajustado por idade e sexo
+    (aproximação das tabelas de age grade da WMA e da USATF; referência: homem de ~30 anos).
+
+    | Trilha | Rank A | Rank S |
+    |---|---|---|
+    | Combinada 10 km | 10 km em 47 min | 10 km em 41 min |
+    | Combinada meia | 21 km em 1h45 | 21 km em 1h30 |
+    | Combinada maratona | 21 km em 1h45 | 42 km em 3h10 |
+    | Só corrida, meia | 21 km em 1h35 | 21 km em 1h22 |
+    | Só corrida, maratona | 21 km em 1h35 | 42 km em 2h50 |
+
+  - **Corrida calibrada:** a distância do treino parte da maior corrida das últimas 6 semanas e sobe até 15% por vez,
+    até alcançar o plano da etapa. Quem já corre bem mais do que o plano pede recebe até 1,4× dele.
+  - **Corrida da missão pelo GPS:** ao parar o GPS com o treino em andamento, a atividade já vem marcada como "Foi a
+    corrida da missão": a linha por distância é marcada sozinha, e km e calorias contam só na missão (com o tempo e o ritmo do
+    GPS). Não vale para as faixas de atividades extras nem para dungeons.
+  - **Treino dividido:** nas combinadas, dá para bater a saída, descansar e voltar no mesmo dia. Ponto nas duas partes, 15 min
+    no mínimo em cada; a missão só vale com as duas.
+- **Dungeon de Rank em mais de um dia:** nas combinadas, do B em diante, a corrida é um dia próprio; na Calistenia A e S,
+  a força se divide em "habilidades e força" e "resistência" (3 dias na Calistenia + corrida). Qualquer ordem; o dia
+  vencido vale por 21 dias, e o que não vencer reabre sozinho em 7. Na entrada antecipada, cada dia vale pela média de 2
+  entradas, menos a meia e a maratona, que valem por uma.
 - **Academia (2.6; foco no V desde a 2.6.2):** 6 treinos por semana em fila, Empurrar, Puxar e Pernas 2× cada, com
   barra, halteres e máquinas, pensados para o V: deltoide lateral 3× por semana (elevação lateral: 9 séries por
   semana no D, 12 a 18 do C em diante), dorsal com barra fixa e puxadas nos 2 dias de puxar, supino inclinado
@@ -475,7 +512,8 @@ css/styles.css                            tema (azul; vermelho na Zona de Penali
 js/app.js, core.js                        inicialização, rotas e eventos
 js/store.js                               estado e fotos no IndexedDB
 js/game.js                                XP, nível, rank, Ouro, fechamento dos dias, penalidades
-js/tracks.js                              trilhas, fases, exercícios e progressão de carga
+js/tracks.js                              trilhas, progressão de carga, provas em partes e Medição
+js/blocos.js, tempos.js                  conteúdo das trilhas em blocos; corrida contra o tempo, por idade e sexo
 js/condicao.js, analises.js                campos da Condição e os cruzamentos com missão, dieta, peso e fita
 js/saber.js, grandes.js                   Salão do Saber (estudos, Anki, prova final) e Grandes Prêmios
 js/carga.js                               academia: máximo estimado, provas × o peso e carga de cada exercício
