@@ -20,9 +20,11 @@ README e no Manual).
    `PLANO-CLASSES.md`. **[feito em 29/12, branch `versao-3`]** As cinco classes estão prontas. A branch só vai para a
    main quando o resto da 3.0 estiver pronto: uma migração só do save.
 3. **[decidido] Foco da 3.0:** layout e problemas do app.
-4. **[decidido] App Android novo, com chave de assinatura nova** (a antiga se perdeu).
+4. **[feito] App Android novo, com chave de assinatura nova** (a antiga se perdeu). Certificado SHA-256 `35e8da62…e4e4`.
    - O jogador reinstala uma vez, levando o backup e as fotos (Perfil → Baixar backup e Baixar fotos).
    - A chave nova vai para o jogador guardar num lugar privado.
+   - O jogo muda para a 3.0 também dentro do app 2.6 (ele abre o site), então a troca do app pode ser feita com calma. O Início mostra o
+     passo a passo enquanto o app instalado for o antigo.
 
 - **[decidido em 27/12] Premissa do rank S:** o rank S é elite, um ponto fora da curva, bem acima do 1% da humanidade;
   alguém que as pessoas admiram. Toda meta de S (trilhas, títulos, dungeons, classes) tem que passar por essa régua:

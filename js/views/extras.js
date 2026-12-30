@@ -517,7 +517,7 @@ views.extras.after = () => {
   clearInterval(tick);
   if (!S.tracking) return stopWatch();
   startWatch();
-  const el = $("#tr-time");
+  const el = $("#tr-time"); if (!el) return; // corrida de uma dungeon em andamento: quem mostra é a tela dela
   let religou = false;
   const upd = () => {
     if (!S.tracking || !el.isConnected) return clearInterval(tick);

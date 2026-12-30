@@ -79,6 +79,7 @@ avisa sozinho quando há versão nova.
 
 **A chave de assinatura não fica neste repositório (público).** Sem ela não dá para publicar atualizações que
 instalem por cima: seria preciso desinstalar e reinstalar (e restaurar o backup).
+Foi o que aconteceu na 3.0: a chave antiga se perdeu, e o app passou a ser assinado com uma nova (o arquivo fica com o dono).
 
 ## Estrutura
 
