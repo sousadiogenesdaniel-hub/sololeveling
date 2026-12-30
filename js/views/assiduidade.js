@@ -49,7 +49,7 @@ actions.boardPage = ({ key, atual, n }) => {
 const LABEL = { ok: "missão cumprida", bad: "falta", rest: "descanso / sem cobrança", hoje: "hoje: missão pendente" };
 
 export function attendanceBoard() {
-  const t = today(), debts = new Set(S.debts.map(d => d.date));
+  const t = today(), debts = new Set([...S.debts.map(d => d.date), ...(S.recomeco?.faltas || [])]);
   const b = yearBoard({
     key: "treino",
     statusOf: d => S.days[d]?.workout?.done ? "ok" : debts.has(d) ? "bad" : d === t && isObligated(t) ? "hoje" : "rest",

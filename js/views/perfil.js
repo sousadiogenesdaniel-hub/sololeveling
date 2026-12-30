@@ -233,6 +233,12 @@ function continuarComo(o) {
   });
 }
 
+// Antes de entrar na 3.0 (abertura da versão 2): o menu ainda não aparece, então as cópias ficam na própria tela
+export const copiasPanel = () => panel("Antes de entrar", `<p class="small muted" style="margin-top:0">Guarde uma cópia do jeito que está, ou volte para o backup de outro dia.</p>
+      <div class="row" style="gap:8px"><button class="btn sm grow" data-act="exportData">Baixar backup</button><button class="btn sm grow" data-act="exportarFotos">Baixar fotos</button></div>
+      <label class="btn sm block" style="margin-top:8px">Usar outro backup<input type="file" accept="application/json,.json,text/plain,*/*" class="hidden" data-chg="importData"></label>
+      <button class="btn ghost sm block" style="margin-top:8px" data-act="pasteBackup">Colar outro backup</button>`);
+
 // Restaura a partir do texto do backup (arquivo ou área de transferência)
 async function restoreFromText(text) {
   let obj;

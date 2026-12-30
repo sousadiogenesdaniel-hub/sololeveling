@@ -9,7 +9,7 @@ import { header, panel, modal, closeModal, toast, confirmBox, showEvents } from 
 import { checarMarcos, checarConquistas } from "../conquistas.js";
 import { mostrarTitulos } from "./recompensas-ui.js";
 import { kcalSessao, tmb, weightOn, metPercurso, grant, extrasKcal, kcalFaixas, BONUS, campoXp, CAMPO, metaCampo, metaDe, levelInfo, kmCampo, tentouCampo, tentativaCampo, gpsBonusStatus, checkGpsBonus, bonusWeek, weekStart, weekEnd } from "../game.js";
-import { finalizarCampo } from "../portoes.js";
+import { finalizarCampo, portaoAberto } from "../portoes.js";
 import { linhaCorrida } from "../tracks.js";
 import { bauFx, portaoFx, falhaFx } from "../fx.js";
 import { RAR } from "../premios.js";
@@ -137,11 +137,12 @@ views.extras = () => {
   const dias = [];
   for (let i = 1; i <= 30; i++) { const d = addDays(t, -i); if (extrasOf(d).length) dias.push(d); }
   const item = (d, e, semData) => `<li><span style="font-size:1.3rem">${typeOf(e.tipo)?.icone || "✨"}</span>
-    <button class="item" data-act="editExtra" data-date="${d}" data-id="${e.id}"><div>${esc(typeOf(e.tipo)?.nome || e.tipo)}${e.campo ? ` <span class="small" style="color:${VERDE}">· Dungeon de Campo ${e.campo.venceu ? "✔" : "✗"}</span>` : ""}${e.missao ? ` <span class="small ok">· da missão</span>` : ""}</div>
-    <div class="small muted">${[e.dados.dist && fmt(e.dados.dist, 2) + " km", e.dados.tempo + " min", e.dados.elev && fmt(e.dados.elev) + " m ↑", e.gps?.passos > 0 && fmt(e.gps.passos) + " passos"].filter(Boolean).join(" · ")}</div></button>
+    <button class="item" data-act="editExtra" data-date="${d}" data-id="${e.id}"><div>${esc(typeOf(e.tipo)?.nome || e.tipo)}${e.campo ? ` <span class="small" style="color:${VERDE}">· Dungeon de Campo ${e.campo.venceu ? "✔" : "✗"}</span>` : ""}${e.missao ? ` <span class="small ok">· da missão</span>` : ""}${e.dungeon ? ` <span class="small" style="color:var(--glow)">· dentro da Dungeon</span>` : ""}</div>
+    <div class="small muted">${[e.dados.dist && fmt(e.dados.dist, 2) + " km", fmt(e.dados.tempo, e.dados.tempo % 1 ? 1 : 0) + " min", e.dados.elev && fmt(e.dados.elev) + " m ↑", e.gps?.passos > 0 && fmt(e.gps.passos) + " passos"].filter(Boolean).join(" · ")}</div></button>
     <span class="num">${d !== t && !semData ? `<span class="small muted">${fmtShort(d)}</span> ` : ""}${e.missao ? `<span class="small muted">na missão</span>` : `~${fmt(e.kcal)} kcal`}</span></li>`;
   const meta = tr?.campo ? metaTr(tr) : null;
-  const tracking = tr ? panel(tr.campo ? `Dungeon de Campo${tr.pausado ? ": pausado" : ""}` : tr.pausado ? "Pausado" : "Rastreando", `
+  const naDungeon = tr?.dungeon && portaoAberto()?.status === "ativo";
+  const tracking = naDungeon ? panel("Corrida da Dungeon", `<p style="margin-top:0">O GPS está com a Dungeon aberta. Volte para ela para continuar.</p><a class="btn primary block" href="#/portao">Voltar para a Dungeon</a>`) : tr ? panel(tr.campo ? `Dungeon de Campo${tr.pausado ? ": pausado" : ""}` : tr.pausado ? "Pausado" : "Rastreando", `
       <p class="mid glow center num" id="tr-dist">${fmt(tr.dist / 1000, 2)} km</p>
       ${meta ? `<div class="bar" style="height:8px"><i id="tr-meta" style="width:${Math.min(100, tr.dist / 10 / meta)}%;background:${VERDE};box-shadow:0 0 8px ${VERDE}"></i></div>
         <p class="center small muted" style="margin:4px 0 0">Meta: <b>${meta} km</b> num percurso só</p>` : ""}
@@ -412,13 +413,51 @@ actions.cancelTrack = async () => {
   stopWatch(); keepScreenOn(false); delete S.tracking; save(); refresh();
 };
 
-function setPausa(on) {
-  const tr = S.tracking; if (!tr || !!tr.pausado === on) return;
-  if (tr.nativo && !["ok", "erro"].includes(nativeTrack("trackPause", on))) return toast("Não consegui pausar. Tente de novo.");
+function setPausa(on) { if (mudaPausa(on)) { save(); refresh(); } }
+function mudaPausa(on) {
+  const tr = S.tracking; if (!tr || !!tr.pausado === on) return false;
+  if (tr.nativo && !["ok", "erro"].includes(nativeTrack("trackPause", on))) { toast("Não consegui pausar. Tente de novo."); return false; }
   const agora = Date.now();
   if (on) { tr.pausado = true; tr.pausaInicio = agora; }
   else { tr.pausadoMs = (tr.pausadoMs || 0) + agora - (tr.pausaInicio || agora); tr.pausado = false; tr.last = null; } // retoma do ponto atual
-  save(); refresh();
+  return true;
+}
+
+// ---- corrida dentro da dungeon (tiros, contra-relógio e híbrida) ---------------------------------------
+// Um rastreamento só para a dungeon inteira, ligado no primeiro trecho e pausado entre um trecho e outro. No fim vira
+// uma atividade de corrida (as calorias entram no dia). A tela é a da dungeon (portao.js).
+export function gpsDungeonLigar(ws) {
+  const tr = S.tracking;
+  if (tr && tr.dungeon !== ws) { toast("Há outro rastreamento em andamento. Finalize em Atividades primeiro.", 4000); return false; }
+  if (tr) { if (tr.pausado && !mudaPausa(false)) return false; tr.ligadoEm = Date.now(); }
+  else { if (!iniciarRastreio("corrida")) return false; Object.assign(S.tracking, { dungeon: ws, ligadoEm: Date.now() }); }
+  if (S.tracking.nativo) keepScreenOn(true); else startWatch();
+  return true;
+}
+export const gpsDungeonPausar = () => { const tr = S.tracking; if (!tr?.dungeon) return; if (podePausar(tr)) mudaPausa(true); if (tr.nativo) keepScreenOn(false); };
+// { dist (m), pronto (já tem posição boa desde que ligou), txt }
+export function gpsDungeonLer() {
+  const tr = S.tracking; if (!tr?.dungeon) return null;
+  if (tr.nativo) {
+    const st = nativeTrack("trackStatus"); if (!st) return { dist: tr.dist, pronto: false, txt: "aguardando GPS…" };
+    if (!st.ativo || !st.rodando) nativeTrack("trackStart", tr.tipo, tr.start, !st.ativo); // o Android fechou no meio: religa
+    tr.dist = st.dist || 0; copiaPausa(tr, st);
+    const pronto = st.fixAt >= (tr.ligadoEm || 0) && !(st.acc > 35);
+    return { dist: tr.dist, pronto, txt: st.gps === false ? "ligue a localização do celular" : !pronto ? "aguardando GPS…" : `GPS ±${Math.round(st.acc)} m` };
+  }
+  startWatch();
+  return { dist: tr.dist, pronto: !!tr.last && tr.last.t >= (tr.ligadoEm || 0) - 1000, txt: tr.last ? "GPS ligado: deixe a tela acesa" : "aguardando GPS…" };
+}
+// Encerra o rastreamento da dungeon e guarda a corrida como atividade. Devolve os eventos (faixas de calorias)
+export function gpsDungeonFim() {
+  const tr = S.tracking; if (!tr?.dungeon) return [];
+  if (tr.nativo) { const st = nativeTrack("trackStop"); if (st) { tr.dist = st.dist || 0; tr.elev = st.elev || 0; tr.passos = st.passos; if (st.km1 > 0) tr.km1 = st.km1; copiaPausa(tr, st); } }
+  stopWatch(); keepScreenOn(false); delete S.tracking;
+  if (tr.dist < 100) return [];
+  const km = Math.round(tr.dist / 10) / 100, dados = { dist: km, tempo: Math.max(1, Math.round(ativoMs(tr) / 6000) / 10), ...(tr.elev >= 5 ? { elev: Math.round(tr.elev) } : {}) };
+  (day(tr.date).extras ??= []).push({ id: uid(), tipo: "corrida", dados, intensidade: "intensa", ...estimate("corrida", dados, "intensa", tr.date), dungeon: tr.dungeon, salvo: Date.now(),
+    gps: { km, tipo: "corrida", ...(tr.passos > 0 ? { passos: tr.passos } : {}), ...(tr.km1 ? { km1: tr.km1 } : {}) } });
+  return premiarAtividades(tr.date);
 }
 actions.pauseTrack = () => setPausa(true);
 actions.resumeTrack = () => setPausa(false);

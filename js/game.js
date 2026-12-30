@@ -212,7 +212,8 @@ export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
 export function kcalForca(date, itens = [], feitos = [], minutos = 0) {
   const hora = tmb(date) / 24, k = (met, min) => (met - 1) * hora * min / 60, partes = [];
   itens.forEach((it, i) => {
-    if (!feitos[i]) return;
+    if (!feitos[i] || it.corre) return; // a corrida entra pelo GPS
+    if (it.partes) return it.partes.forEach(x => partes.push(...partesItem({ ...x, series: 1 })));
     if (it.un === "rodada") for (const seg of it.nome.replace(/^Rodada \d+: /, "").split(" · ")) {
       const m = seg.match(/^(\d+) (s )?/); if (!m) continue;
       partes.push(m[2] ? [+m[1] / 60, MET_ISO] : [+m[1] * 3 / 60, MET_FORCA]);
@@ -340,8 +341,10 @@ export function desfazerTroca(de, t = today()) {
 }
 export function isObligated(date) {
   const desde = S.trackSince || S.track?.startDate; // vale mesmo no intervalo entre trocar de trilha e escolher outra
-  return !!desde && date >= desde && meu(date) && !isRestDay(date); // dia de outro personagem não é cobrado deste
+  return !!desde && date >= desde && meu(date) && !isRestDay(date) && !noRecomeco(date); // dia de outro personagem não é cobrado deste
 }
+// Recomeço limpo (chegada da versão 2, personagens.js): os dias entre o backup e a 3.0 não são cobrados nem contam como falta
+export const noRecomeco = d => !!S.recomeco && d >= S.recomeco.de && d <= S.recomeco.ate;
 export const pendingDebts = () => S.debts.filter(d => d.status !== "validado");
 
 // ---- Doente: dia de doença comprovado ------------------------------------------------------
@@ -751,6 +754,7 @@ function payBonus(date, tipo, ouro, motivo, emXp = false) {
 export function treinosSeguidos(date = today()) {
   let n = 0;
   for (let i = 0, d = date; i < 30; i++, d = addDays(d, -1)) {
+    if (d < S.recomeco?.em) break; // a sequência recomeçou do zero
     if (S.days[d]?.workout?.done && meu(d)) { n++; continue; }
     if (d === date || isRestDay(d) || !meu(d)) continue; // hoje ainda dá tempo; descanso (ou dia de outro personagem) não quebra
     break; // falta (ou antes de começar a trilha)

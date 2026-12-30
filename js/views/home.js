@@ -65,6 +65,14 @@ function recadoCard() {
 }
 function atualizacaoCard() {
   const a = atualizacao; if (!a) return "";
+  // da 2.x para a 3.0 a assinatura mudou: o Android não instala por cima, e desinstalar apaga os dados do aparelho
+  if (parseFloat(a.instalada) < 3 && parseFloat(a.nova) >= 3) return panel(`App Android ${esc(a.nova)}`, `<p style="margin-top:0">O app novo tem outra assinatura: o Android não instala por cima do ${esc(a.instalada)}. O jogo já é a 3.0 aqui também, então <b>dá para trocar com calma</b>.</p>
+    <ol class="small ab-lista"><li>Salve as duas cópias <b>hoje</b>. Elas ficam na pasta Downloads.
+        <div class="row" style="gap:8px;margin:8px 0"><button class="btn sm grow" data-act="exportData">Baixar backup</button><button class="btn sm grow" data-act="exportarFotos">Baixar fotos</button></div></li>
+      <li>Baixe o app novo, sem abrir ainda: <a href="${a.url}">o-sistema.apk</a>.</li>
+      <li><b class="bad">Só depois das cópias</b>, desinstale o O Sistema. Desinstalar apaga tudo o que está dentro dele.</li>
+      <li>Abra o arquivo baixado e instale. Na primeira tela, <b>Restaurar do arquivo</b> com o backup do passo 1 e “Sim, continuar de onde parei”.</li>
+      <li>Em Perfil, <b>Restaurar fotos</b>. Em Mais → Bloqueio de apps, dê de novo as permissões (acesso ao uso e sobrepor a outros apps).</li></ol>`, "alert");
   return panel("App Android desatualizado", `<p style="margin-top:0">Instalado: <b>${esc(a.instalada)}</b> · disponível: <b class="glow">${esc(a.nova)}</b></p>
     <a class="btn primary block" href="${a.url}">Baixar a ${esc(a.nova)}</a>
     <p class="small muted" style="margin-bottom:0">Na lista de downloads, abra o arquivo <b>mais recente</b> (se puder, apague os o-sistema*.apk antigos antes). Ao instalar a versão nova, o Android costuma checar a segurança de novo. Se não checar, provavelmente é o arquivo antigo.</p>`, "alert");

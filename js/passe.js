@@ -78,6 +78,9 @@ export function cancelarPasse(id, agora = Date.now()) {
   return true;
 }
 
+// Recomeço limpo: o passe cujo prazo acabou entre o backup e a chegada na 3.0 sai sem conferir a viagem (o backup não sabe dela)
+export function passesDoRecomeco() { for (const p of lista()) if (p.status === "agendado" && addDays(fimDia(p), 1) < today()) p.status = "cancelado"; }
+
 /** Confere os passes: modo viagem entre a noite e o dia seguinte ao fim → ok; passou o prazo sem viagem → cobra. */
 export function acertarPasses() {
   let mudou = false;

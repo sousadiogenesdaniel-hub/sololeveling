@@ -43,7 +43,7 @@ Substitui a decisão anterior ("a classe é o plano de treino"), que está no hi
 
 ## 3. Medição de Rank e os prêmios dos ranks pulados
 
-> **Feito em 30/12/2026** (`js/medicao.js`), menos os **prêmios atrasados**, que vêm com o motor novo das dungeons.
+> **Feito em 30/12/2026** (`js/medicao.js`), com os **prêmios atrasados** em `js/atrasados.js`.
 
 - Personagem novo faz a **Medição de Rank** para o treino começar na dificuldade certa. O rank medido vale na hora.
 - **O rank provisório sai do jogo** (o que subia um degrau a cada 14 dias).

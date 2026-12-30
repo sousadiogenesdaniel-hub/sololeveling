@@ -16,6 +16,7 @@ import { cenario } from "../arte/cenarios.js";
 import { checarConquistas, relatorioPendente } from "../conquistas.js";
 import { recordesNaoVistos } from "../feitos.js";
 import { bauPendente, marcarBauAberto, iniciarRecompensas, escolhasAbertas } from "../recompensas.js";
+import { estrada } from "../motor-dungeon.js";
 import { atualizarPortoes, TIPOS, atualizarNomeados, NOMEADOS, NOM, migrarRegistroDungeons } from "../portoes.js";
 import { mostrarGrandes, convidarGrandes } from "./grandes.js";
 import { dungeonRankAberta } from "../tracks.js";
@@ -243,7 +244,7 @@ export async function avisosDoSistema() {
   for (const k of nomeados) {
     const N = NOMEADOS[k];
     await portaoFx(N.nome, N.cor, `Escolha o dia em até ${NOM.escolher} dias · toque para continuar`);
-    await aviso(N.nome, `<p>Abriu. Você tem <b>${NOM.escolher} dias</b> para escolher o dia: são umas 4 horas ou mais, com 21 km de corrida e 40 km de bike pelo GPS.</p>
+    await aviso(N.nome, `<p>Abriu. Você tem <b>${NOM.escolher} dias</b> para escolher o dia: são umas 4 horas ou mais, em três atos: Força, Fôlego e Estrada (${estrada().map(g => `${g.km} km de ${g.nome.toLowerCase()}`).join(" e ")} pelo GPS).</p>
       <a class="btn primary block" href="#/portao" data-close>Ver o desafio e escolher o dia</a>`, { botao: "Depois" });
   }
   // dungeons que fecharam pelo prazo (antes da cobrança da Emergência ignorada)

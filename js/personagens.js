@@ -10,7 +10,8 @@
 // - Quem está deslogado não tem missão nem penalidade: os prazos das dungeons abertas esperam por ele.
 import { S, blank } from "./store.js";
 import { today, addDays, uid, daysBetween } from "./util.js";
-import { processDays, inPenalty, isObligated, grant, levelInfo } from "./game.js";
+import { processDays, inPenalty, isObligated, grant, levelInfo, pendingDebts, doenteEm } from "./game.js";
+import { passesDoRecomeco } from "./passe.js";
 import { trackById, progress, temTag } from "./tracks.js";
 import { classeDe } from "./classes.js";
 import { converterClasse } from "./colecao.js";
@@ -134,7 +135,26 @@ export function previaVersao2(trilha) {
   const fase = Math.min(p.phase || 0, 5), ph = t.phases[Math.min(fase, t.phases.length - 1)];
   return { de: trackById(id).nome, rank: RANK_ORDER[fase], fase: ph.nome, etapa: Math.min(p.week || 1, ph.stages), etapas: ph.stages };
 }
+// Recomeço limpo: quem chega devendo (multa pendente, treino da Zona ou dias sem missão desde o backup) entra na 3.0 sem a
+// dívida. As multas pendentes e a Zona saem, os dias até ontem não são cobrados, a sequência volta a zero e os prazos das
+// dungeons abertas esperam. XP, nível, Ouro e as perdas que já estavam no backup ficam. Sem nada pendente, null: tudo segue igual.
+export function previaRecomeco() {
+  const g = S.game, ontem = addDays(today(), -1), de = g.lastProcessed ? addDays(g.lastProcessed, 1) : today(), dias = [];
+  for (let d = de; d <= ontem; d = addDays(d, 1)) dias.push(d);
+  const multas = pendingDebts().length, livres = dias.filter(d => isObligated(d) && !S.days[d]?.workout?.done && !doenteEm(d));
+  return multas || g.needsWorkout || livres.length ? { multas, zona: multas > 0 || g.needsWorkout, dias, livres: livres.length, de, ate: ontem } : null;
+}
+function recomecoLimpo() {
+  const r = previaRecomeco(); if (!r) return null;
+  const g = S.game, faltas = pendingDebts().map(d => d.date);
+  S.debts = S.debts.filter(d => d.status === "validado"); g.needsWorkout = false; g.streak = 0; g.lastProcessed = r.ate;
+  S.recomeco = { em: today(), de: r.de, ate: r.ate, faltas }; // faltas: as que já estavam no backup continuam no quadro
+  if (r.dias.length) { adiarPrazos(r.dias.length); passesDoRecomeco(); }
+  grant(0, 0, `Recomeço limpo${r.multas ? `: ${r.multas} multa${r.multas > 1 ? "s" : ""} pendente${r.multas > 1 ? "s" : ""} a menos` : ""}${r.livres ? `${r.multas ? "," : ":"} ${r.livres} dia${r.livres > 1 ? "s" : ""} sem cobrança` : ""}`);
+  return r;
+}
 export function converterVersao2(classe, trilha) {
+  recomecoLimpo();
   const antes = { track: S.track, progress: S.progress, principal: S.principal, ativas: S.ativas, classe: S.classe }, v = previaVersao2(trilha), t = today();
   const todas = Object.values(S.progress || {}), vit = todas.reduce((n, p) => n + (S.v25 ? p.vitorias || 0 : p.phase || 0), 0);
   let p = { phase: 0, week: 1, sessions: 0, medicao: { pendente: true } };

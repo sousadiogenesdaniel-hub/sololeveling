@@ -5,6 +5,8 @@ import { actions, refresh } from "../core.js";
 import { esc, fmt, fmtDate } from "../util.js";
 import { panel, modal } from "../ui.js";
 import { DUNGEON, MODO_NOME, registroDungeons, DIF } from "../portoes.js";
+import { agrupar } from "../motor-dungeon.js";
+import { tempoTxt } from "../tempos.js";
 
 const FILTROS = [["todas", "Todas"], ["normal", "Dungeon"], ["vermelho", "Red Dungeon"], ["emergencia", "Emergência"], ["campo", "Campo"], ["nomeadas", "Nomeadas"]];
 const RANKS = ["E", "D", "C", "B", "A", "S"];
@@ -58,7 +60,7 @@ actions.dgFicha = ({ id }) => {
     ${r.modo && MODO_NOME[r.modo] && MODO_NOME[r.modo] !== r.titulo ? `<p class="center small muted" style="margin:2px 0 0">${MODO_NOME[r.modo]}</p>` : ""}
     ${DIF[r.dif] && r.dif !== "comum" ? `<p class="center small" style="margin:2px 0 0;color:${DIF[r.dif].cor}">Dificuldade ${DIF[r.dif].nome}</p>` : ""}
     ${r.desc ? `<p class="small">${esc(r.desc)}</p>` : ""}
-    ${r.itens.length ? `<h3 style="margin:12px 0 4px">Exercícios</h3><ul class="list small">${r.itens.map(it => `<li><span class="grow" style="text-align:left">${esc(it.nome)}</span>${it.un === "rodada" ? "" : `<b class="num">${fmt(it.alvo)}${un(it)}</b>`}</li>`).join("")}</ul>` : ""}
+    ${r.itens.length ? `<h3 style="margin:12px 0 4px">Exercícios</h3><ul class="list small">${agrupar(r.itens).map(({ it, txt, idx }) => `<li><span class="grow" style="text-align:left">${esc(txt)}</span>${it.corre ? (it.ate ? `<b class="num">até ${tempoTxt(it.ate / 60)}</b>` : "") : it.un === "rodada" ? (idx.length > 1 ? `<b class="num">${idx.length}×</b>` : "") : `<b class="num">${idx.length > 1 ? `${idx.length} × ` : ""}${fmt(it.alvo)}${un(it)}</b>`}</li>`).join("")}</ul>` : ""}
     ${r.gps?.length ? `<ul class="list small">${r.gps.map(g => `<li><span class="grow" style="text-align:left">${esc(g.nome)} (GPS)</span><b class="num">${g.km} km</b></li>`).join("")}</ul>` : ""}
     <h3 style="margin:12px 0 4px">Recebido</h3>
     <ul class="list small">${r.premios.length ? r.premios.map(p => `<li><span class="grow" style="text-align:left">${esc(p.replace(/^Arsenal: /, "Artefato: "))}</span></li>`).join("") : `<li class="muted">—</li>`}</ul></div>`);

@@ -31,7 +31,7 @@ const pinOk = p => /^\d{4,8}$/.test(p || "");
 
 // O dia em volta da entrada: missão, impulsos vencidos e sono (da Condição)
 function contexto(d) {
-  const r = S.days[d] || {}, falta = (S.debts || []).some(x => x.date === d), imp = S.impulso?.dias?.[d] || 0, sono = r.cond?.sono;
+  const r = S.days[d] || {}, falta = (S.debts || []).some(x => x.date === d) || !!S.recomeco?.faltas.includes(d), imp = S.impulso?.dias?.[d] || 0, sono = r.cond?.sono;
   const tags = [r.workout?.done ? `<span class="ok">✔ missão</span>` : falta ? `<span class="bad">✗ falta</span>` : isRestDay(d) ? "descanso" : "",
     imp ? `⚡ ${imp} impulso${imp > 1 ? "s" : ""} vencido${imp > 1 ? "s" : ""}` : "", sono != null ? `😴 ${String(sono).replace(".", ",")} h` : ""].filter(Boolean);
   return tags.length ? `<div class="small muted">${tags.join(" · ")}</div>` : "";

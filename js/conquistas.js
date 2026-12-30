@@ -32,7 +32,7 @@ const PROVA = Object.fromEntries(Object.entries(TEST_KEY).map(([n, k]) => [n.rep
 const CANON = {}; for (const [n, k] of Object.entries(EX_KEY)) CANON[k] ??= n;
 export function nomeCanonico(nome) {
   if (EX_KEY[nome]) return nome;
-  const k = TEST_KEY[nome] || PROVA[nome] || (/^prancha/i.test(nome) ? "prancha" : null);
+  const k = TEST_KEY[nome] || PROVA[nome] || (/^prancha( \(|$)/i.test(nome) ? "prancha" : null);
   return (k && CANON[k]) || nome;
 }
 let UN_PROVA = null; // unidade de cada prova (reps, s, km), pelas fases das trilhas
@@ -63,7 +63,9 @@ export function feitosExercicios() {
     });
   }
   for (const p of S.provas || []) if (p.key !== "corrida" && CANON[p.key]) add(p.d, CANON[p.key], unProva(p.key), p.v, p.o, p.d + p.o); // teste, avaliacao ou anterior
-  const itensDungeon = (d, ref, itens) => itens.forEach(it => {
+  const itensDungeon = (d, ref, itens) => itens.flatMap(it => it.partes || [it]).forEach(it => {
+    if (it.corre) return; // conta como corrida, pelo GPS
+    if (it.kg || it.carga) return add(d, it.nome.replace(/ com [\d,]+ kg.*$/, ""), it.un, it.alvo, "dungeon", ref, 0, it.kg || -1);
     const comKg = it.nome.match(/ com ([\d,.]+) kg$/); // Dungeon nomeada da academia: "Supino reto com 60 kg"
     if (comKg) return add(d, it.nome, it.un, it.alvo, "dungeon", ref, 0, parseFloat(comKg[1].replace(",", ".")) || -1);
     if (it.un !== "rodada") return add(d, it.nome, it.un, it.alvo, "dungeon", ref);

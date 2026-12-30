@@ -10,10 +10,10 @@ import { trackById } from "../tracks.js";
 import { classeDe, CLASSES } from "../classes.js";
 import { RANK_COLORS } from "../fx.js";
 import { cenario } from "../arte/cenarios.js";
-import { daVersao2, previaVersao2, converterVersao2, criarPersonagem, trocarHoje, pedirTroca, motivoSemTroca, personagens } from "../personagens.js";
+import { daVersao2, previaVersao2, previaRecomeco, converterVersao2, criarPersonagem, trocarHoje, pedirTroca, motivoSemTroca, personagens } from "../personagens.js";
 import { listaTrilhas, iniciarTrilha, trilhaIniciada } from "./treino.js";
 import { cartaClasse, figClasse } from "./recompensas-ui.js";
-import { profileForm, backupPanel } from "./perfil.js";
+import { profileForm, backupPanel, copiasPanel } from "./perfil.js";
 import { passoGrandes } from "./grandes.js";
 import * as G from "../grandes.js";
 
@@ -43,7 +43,7 @@ const TELAS = {
   dados: () => `<div class="stack ab"><header class="ab-topo"><h1 class="glow">Seus dados</h1><p class="muted">O Sistema usa isto para calcular treinos, calorias e provas. Dá para mudar depois, no Perfil.</p></header>
       ${panel("Jogador", profileForm({}, true))}<button class="btn ghost block" data-act="abreInicio">Voltar</button></div>`,
 
-  v2: () => { const g = S.game, li = levelInfo(), n = Object.values(S.days).filter(r => r.workout?.done).length, col = (S.sombras || []).length, it = (S.itens || []).length;
+  v2: () => { const g = S.game, li = levelInfo(), n = Object.values(S.days).filter(r => r.workout?.done).length, col = (S.sombras || []).length, it = (S.itens || []).length, rc = previaRecomeco();
     const tile = (l, v) => `<div class="tile"><div class="lbl">${l}</div><div class="val num">${v}</div></div>`;
     return `<div class="stack ab"><div class="ab-heroi"><div class="ab-anel">${losango(li.rank)}</div><p class="ab-sis">[ O SISTEMA EVOLUIU ]</p>
       <h1 class="glow">Versão 3.0</h1><p class="muted">${esc(S.profile.nome)}, tudo o que você conquistou veio junto.</p></div>
@@ -52,7 +52,10 @@ const TELAS = {
       ${panel("O que muda", `<p style="margin-top:0">Agora um personagem tem <b>uma classe e uma trilha</b>. Você responde às duas perguntas como um jogador novo:</p>
         <ul class="small ab-lista"><li>Outra classe? A sua coleção <b>vira a da classe nova</b>, peça por peça, no mesmo grau e nível.</li>
         <li>A trilha nova <b>segue da etapa em que você está</b> na modalidade dela.</li></ul>`)}
-      <button class="btn primary block ab-ir" data-act="abreClasse">Escolher a classe</button></div>`; },
+      ${rc ? panel("Recomeço limpo", `<ul class="small ab-lista" style="margin:0">${rc.zona ? `<li>${rc.multas ? `${rc.multas} multa${rc.multas > 1 ? "s" : ""} pendente${rc.multas > 1 ? "s" : ""} e a` : "A"} Zona de Penalidade <b>saem</b>.</li>` : ""}
+        ${rc.livres ? `<li>${rc.livres} dia${rc.livres > 1 ? "s" : ""} sem missão até ontem <b>não ${rc.livres > 1 ? "são cobrados" : "é cobrado"}</b>.</li>` : ""}<li>XP, nível e Ouro ficam como estão. A sequência recomeça do zero.</li></ul>`) : ""}
+      <button class="btn primary block ab-ir" data-act="abreClasse">Escolher a classe</button>
+      ${copiasPanel()}</div>`; },
 
   classe: () => `<div class="stack ab">${topo("Qual classe você será?", "Todo caçador tem um jeito de ficar forte. A classe muda a coleção, os poderes e as cores; os treinos, o XP e o Ouro são iguais em todas.")}
       <div>${CLASSES.map(c => cartaClasse(c, `<button class="btn sm ${S.abre.classe === c.id ? "" : "primary"}" data-act="abreEscolheClasse" data-id="${c.id}" aria-label="Escolher ${c.nome}">${S.abre.classe === c.id ? "✔ Escolhida" : "Escolher"}</button>`, S.abre.classe === c.id)).join("")}</div>

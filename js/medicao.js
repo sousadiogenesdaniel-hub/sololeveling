@@ -8,6 +8,7 @@ import { today } from "./util.js";
 import { RANK_ORDER } from "./rank.js";
 import { grant, levelInfo, R, mudancas } from "./game.js";
 import { trackById, progress, rankMedido } from "./tracks.js";
+import { marcarPulados } from "./atrasados.js";
 
 export const nomeTrilha = id => trackById(id)?.nome || id;
 
@@ -18,6 +19,7 @@ export function aplicarMedicao(id, vals) {
   if (r > antes) {
     p.phase = r; p.week = 1; p.sessions = 0; p.lastTestTry = null; delete p.antecipada; delete p.provas; delete p.provasAtras;
     p.atras = { prox: antes, ate: r };
+    marcarPulados(antes, r); // Artefatos e vagas dos ranks pulados vêm aos poucos, nas dungeons
   }
   const ev = grant(0, 0, `Medição de Rank (${nomeTrilha(id)}): rank ${RANK_ORDER[medido]}`);
   return { r, medido, antes, subiu: r > antes, ev: { ...ev, ...mudancas(before, levelInfo()) } };

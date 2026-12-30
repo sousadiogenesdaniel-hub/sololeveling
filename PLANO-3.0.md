@@ -8,13 +8,14 @@ README e no Manual).
 
 ## Decisões gerais
 
-1. **[decidido] Recomeço limpo.**
+1. **[feito] Recomeço limpo** (`recomecoLimpo`, `js/personagens.js`).
    - Parte do backup de 24/12/2026.
    - Saem as penalidades: as multas pendentes e a missão da Zona de Penalidade.
    - Os dias desde então até o recomeço não são cobrados.
    - XP, nível, Ouro e o resto continuam como estavam em 24/12. As perdas das faltas até 24/12 ficam.
    - A sequência recomeça do zero.
-   - Feito no app atual (antes da 3.0), no dia em que o jogador avisar.
+   - Acontece na chegada da versão 2, seja o backup restaurado ou os dados que já estavam no aparelho: se há multa, Zona ou dia sem
+     missão, a tela avisa o que sai. Os prazos das dungeons abertas esperam. Quem está em dia não recomeça: a sequência continua.
 2. **[decidido em 27/12] Classes voltam para a 3.0** (a pausa foi desfeita: elas estão no motor do jogo). Plano em
    `PLANO-CLASSES.md`. **[feito em 29/12, branch `versao-3`]** As cinco classes estão prontas. A branch só vai para a
    main quando o resto da 3.0 estiver pronto: uma migração só do save.
@@ -215,8 +216,8 @@ README e no Manual).
 
 ## Dungeons
 
-32. **[decidido]** As dungeons refletem a trilha do personagem e são difíceis para o nível dele, conforme as
-    características de cada dungeon. O motor de geração vai ser definido em conversa própria, depois.
+32. **[feito]** As dungeons refletem a trilha do personagem e são difíceis para o nível dele, conforme as
+    características de cada dungeon. Motor em `js/motor-dungeon.js` (itens 45 e 49).
 
 ## Em aberto, de antes
 
@@ -282,7 +283,7 @@ README e no Manual).
 44. **[feito]** Itens 9 a 13 (menu): ordem e nomes novos. O **Salão do Saber**, criado depois da lista, entrou logo depois de
     Atividades extras, porque também é do dia a dia. Os endereços antigos (Fotos, Registro de Dungeons, relatório) levam
     para o lugar novo.
-45. **[proposta enviada em 30/12]** Dungeons (item 32): https://claude.ai/artifact/T3e4EAjNXvSxwXPnsfnJbm. Achado que
+45. **[aprovada e feita]** Dungeons (item 32): https://claude.ai/artifact/T3e4EAjNXvSxwXPnsfnJbm. Achado que
     motivou a proposta: os limites de tempo de hoje são fixos (20, 25 e 15 min) e o volume cresce com os máximos, então do
     rank C em diante boa parte das dungeons não cabe no tempo nem sem descanso (circuito comum: 26 min no C, 37 no B, 48 no
     A, 68 no S). O motor novo só é construído depois das respostas às 6 perguntas do documento.
@@ -332,11 +333,17 @@ README e no Manual).
 
 ### Dungeons: respostas do jogador (30/12/2026, noite)
 
-49. **[decidido]** A proposta do motor (item 45) está aprovada, com estas mudanças:
+49. **[feito]** A proposta do motor (item 45) está aprovada, com estas mudanças:
     - **Corrida em dungeon** (fora de Inferno e Trono): até **75% da mais longa dos últimos 30 dias**, sem teto de km nas trilhas até meia
       maratona; nas trilhas com maratona, até 21 km.
     - 1: a Red caça o ponto fraco. 2: a dificuldade se ajusta sozinha. 3: trilha sem corrida pode receber corrida (até 2 km, em 1 de
       cada 5). 4: a **Emergência é sem equipamento só com o modo viagem ligado; fora dele, é com equipamento**. 5: a Estrada de Inferno
       e Trono muda por trilha. 6: sair no meio da Red continua sendo derrota.
+    - **Calibragem:** a meta é vencer cerca de 8 em 10 Comuns, 6 em 10 Difíceis e 4 em 10 Brutais. O simulador de atleta (modelo grosseiro)
+      dá mais que isso (97, 90 e 75%), mas a conta de cabeça com treinos reais indica que apertar mais passaria do ponto. O ajuste
+      automático corrige com os resultados do jogador. Conferir depois das primeiras dungeons de verdade.
+    - Testado: mais de 60 mil dungeons geradas sem quebrar nenhuma regra (tempo, máximos, corrida, pernas, equipamento). Cerca de 3% saem
+      um pouco fora da duração prevista, quase todas no rank E.
+    - Falta testar num celular de verdade, principalmente o GPS dentro da dungeon com a tela apagada.
 50. **[decidido]** Lançar a 3.0 para o jogador começar o dia **31/12/2026** nela: escolher classe e trilha, importar os dados e fazer a
     missão. O recomeço limpo (item 1) acontece na chegada do backup da versão 2.

@@ -326,17 +326,40 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 - **Dungeons nomeadas:** o **Dungeon do Inferno** (abre no rank A, dá o Grimório da Noite Eterna, o 6º livro) e o
   **Dungeon do Trono** (abre no S, dá o Anel do Domínio). Avisam ao abrir e dão 7 dias para escolher o dia. Desafio:
   todas as provas da fase a 110–120% do último máximo, em até 2 séries somadas (sem chegar à meta do próximo teste),
-  100 burpees, 200 afundos, 21 km de corrida e 40 km de bike pelo GPS do app; umas 4 h ou mais. No dia, quem entra
+  100 burpees e 200 afundos (nas trilhas só de corrida, força de corredor no lugar das provas). A Estrada, pelo GPS do app, muda com a
+  trilha: 10 km de corrida e 40 de bike sem corrida na trilha, 15 e 40 na de 10 km, 21 e 40 na de meia, 30 e 50 na de maratona. Umas 4 h ou mais. No dia, quem entra
   não deve a missão diária. Vencer: o item Lendário, +1000 XP e +500 Ouro. 3 chances por rank (a próxima abre 2 a 6
   semanas depois); gastou as 3, volta no rank seguinte; no S, 3 meses depois. Nunca some.
-- **Dungeons:** um por semana, num dia sorteado e sem aviso, com desafio calculado pelos máximos (contra o relógio,
-  circuito ou resistência) e 2 dias para entrar: o dia em que abre e o seguinte, sem contar o descanso (aberta na
-  quinta com descanso na sexta, vai até sábado à meia-noite; entrar no descanso pode, por escolha do jogador). Uma
-  aberta por vez: se a da semana anterior ainda estiver aberta, a nova espera. Fechou pelo prazo (ou uma nomeada se
-  perdeu), a próxima abertura do app mostra o portal se fechando, uma vez só. Normal (73%, opcional: +100 XP, baú Épico+, corpo e chance de item),
-  Red (15%, mais difícil; depois de entrar, sair ou estourar o tempo custa 50 XP) e de Emergência (12%,
-  obrigatório: ignorar ou falhar custa 150 XP e 50 Ouro, sem Zona de Penalidade). Nunca na Zona de Penalidade nem
-  colado numa Dungeon de Rank. Não substitui a missão do dia.
+- **Dungeons:** uma por semana, num dia sorteado e sem aviso, e 2 dias para entrar: o dia em que abre e o seguinte, sem contar
+  o descanso (aberta na quinta com descanso na sexta, vai até sábado à meia-noite; entrar no descanso pode, por escolha do
+  jogador). Uma aberta por vez: se a da semana anterior ainda estiver aberta, a nova espera. Fechou pelo prazo (ou uma nomeada
+  se perdeu), a próxima abertura do app mostra o portal se fechando, uma vez só. Normal (73%, opcional: +100 XP, baú Épico+,
+  corpo e chance de item), Red (15%, caça o ponto fraco; depois de entrar, sair ou estourar o tempo custa 50 XP) e de Emergência
+  (12%, curta e obrigatória: ignorar ou falhar custa 150 XP e 50 Ouro, sem Zona de Penalidade). Nunca na Zona de Penalidade nem
+  colada numa Dungeon de Rank. Não substitui a missão do dia.
+- **Motor das dungeons (3.0, `js/motor-dungeon.js`):** monta cada dungeon na hora, pela trilha e pelos números do jogador.
+  - **Dificuldade**, sorteada e revelada na entrada: Comum 50%, Difícil 35%, Brutal 15% (a Red só Difícil 60% ou Brutal 40%). Muda o
+    volume por exercício (3, 3,5 ou 4 vezes o máximo) e a folga de tempo (50, 60 ou 70% do tempo é trabalho). Difícil e Brutal pagam
+    +25% e +50% de XP e dão +15 e +30 de sorte no baú.
+  - **Tempo calculado, nunca fixo:** a soma do trabalho de cada exercício dividida pela densidade. A normal fica em 15 a 30 min, a Red em
+    30 a 40 e a de Emergência em 8 a 12 (quem está começando pega mais curtas; corridas longas passam disso).
+  - **10 formatos:** contra o relógio, circuito, resistência, escada, a cada minuto (com contador, som e vibração), séries pesadas
+    (descanso contado), tiros de corrida, contra-relógio de corrida, híbrida (corrida e força) e força de corredor.
+  - **O máximo de cada exercício** vem da prova; sem prova, da mais parecida; sem nenhuma, de metade da meta do rank.
+  - **Ponto fraco:** a Red abre com o exercício (ou a corrida) mais longe da meta do rank.
+  - **Ajuste automático:** vencer com mais de 15% de sobra deixa a próxima 4% mais pesada (2% nos formatos com ritmo próprio); perder,
+    6% mais leve. Vai de −20% a +30% e é de cada personagem.
+  - **Poupa o corpo:** no dia de treino longo ou no seguinte, sem corrida e sem pernas; o grupo treinado ontem pesa menos no sorteio.
+  - **Corrida:** até 75% da mais longa dos últimos 30 dias (até 21 km nas trilhas com maratona). Trilha sem corrida pode receber até
+    2 km, em cerca de 1 de cada 5. O GPS mede cada trecho **dentro da dungeon** ("Correr agora"), marca sozinho ao chegar na distância e
+    pausa entre os trechos; tiro fora do tempo não conta e pode ser refeito. Se o GPS falhar (ou em esteira), dá para marcar à mão.
+    No fim, a corrida vira uma atividade do dia.
+  - **Com ou sem equipamento:** se o desafio pede barra, paralelas, banco ou academia, a entrada oferece as duas versões, com o mesmo
+    formato e dificuldade. A de Emergência não dá escolha: com equipamento, e sem no modo viagem.
+  - Dungeon aberta por uma versão antiga do app é refeita com o motor novo, na mesma dificuldade; em andamento, termina como estava.
+- **Prêmios atrasados (3.0, `js/atrasados.js`):** quem pula ranks na Medição recebe o que pulou aos poucos: cada dungeon vencida traz,
+  além do prêmio normal, um Artefato garantido e corpos extras desses ranks, do mais baixo para o mais alto, num ritmo que zera
+  tudo dentro do rank atual. O que não couber continua no próximo.
 - **Chefe da Dungeon de Rank:** o card mostra o chefe com barra de vida; cada prova é uma parte da vida dele.
 - **Impulso:** bateu a vontade de um vício, o Sistema dá na hora um desafio de 1 a 10 min; os 3 primeiros do dia dão
   +15 XP e todos contam para títulos.
@@ -351,21 +374,6 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   cima da hora). Até 2 por mês; dá para cancelar antes de começar. Na Zona de Penalidade só vale com o modo
   viagem ligado (app Android 3.0). Prova: modo viagem
   ativo em algum dia entre a noite do passe e o dia seguinte ao fim; sem isso, o Sistema cobra 200 XP e 200 Ouro.
-- **Conteúdo das dungeons:** cada dungeon sorteia calistenia, corrida ou as duas, pela trilha (Calistenia:
-  55% só calistenia, 30% as duas, 15% só corrida; Corrida: o inverso; outra trilha, como a Academia: 45/30/25). A corrida é feita
-  rastreando pelo GPS em Atividades depois de entrar, dentro do tempo da dungeon. A distância vem da corrida mais
-  longa dos últimos 60 dias pelo GPS (ou da prova "Correr sem parar", ou 2 km para começar), vezes o fator do tipo
-  (Red ×1,3, Emergência ×0,85); o tempo é a distância no seu ritmo × 1,25.
-- **Dificuldade das dungeons (2.6.2):** sorteada quando a dungeon abre e revelada na entrada: Comum 50%, Difícil 35%
-  (+25% de volume na parte de força, no mesmo tempo) e Brutal 15% (+50%). A Red nunca é Comum (Difícil 60%, Brutal
-  40%). A corrida não muda. Difícil e Brutal pagam +25% e +50% de XP e dão +15 e +30 de sorte no baú. O circuito
-  de peso do corpo pede 60% do seu máximo por rodada (era 50%).
-- **Versão academia das dungeons (2.6.1):** numa trilha com Academia, a entrada pergunta como
-  fazer a parte de força: peso do corpo (em qualquer lugar) ou academia. O modo sorteado, a dificuldade e a corrida
-  são os mesmos. Na Comum: contra o relógio, 3 levantamentos (supino, agachamento, desenvolvimento, remada) a ~70%
-  do máximo estimado, 30 reps cada (Red 39, Emergência 26), limite 25 min (Red 28); circuito, supino com halteres,
-  leg press e puxada na polia com a carga do treino, 12 reps (Red 14), mais prancha; resistência, prancha e
-  agachamento livre a ~60% do máximo, 50 reps. Os levantamentos com carga somam na carga levantada dos Contadores.
 - **Proporções do V** (Evolução, js/proporcoes.js): quatro blocos com o valor atual, a faixa e o alvo de
   **ombro ÷ cintura** (alvo 1,618; faixa alvo 1,55–1,70), **cintura ÷ altura** (alvo 0,45; faixa 0,40–0,47; 0,50 é o
   limite de saúde), **cintura ÷ tórax** (alvo 0,72; faixa 0,68–0,76) e **% de gordura** (alvo 12%, faixa 10–13% para
