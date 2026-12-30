@@ -23,7 +23,7 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 
 - **Treino concluído:** +100 XP e +100 Ouro. Todas as séries marcadas: +20 XP.
 - **Medidas do dia** (peso e abdômen): +5 XP. **Condição** de um dia registrada inteira (sono, celular na cama,
-  energia e foco), até o dia seguinte: +5 XP, seja qual for a resposta. **Medidas semanais:** +15 XP cada, até 2 por semana. **Dia dentro
+  energia e os campos seus marcados como "todo dia"), até o dia seguinte: +5 XP, seja qual for a resposta e o número de campos. **Medidas semanais:** +15 XP cada, até 2 por semana. **Dia dentro
   da meta de calorias:** +20 XP.
 - **Gasto do dia** (Início, Comida e Evolução): repouso × 1,2 + a soma de tudo o que foi feito: missão, atividades extras,
   Dungeon de Campo, as outras dungeons (a parte de força pelos itens marcados como feitos, do mesmo jeito que o treino
@@ -380,6 +380,15 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   **Noite / toque de recolher** (das 20h às 5h; as de até 90 caracteres também vão para a tela do toque de recolher). Da
   segunda abertura do dia em diante, as suas mensagens se alternam com frases da classe (8 por classe, em rodízio). Liga
   e desliga em Perfil → Meu porquê. Tudo fica só no aparelho.
+- **Condição** (Mais → Condição): sono, celular na cama e energia vêm prontos, e você cria até 12 campos seus: número (com
+  unidade), escala de 3 níveis, sim ou não, ou horário. Cada campo diz o que é bom (maior, menor, faixa; até, a partir ou
+  entre horários; "sim" ou "não"), se vale para o dia ou para a noite anterior e se é para preencher todo dia. Dá para
+  editar, pausar (o histórico fica) e apagar (some com ele). Cada campo ganha um quadro do ano. **Análises:** frases que
+  cruzam cada campo com a missão, as séries no alvo, as calorias, a proteína, os outros campos, o peso e o abdômen da
+  semana e os dias da semana ("Depois de noites com sono de 7 a 9 h, você cumpriu a missão em 95% dos dias cobrados; nas
+  outras, em 71%"). Um cruzamento só entra com 14 dias ou mais com os dois dados (8 semanas, no peso e no abdômen) e só
+  aparece se passar num controle de falsas descobertas (Benjamini-Hochberg, 10%), porque são dezenas de comparações de
+  uma vez. As três mais fortes também aparecem em Evolução. Sem penalidade.
 - **Diário** (Mais → Diário): escrita livre, por data, com o dia em volta (missão, impulsos vencidos, sono). Não dá XP:
   é um lugar fora do jogo. Protegido por um PIN de 4 a 8 números e guardado criptografado (AES-GCM, chave tirada do PIN
   por PBKDF2): o backup leva o diário embaralhado. Sem o PIN não há como recuperar; dá só para apagar e começar de
@@ -467,6 +476,7 @@ js/app.js, core.js                        inicialização, rotas e eventos
 js/store.js                               estado e fotos no IndexedDB
 js/game.js                                XP, nível, rank, Ouro, fechamento dos dias, penalidades
 js/tracks.js                              trilhas, fases, exercícios e progressão de carga
+js/condicao.js, analises.js                campos da Condição e os cruzamentos com missão, dieta, peso e fita
 js/saber.js, grandes.js                   Salão do Saber (estudos, Anki, prova final) e Grandes Prêmios
 js/carga.js                               academia: máximo estimado, provas × o peso e carga de cada exercício
 js/rank.js, principal.js                  trilha principal, rank do jogador, promoção, Medição e mínimo semanal

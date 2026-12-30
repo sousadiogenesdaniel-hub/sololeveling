@@ -1,4 +1,5 @@
 // Início: resumo rápido do dia
+import { exigidos } from "../condicao.js";
 import { nativeStatus, atualizacao } from "../native.js";
 import { views, actions, refresh } from "../core.js";
 import { S, photos } from "../store.js";
@@ -184,7 +185,7 @@ function reminders() {
   const t = today(), d = S.days[t] || {}, items = [];
   if (emViagemDia(t) ? !d.abdomen : !d.peso || !d.abdomen) items.push([emViagemDia(t) ? "Registrar o abdômen de hoje" : "Registrar peso e abdômen de hoje", `+${R.medidasXp} XP`, "medidas", "Registrar", emViagemDia(t) ? "modo viagem: só a fita, sem balança" : ""]);
   if (condicaoPendente(addDays(t, -1))) items.push(["Registrar a Condição de ontem", `+${R.condicaoXp} XP`, "condicao/ontem", "Registrar", "vale só até hoje"]);
-  if (condicaoPendente(t)) items.push(["Registrar a Condição de hoje", `+${R.condicaoXp} XP`, "condicao/hoje", "Registrar", "sono, celular na cama, energia e foco; vale até amanhã"]);
+  if (condicaoPendente(t)) items.push(["Registrar a Condição de hoje", `+${R.condicaoXp} XP`, "condicao/hoje", "Registrar", `${exigidos(t).map(c => c.nome.toLowerCase()).slice(0, 5).join(", ")}${exigidos(t).length > 5 ? "…" : ""}; vale até amanhã`]);
   if (faltaEscolher() && S.grandes?.avisado) items.push([quantos() ? `Grandes Prêmios: faltam ${5 - quantos()}` : "Escolher os seus Grandes Prêmios", "", "grandes", "Escolher", "cinco na vida inteira, um por rank"]);
   const est = lembreteSaber(); if (est) items.push([est.txt, premioSaber(), "saber", "Estudar", est.det]);
   if (ontemPendente(t)) items.push(["Estudo de ontem sem registro", "", "saber", "Corrigir", "se você fez, ainda dá para registrar hoje"]);

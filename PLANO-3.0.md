@@ -286,3 +286,13 @@ README e no Manual).
     motivou a proposta: os limites de tempo de hoje são fixos (20, 25 e 15 min) e o volume cresce com os máximos, então do
     rank C em diante boa parte das dungeons não cabe no tempo nem sem descanso (circuito comum: 26 min no C, 37 no B, 48 no
     A, 68 no S). O motor novo só é construído depois das respostas às 6 perguntas do documento.
+
+### Condição (30/12/2026, feita na branch `versao-3`)
+
+46. **[feito]** Itens 14 a 17. Campos do jogador (até 12) com os 4 tipos, o que é bom, noite ou dia, e "preencher todo dia"
+    (desligado, o campo não entra na conta dos +5 XP: serve para o que só acontece às vezes). Editar, pausar (guarda o
+    histórico) e apagar (some com ele). Quem já registrava o Foco ganha o campo Foco com o histórico inteiro.
+    - As análises cruzam cada campo com missão, séries no alvo, calorias, proteína, os outros campos, o peso e o abdômen
+      da semana e os dias da semana. Só mostram o que passa num controle de falsas descobertas (10%), porque são dezenas
+      de comparações de uma vez. Medido com dados aleatórios: cerca de 9 em 10 telas sem nenhuma pista falsa.
+    - As três pistas mais fortes também aparecem em Evolução.

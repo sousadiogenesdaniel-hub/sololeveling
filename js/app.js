@@ -1,4 +1,5 @@
 // O Sistema — inicialização, rotas e delegação de eventos
+import { migrarCondicao } from "./condicao.js";
 import { momento } from "./momentos.js";
 import { $, $$, today } from "./util.js";
 import { S, load, save } from "./store.js";
@@ -48,6 +49,7 @@ function render() {
   if (!S.profile) { nav.classList.add("hidden"); app.innerHTML = onboarding(); return; }
   nav.classList.remove("hidden");
   if (migrarKcal()) save(); // gasto dos treinos pelo conteúdo (2.5.1)
+  if (migrarCondicao()) save(); // o Foco vira um campo do jogador (3.0)
   if (migrarEtapa80()) save(); // regra dos 80% na etapa (2.6.8)
   if (acertarPasses()) save(); // passe de viagem: confere o modo viagem ou cobra (2.6.9)
   if (aplicarFoco(today(), obrigaPrincipal() ? principalId() : null)) save(); // com 2+ trilhas: a trilha do treino de hoje

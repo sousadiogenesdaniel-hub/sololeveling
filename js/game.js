@@ -1,4 +1,5 @@
 // Regras do Sistema: XP, nível, rank, Ouro, fechamento dos dias, Zona de Penalidade.
+import { diaCompleto } from "./condicao.js";
 import { S, day, save } from "./store.js";
 import { today, addDays, weekday, daysBetween, fmt, fmtDate, parseDay } from "./util.js";
 import { progress, currentPhase, currentTrack, todasConcluidas, earlyFrom, advanceQueue, SESSIONS_PER_STAGE, ETAPA_ALVO, trackById } from "./tracks.js";
@@ -233,13 +234,12 @@ export function migrarKcal() {
 }
 
 // ---- Condição ------------------------------------------------------------------------------
-// Os 4 itens de um dia registrados (sono, celular na cama, energia e foco) valem +5 XP, uma vez por dia, se
-// registrados até o dia seguinte. O XP não depende das respostas: é pelo hábito de registrar.
-export const condicaoCompleta = c => !!c && c.sono != null && !!c.cama && !!c.energia && !!c.foco;
-export const condicaoPendente = d => !!S.profile && d >= (S.profile.criado || d) && !S.days[d]?.condXp && !condicaoCompleta(S.days[d]?.cond);
+// Um dia registrado inteiro (sono, celular na cama, energia e os campos seus marcados como "todo dia") vale +5 XP, uma vez
+// por dia, se registrado até o dia seguinte. O XP não depende das respostas nem do número de campos: é pelo hábito.
+export const condicaoPendente = d => !!S.profile && d >= (S.profile.criado || d) && !S.days[d]?.condXp && !diaCompleto(S.days[d]?.cond, d);
 export function premiarCondicao(d) {
   const rec = S.days[d], t = today();
-  if (!rec || rec.condXp || !condicaoCompleta(rec.cond) || d > t || d < addDays(t, -1)) return null;
+  if (!rec || rec.condXp || !diaCompleto(rec.cond, d) || d > t || d < addDays(t, -1)) return null;
   rec.condXp = true;
   return grant(R.condicaoXp, 0, `Condição de ${d === t ? "hoje" : "ontem"} registrada`, t);
 }

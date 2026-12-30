@@ -77,7 +77,7 @@ export function attendanceBoard() {
 // Cores da dieta: verde = na meta ou até 100 kcal acima (a margem de erro de registro, a mesma tolerância que
 // não tira XP); amarelo = de 101 a 200 kcal acima; vermelho = mais de 200 kcal acima.
 const MARGEM = R.dietaTolerancia, AMARELO_ATE = 200;
-function dieta(d) {
+export function statusDieta(d) {
   const rec = S.days[d], meta = rec?.dietaMeta || S.profile?.metaKcal, kcal = Math.round(totals(rec?.meals || mealsOf(d)).kcal);
   const loja = cotaKcal(d) > 0, descanso = isRestDay(d), acima = meta ? kcal - meta : 0;
   const st = d === today() ? "hoje" : loja || descanso ? "rest" : !meta || kcal <= 0 ? "none"
@@ -88,8 +88,8 @@ export function dietBoard() {
   if (!S.profile?.metaKcal) return "";
   const b = yearBoard({
     key: "dieta",
-    statusOf: d => dieta(d).st,
-    titleOf: d => { const x = dieta(d), k = `${fmt(x.kcal)} de ${fmt(x.meta)} kcal`;
+    statusOf: d => statusDieta(d).st,
+    titleOf: d => { const x = statusDieta(d), k = `${fmt(x.kcal)} de ${fmt(x.meta)} kcal`;
       return x.st === "ok" ? (x.acima > 0 ? `${fmt(x.acima)} kcal acima, na margem de erro (${k})` : `dentro da meta (${k})`)
         : x.st === "warn" || x.st === "bad" ? `${fmt(x.acima)} kcal acima da meta (${k})` : x.st === "hoje" ? "hoje, em aberto"
         : x.loja ? "comprou na Loja" : x.descanso ? "descanso" : "sem registro"; },
@@ -99,7 +99,7 @@ export function dietBoard() {
   let seq = 0;
   for (let i = 1, d = today(); i < 400; i++) {
     d = iso(new Date(parseDay(today()).getTime() - i * 864e5)); if (d < startDay()) break;
-    const st = dieta(d).st; if (st === "ok") seq++; else if (st !== "rest") break;
+    const st = statusDieta(d).st; if (st === "ok") seq++; else if (st !== "rest") break;
   }
   return panel("Dieta", `
     <div class="grid3" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px">
