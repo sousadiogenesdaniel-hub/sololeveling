@@ -299,7 +299,7 @@ export function grandePremioFx(rank, nome, url) {
       <path class="racha" d="M60 66l-8 20 14 12-12 16 9 26M14 92l20 8 8-8M106 110l-18-6-10 9" fill="none" stroke="#fff" stroke-width="2.5"/><text x="60" y="118" text-anchor="middle" font-size="42" font-weight="800" fill="currentColor">${rank}</text></svg></div>
     <div class="gpx-cacos">${cacos}</div><div class="gpx-clarao"></div>
     <div class="gpx-moldura">${url ? `<img src="${url}" alt="">` : `<span class="gpx-los"><b>${rank}</b></span>`}</div>
-    <div class="gpx-nome">${esc(nome)}</div><div class="gpx-sub">Grande Prêmio do rank ${rank} · é seu, vá buscar</div></div>`, 9000);
+    <div class="gpx-nome">${esc(nome)}</div><div class="gpx-sub">Grande Prêmio do rank&nbsp;${rank}<br>É seu, vá buscar</div></div>`, 9000);
 }
 
 // Dungeon que se fechou pelo prazo (ou foi perdida): o portal gira, encolhe até um ponto e some num clarão
