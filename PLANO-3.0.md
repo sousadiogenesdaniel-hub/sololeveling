@@ -329,3 +329,14 @@ README e no Manual).
     - O treino no dia de descanso continua; o segundo treino de outra trilha saiu junto com as secundárias.
     - Depois do rank S, a missão continua na etapa final, com semana leve a cada 4.
     - Falta testar num celular de verdade.
+
+### Dungeons: respostas do jogador (30/12/2026, noite)
+
+49. **[decidido]** A proposta do motor (item 45) está aprovada, com estas mudanças:
+    - **Corrida em dungeon** (fora de Inferno e Trono): até **75% da mais longa dos últimos 30 dias**, sem teto de km nas trilhas até meia
+      maratona; nas trilhas com maratona, até 21 km.
+    - 1: a Red caça o ponto fraco. 2: a dificuldade se ajusta sozinha. 3: trilha sem corrida pode receber corrida (até 2 km, em 1 de
+      cada 5). 4: a **Emergência é sem equipamento só com o modo viagem ligado; fora dele, é com equipamento**. 5: a Estrada de Inferno
+      e Trono muda por trilha. 6: sair no meio da Red continua sendo derrota.
+50. **[decidido]** Lançar a 3.0 para o jogador começar o dia **31/12/2026** nela: escolher classe e trilha, importar os dados e fazer a
+    missão. O recomeço limpo (item 1) acontece na chegada do backup da versão 2.
