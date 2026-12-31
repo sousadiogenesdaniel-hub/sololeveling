@@ -463,6 +463,11 @@ correndo** registra a saída no local, e a missão fecha em **Cheguei em casa: f
 missão fechada na virada do dia, com o que o GPS mediu, se o tempo mínimo foi cumprido. Quem sai e não chega ao local fica com
 uma corrida comum nas atividades extras, e a missão continua aberta. O treino no dia de descanso não tem essa opção.
 
+**Corrida faltando na saída:** com a corrida medida pelo GPS incompleta, "Bater ponto: saída" pergunta antes de fechar (sair
+e voltar correndo, fechar assim mesmo ou continuar no local). Fechou sem querer? Até a meia-noite dá para completar: pelo botão
+"Completar a corrida com o GPS" na Missão ou marcando "Foi a corrida da missão de hoje" numa corrida de Atividades extras. Os
+km somam com os que já havia, e a missão é refeita: entra só o que faltou (XP de todas as séries, etapa, calorias), uma vez.
+
 **Chuva forte:** o botão "Verificar clima" consulta a previsão (Open-Meteo, com coordenadas arredondadas): o agora,
 a última hora e a próxima (de 15 em 15 min) e a previsão do dia. Se confirmar chuva forte, libera o treino em casa:
 25 min no cronômetro, todas as séries e uma selfie no final. Se a previsão não vir a chuva que está caindo, dá para

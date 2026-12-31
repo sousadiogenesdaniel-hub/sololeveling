@@ -356,3 +356,5 @@ README e no Manual).
     - Falta testar num celular de verdade.
 52. **[feito em 31/12, a pedido do jogador]** Guardar um rastreamento em pausa para ligar outro: a Dungeon de Campo pausada não trava mais a
     corrida da missão. Um guardado por vez; retoma, finaliza ou desiste em Atividades extras.
+53. **[feito em 31/12, a partir de um erro do jogador]** O ponto de saída pergunta antes de fechar a missão com corrida faltando, e a corrida
+    pode ser completada depois da saída, no mesmo dia, sem pagar nada em dobro.

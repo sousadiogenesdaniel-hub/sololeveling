@@ -6,7 +6,7 @@ import { views, actions, refresh } from "../core.js";
 import { S, photos } from "../store.js";
 import { today, fmt, signed, addDays, daysBetween, WEEKDAYS, esc, fmtDate, fmtShort } from "../util.js";
 import { header, panel, modal, xpIco, ouroIco } from "../ui.js";
-import { trocaDoDia, mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, semanalDaXp, diaDeMedirHoje, medicaoAtrasada, levelInfo } from "../game.js";
+import { trocaDoDia, mealsOf, totals, spent, gastoPartes, kcalFaixas, emViagemDia, isRestDay, isObligated, inPenalty, pendingDebts, daysToShop, monthDebt, weightOn, weightGoal, cotaKcal, R, condicaoPendente, semanalDaXp, diaDeMedirHoje, medicaoAtrasada, levelInfo, minDepois } from "../game.js";
 import { workoutFor, currentPhase, progress, testStatus, trackFinished, earlyFrom, medicaoStatus, SESSIONS_PER_STAGE, dungeonRankAberta } from "../tracks.js";
 import { portaoAberto, TIPOS, PENA, NOMEADOS, nomeados, emergenciaAmanha } from "../portoes.js";
 import { podeFolga, HP } from "../premios.js";
@@ -15,7 +15,7 @@ import { RANK_COLORS } from "../fx.js";
 import { tituloAtual, corRar } from "../conquistas.js";
 import { recadoDoDia, nomeSombra, catBase, sombras } from "../colecao.js";
 import { arteCol } from "../arte-colecao.js";
-import { ATIV } from "./extras.js";
+import { ATIV, corridaIncompleta } from "./extras.js";
 import { bauPendente } from "../recompensas.js";
 import { faltaEscolher, quantos } from "../grandes.js";
 import { ontemPendente } from "../saber.js";
@@ -124,7 +124,7 @@ function questCard() {
   if (!S.track) return panel("O Sistema está esperando", `<p style="margin-top:0">Escolha uma trilha para o jogo começar. Até lá, nenhuma missão é cobrada.</p>
     <a class="btn primary block" href="#/treino">Escolher a trilha</a>`, "portao");
   if (w?.done) return panel("Missão diária", `<p class="mid ok">✔ Concluída</p>
-    <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin} min · ~${w.kcal} kcal</p>${barraRank(false)}`, "good");
+    <p class="muted small">${esc(w.plano.titulo)} · ${w.durMin + minDepois(t, w)} min · ~${w.kcal} kcal</p>${S.tracking?.missao || corridaIncompleta(t) ? `<a class="btn block" style="margin-bottom:10px" href="#/treino">🏃 ${S.tracking?.missao ? "Abrir a corrida" : "Completar a corrida de hoje"}</a>` : ""}${barraRank(false)}`, "good");
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
     <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>${barraRank(false)}`);
   const dividido = !!w?.partes && !w.in; // 1ª parte feita, falta a 2ª

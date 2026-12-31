@@ -185,9 +185,18 @@ export function duracaoPlano(plan, fase = 0) {
 }
 // Até 2 h por sessão (esquecer o ponto de saída não vira gasto), a não ser que o próprio treino peça mais: um longão,
 // ou a Dungeon de Rank de corrida, até 4 h.
+// Minutos da corrida da missão feitos depois do ponto de saída (a corrida completada mais tarde, no mesmo dia)
+export function minDepois(date, w) {
+  const fim = w === S.days[date]?.workout && w.done ? w.rota?.fim ?? w.out?.t : null; if (!fim) return 0;
+  return Math.round((S.days[date].extras || []).filter(e => e.missao && e.dados?.tempo).reduce((n, e) => {
+    const ini = e.gps?.ini ?? (e.salvo ? e.salvo - e.dados.tempo * 60000 : 0);
+    return n + (ini ? Math.min(e.dados.tempo, Math.max(0, (ini - fim) / 60000 + e.dados.tempo)) : 0);
+  }, 0));
+}
 export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
   const longa = !w.plano?.itens?.length && temTag("corrida", w.trackId || S.track?.id) ? 240 : 120;
-  let dur = Math.min(Math.max(0, w.durMin || 0), longa);
+  const durMin = Math.max(0, w.durMin || 0) + minDepois(date, w);
+  let dur = Math.min(durMin, longa);
   const hora = tmb(date) / 24, k = (met, min) => (met - 1) * hora * min / 60;
   const itens = w.plano?.itens || [], tid = w.trackId || S.track?.id;
   if (!itens.length) return Math.round(k(w.indoor ? MET_INDOOR : metModo(tid), dur));
@@ -211,7 +220,7 @@ export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
     if (feito) for (const [min, met] of partesItem(it, fase)) partes.push([min * feito, met]);
   });
   const ativo = partes.reduce((n, [m]) => n + m, 0);
-  dur = Math.min(Math.max(0, w.durMin || 0), Math.max(120, ativo + 45));
+  dur = Math.min(durMin, Math.max(120, ativo + 45));
   const f = ativo > dur ? dur / ativo : 1;
   return Math.round(partes.reduce((n, [m, met]) => n + k(met, m * f), 0) + k(MET_LEVE, Math.max(0, dur - ativo)));
 }
@@ -510,6 +519,14 @@ export function completeWorkout(date = today()) {
   if (w.full && !w.hit) events.push(avisoAlvo(w, lowSets, verdes, n));
   if (w.etapa) avancarEtapa(w.trackId || S.track?.id, events);
   save();
+  return events;
+}
+// A corrida foi completada depois do ponto de saída: refaz a conta das séries e dá só o que faltou (nunca tira nada)
+export function reavaliarMissao(date = today()) {
+  const w = S.days[date]?.workout, events = []; if (!w?.done || w.plano?.modo) return events;
+  const { full, etapa } = w; contarSeries(w);
+  if (w.full && !full) events.push(grant(R.completoXp, 0, "Todas as séries concluídas", date));
+  if (w.etapa && !etapa) { events.push({ motivo: "O treino passou a contar para a etapa", xp: 0, gold: 0 }); avancarEtapa(w.trackId || S.track?.id, events); }
   return events;
 }
 // O 1º treino normal de uma trilha nova encerra a Medição de Rank como missão padrão (ela continua disponível)

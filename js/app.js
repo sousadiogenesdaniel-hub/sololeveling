@@ -10,7 +10,7 @@ import { fecharDias, trocaDevida } from "./personagens.js";
 import { showEvents, toast, aviso } from "./ui.js";
 import { celebrate, porqueFx } from "./fx.js";
 import "./views/home.js";
-import { fecharVolta } from "./views/treino.js";
+import { fecharVolta, acertarCorrida } from "./views/treino.js";
 import "./views/comida.js";
 import "./views/outros.js";
 import "./views/evolucao.js";
@@ -150,6 +150,7 @@ async function aoAbrir(sempre = false, abrindo = false) {
     if (r || sempre) render();
     if (r instanceof Promise) await r;
     if (volta) { await volta.mostrar(); render(); }
+    const corrida = acertarCorrida(); if (corrida) { render(); await corrida.mostrar(); }
     if (await avisosDoSistema()) render();
   } finally { avisando = false; }
 }
