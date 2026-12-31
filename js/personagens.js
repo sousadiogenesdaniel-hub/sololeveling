@@ -68,7 +68,7 @@ export function apagarNovo(id) {
 export function motivoSemTroca(t = today()) {
   const d = S.days[t] || {};
   if (inPenalty()) return "Você está na Zona de Penalidade. Pague a multa e cumpra o treino da Zona com este personagem antes de trocar.";
-  if (S.tracking) return "Há uma atividade em andamento. Termine ou descarte a atividade primeiro.";
+  if (S.tracking || S.guardado) return "Há uma atividade em andamento ou guardada. Termine ou descarte a atividade primeiro.";
   if (["workout", "treino2"].some(k => d[k] && !d[k].done && (d[k].in || d[k].partes))) return "Há um treino em andamento. Termine ou cancele o treino primeiro.";
   if (portaoAberto()?.status === "ativo" || Object.values(nomeados()).some(g => g.status === "ativo")) return "Há uma dungeon em andamento. Termine a dungeon primeiro.";
   if (isObligated(t) && !d.workout?.done && !S.viagem) return "A troca abre depois da missão de hoje: quem começou o dia termina o dia.";
@@ -87,7 +87,7 @@ export function pedirTroca(id, t = today()) {
   return true;
 }
 export const trocaPedida = () => S.troca && personagens().some(p => p.id === S.troca.para) ? S.troca : null;
-export const trocaDevida = (t = today()) => { const x = trocaPedida(); return !!x && t >= x.vale && !S.tracking; };
+export const trocaDevida = (t = today()) => { const x = trocaPedida(); return !!x && t >= x.vale && !S.tracking && !S.guardado; };
 
 // Veste o personagem `id` a partir do dia `d`
 function entrar(id, d) {
@@ -109,7 +109,7 @@ function entrar(id, d) {
 export function fecharDias() {
   const x = S.troca; let r = [], chegou = null, caiu = false;
   if (x && today() >= x.vale) {
-    if (S.tracking) return { report: [], chegou, caiu }; // atividade atravessou a meia-noite: espera ela terminar
+    if (S.tracking || S.guardado) return { report: [], chegou, caiu }; // atividade atravessou a meia-noite: espera ela terminar
     r = processDays(x.vale); delete S.troca;
     if (inPenalty()) caiu = true; else chegou = entrar(x.para, x.vale);
   }
@@ -118,7 +118,7 @@ export function fecharDias() {
 // Sem esperar o dia seguinte: só na importação de um backup, num dia que ainda não tem dono
 export function trocarHoje(id) {
   const d = S.days[today()] || {};
-  if (inPenalty() || S.tracking || d.workout || d.treino2 || (d.extras || []).length) return false;
+  if (inPenalty() || S.tracking || S.guardado || d.workout || d.treino2 || (d.extras || []).length) return false;
   fecharDias(); if (inPenalty()) return false;
   return !!entrar(id, today());
 }

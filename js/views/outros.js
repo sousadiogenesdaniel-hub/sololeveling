@@ -26,7 +26,7 @@ views.mais = () => {
     ${item("personagens", "🎭", "Personagens", npg > 1 ? `Salão com ${npg} personagens: trocar ou criar outro` : "A sua classe e a sua trilha; criar outro", S.troca ? `<span class="chip warn">Troca amanhã</span>` : "")}
     ${item("condicao", "🌙", "Condição", "Sono, energia, celular na cama e o que mais você quiser acompanhar")}
     ${item("medidas", "📏", "Medidas", "Peso, abdômen, medidas da semana e fotos")}
-    ${item("extras", "🚶", "Atividades extras", "Caminhada, bike, esporte... somam no gasto do dia", S.tracking ? `<span class="chip warn">Ao vivo</span>` : "")}
+    ${item("extras", "🚶", "Atividades extras", "Caminhada, bike, esporte... somam no gasto do dia", S.tracking ? `<span class="chip warn">Ao vivo</span>` : S.guardado ? `<span class="chip">Guardada</span>` : "")}
     ${item("saber", "📚", "Salão do Saber", "Livros, cursos, Anki e provas: a INT da Janela de Status", estudoChip())}
     ${item("portao", "🌀", "Dungeons", "Uma por semana, sem aviso; as do Inferno e do Trono; e o registro das vencidas", portao ? `<span class="chip warn">Aberta</span>` : vencidas ? `<span class="chip">${vencidas}</span>` : "")}
     ${item("titulos", "🏆", "Salão dos Títulos", "Títulos por raridade, do Comum ao Mítico")}

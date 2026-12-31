@@ -9,7 +9,7 @@ import { TRACKS, trackById, currentTrack, currentPhase, progress, workoutFor, pr
   nomeDungeonRank, CHEFE_DIAS, chefeAtrasado, medicaoStatus, provasMedicao, medicaoHoje, rankMedido, propV, vOk, V_DIAS, V_MIN,
   GRUPOS_TRILHA, linhaCorrida, gravarParte, PARTE_VALE, ehCarga, ehTempo, temTag, SEM_BARRA_ALTA } from "../tracks.js";
 import { nomeTrilha, aplicarMedicao, pularMedicao, vencerAtrasado, falhouAtrasado } from "../medicao.js";
-import { premiarAtividades, corridaMissao, marcarCorrida, ligarTrecho, fecharTrecho, soltarCorridas, trechoAoVivo, corridaEmAtividades, trechosTxt, mostrador, medidorVivo } from "./extras.js";
+import { premiarAtividades, corridaMissao, marcarCorrida, ligarTrecho, fecharTrecho, soltarCorridas, trechoAoVivo, corridaEmAtividades, trechosTxt, mostrador, medidorVivo, abrirVaga, guardadoTxt } from "./extras.js";
 import { statusList, avaliacaoLiberada, avaliacaoForm, provasHoje, avaliouHoje } from "./avaliacao.js";
 import { camposProva, lerProva, metaEmKg, cargaSugerida, registrarCargas } from "../carga.js";
 import { posMissao } from "../recompensas.js";
@@ -574,6 +574,7 @@ function feitoCard(w, seg = false) {
       <div class="tile"><div class="lbl">${w.plano.modo ? "Tipo" : "Séries"}</div><div class="val">${w.plano.modo ? MODOS[w.plano.modo].icone : w.hit ? "No alvo" : w.etapa ? `${w.exAlvo.verdes}/${w.exAlvo.total} no alvo` : w.full ? "Abaixo" : "Parcial"}</div></div></div>
     <p class="small muted">${w.indoor ? "Treino indoor validado pelo clima." : `Ponto: entrada ${fmtTime(w.in.t)} (${fmt(w.in.dist / 1000, 1)} km de casa) · saída ${fmtTime(w.out.t)} (${fmt(w.out.dist / 1000, 1)} km)${w.partes?.length > 1 ? `. Dividido em duas partes: ${w.partes.map(x => `${x.min} min`).join(" + ")}` : ""}`}
     ${!seg && trechosTxt() ? `<br>🏃 Corrida medida pelo GPS: ${trechosTxt()}.` : ""}
+    ${S.guardado ? `<br>${guardadoTxt()}. <a href="#/extras">Retomar</a>` : ""}
     ${seg ? "<br>Não é a missão: as calorias entraram nas atividades extras do dia." : ""}
     ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.etapa ? `<br>Algumas séries ficaram abaixo do alvo, mas ${w.exAlvo.verdes} de ${w.exAlvo.total} exercícios ficaram no alvo (80% ou mais): o treino conta para a etapa.` : w.full ? `<br>Séries abaixo do alvo em mais de 20% dos exercícios: a carga se mantém e esse treino não conta para a etapa.` : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga, e o gasto conta só as marcadas."}</p>`, "good");
 }
@@ -615,7 +616,7 @@ function corridaNoLocal() {
   const c = corridaMissao(), tr = S.tracking, caixa = html => `<div class="tile" style="margin:8px 0 12px"><div class="lbl">🏃 Corrida da missão</div>${html}</div>`;
   if (tr?.missao) return caixa(`${mostrador(tr, barraCorrida(c), "pare a corrida")}<button class="btn primary block" data-act="pararCorrida">■ Parar a corrida</button>`);
   if (corridaEmAtividades()) return caixa(`<p class="small" style="margin:6px 0">Há uma corrida ligada em Atividades extras (${fmt(tr.dist / 1000, 2)} km).</p><button class="btn block" data-act="correrMissao">Contar na missão</button>`);
-  return caixa(`<div style="margin:8px 0">${barraCorrida(c)}</div>${tr ? "" : `<button class="btn ${c.pronta ? "ghost sm" : ""} block" data-act="correrMissao">▶ ${c.pronta ? "Correr mais" : c.trechos ? "Continuar a corrida" : "Correr agora com o GPS"}</button>`}`);
+  return caixa(`<div style="margin:8px 0">${barraCorrida(c)}</div><button class="btn ${c.pronta ? "ghost sm" : ""} block" data-act="correrMissao">▶ ${c.pronta ? "Correr mais" : c.trechos ? "Continuar a corrida" : "Correr agora com o GPS"}</button>`);
 }
 const voltaBotao = () => corridaMissao().pronta
   ? `<p class="small muted" style="margin:6px 0 0">A corrida da missão já está completa. Se for voltar correndo, bata a saída e ligue o GPS em <a href="#/extras">Atividades extras</a>: a volta conta como atividade a mais.</p>`
@@ -650,14 +651,15 @@ actions.sairCorrendo = async () => {
   if (!homeOk()) return void locate(); // explica como cadastrar a casa
   if (slotHoje() !== "workout" || S.days[today()]?.workout?.in) return refresh();
   if (corridaEmAtividades() && !await confirmBox("Sair correndo", `Já há uma corrida ligada em Atividades extras (${fmt(S.tracking.dist / 1000, 2)} km). Ela passa a ser a ida da missão.`, "Contar na missão")) return;
-  if (!ligarTrecho("ida")) return;
+  if (!await abrirVaga()) return; // ex.: Dungeon de Campo em pausa
+  if (!ligarTrecho("ida")) { save(); return refresh(); }
   save(); refresh(); toast("GPS ligado. Boa corrida!");
 };
 actions.naoChegou = async () => {
   if (!await confirmBox("Não vou mais ao local", "A corrida continua, agora como atividade extra comum: é só finalizar em Atividades. A missão de hoje segue aberta.", "Virar atividade extra")) return;
   soltarCorridas(); save(); location.hash = "#/extras";
 };
-actions.correrMissao = () => { if (sessaoAtiva() && ligarTrecho("local")) { save(); refresh(); } };
+actions.correrMissao = async () => { if (sessaoAtiva() && await abrirVaga()) { ligarTrecho("local"); save(); refresh(); } };
 actions.pararCorrida = () => {
   if (trechoAoVivo() !== "local") return refresh();
   const f = fecharTrecho(), m = marcarCorrida(today(), false);
@@ -683,6 +685,7 @@ actions.sairVoltando = async () => {
   const pos = await locate(); if (!pos) return;
   const motivo = refuse(pos, true, w);
   if (motivo) return sysMessage("Ponto recusado", motivo);
+  if (!await abrirVaga()) return;
   if (trechoAoVivo()) { fecharTrecho(); marcarCorrida(today(), false); }
   if (!ligarTrecho("volta")) { save(); return refresh(); } // sem GPS, nada muda: continua no local
   w.out = pos; w.rota = { ...w.rota, voltando: true };
@@ -693,7 +696,7 @@ actions.sairVoltando = async () => {
     ${resta > 0 ? `<p class="small warn">Até aqui foram menos de ${minPedidos(w)} min: a volta precisa durar pelo menos ${resta} min.</p>` : ""}
     <p class="small muted">Ao chegar, toque em <b>Cheguei em casa: fechar a missão</b>.</p>`, { botao: "Boa corrida" });
 };
-actions.religarVolta = () => { if (sessaoAtiva()?.rota?.voltando && ligarTrecho("volta")) { save(); refresh(); } };
+actions.religarVolta = async () => { if (sessaoAtiva()?.rota?.voltando && await abrirVaga()) { ligarTrecho("volta"); save(); refresh(); } };
 actions.aindaNoLocal = async () => {
   const w = sessaoAtiva(); if (!w?.rota?.voltando) return refresh();
   if (!await confirmBox("Ainda estou no local", "O ponto de saída é desfeito, e você bate outro quando sair. O que o GPS já mediu continua guardado.", "Desfazer a saída")) return;

@@ -354,3 +354,5 @@ README e no Manual).
     marca a linha. O tempo mínimo conta desde a saída de casa, com 15 min no local; na volta, a missão fecha na chegada. Corrigido junto:
     uma segunda corrida mais curta rebaixava para "abaixo do alvo" uma corrida já no alvo, porque os trechos não eram somados.
     - Falta testar num celular de verdade.
+52. **[feito em 31/12, a pedido do jogador]** Guardar um rastreamento em pausa para ligar outro: a Dungeon de Campo pausada não trava mais a
+    corrida da missão. Um guardado por vez; retoma, finaliza ou desiste em Atividades extras.

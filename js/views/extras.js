@@ -159,10 +159,12 @@ views.extras = () => {
   const tracking = tr?.missao ? panel("Corrida da missão", `<p style="margin-top:0">O GPS está com a missão de hoje. Volte para ela para ver a distância, pausar ou chegar.</p><a class="btn primary block" href="#/treino">Voltar para a Missão</a>`) : naDungeon ? panel("Corrida da Dungeon", `<p style="margin-top:0">O GPS está com a Dungeon aberta. Volte para ela para continuar.</p><a class="btn primary block" href="#/portao">Voltar para a Dungeon</a>`) : tr ? panel(tr.campo ? `Dungeon de Campo${tr.pausado ? ": pausado" : ""}` : tr.pausado ? "Pausado" : "Rastreando", `
       ${mostrador(tr, meta ? `<div class="bar" style="height:8px"><i id="tr-meta" style="width:${Math.min(100, tr.dist / 10 / meta)}%;background:${VERDE};box-shadow:0 0 8px ${VERDE}"></i></div>
         <p class="center small muted" style="margin:4px 0 0">Meta: <b>${meta} km</b> num percurso só</p>` : "", "toque em Finalizar")}
+      ${tr.pausado && !S.guardado ? `<button class="btn block" style="margin-bottom:8px" data-act="guardarTrack">Guardar para depois</button>
+        <p class="small muted" style="margin:-2px 0 10px">Libera o GPS para a missão ou para outra atividade. Depois você retoma de onde parou.</p>` : ""}
       <div class="row"><button class="btn ghost grow" data-act="cancelTrack">${tr.campo ? "Desistir" : "Descartar"}</button>
       <button class="btn primary grow" data-act="stopTrack">Finalizar</button></div>`, tr.campo ? "portao" : "", tr.pausado ? `<span class="chip">Pausado</span>` : `<span class="chip warn">${tr.campo ? "Na dungeon" : "Ao vivo"}</span>`).replace('class="panel portao"', `class="panel portao" style="--pc:${VERDE}"`) : "";
   return `${header()}<div class="stack">
-    ${tracking}
+    ${tracking}${S.guardado ? guardadoPanel(S.guardado) : ""}
     ${panel("Atividades extras", `<p class="small muted" style="margin-top:0">O que você fez além da missão diária. As calorias entram no gasto do dia (Início e Evolução).
       Três faixas no dia: <b>${ATIV[0].kcal}</b>, <b>${ATIV[1].kcal}</b> e mais de <b>${ATIV[2].kcal} kcal</b>, +${ATIV[0].xp} XP cada (e +${ATIV[0].hp}, +${ATIV[1].hp} e +${ATIV[2].hp} de ${K().energia.nome}). Atividade rastreada pelo GPS conta inteira; registrada à mão, metade. Não substitui a missão.</p>
       <button class="btn primary block" data-act="newExtra">+ Registrar atividade</button>
@@ -181,10 +183,10 @@ const CAMPO_TIPOS = Object.keys(CAMPO);
 const metaTr = tr => tr.meta ?? metaCampo(tr.tipo); // meta do rank em que o percurso começou
 const podeEntrarCampo = (st = gpsBonusStatus()) => (st.ok || st.pendente) && CAMPO_TIPOS.some(k => !tentouCampo(today(), k));
 export function bonusPanel() {
-  const st = gpsBonusStatus(), usado = bonusWeek(), km = kmCampo(), tr = S.tracking;
+  const st = gpsBonusStatus(), usado = bonusWeek(), km = kmCampo(), tr = S.guardado?.campo ? S.guardado : S.tracking;
   const linha = k => { const T = typeOf(k), v = km[k], tentou = tentouCampo(today(), k), e = tentativaCampo(today(), k), meta = e ? metaDe(e) : metaCampo(k);
     return `<li><span class="grow">${T.icone} ${T.nome.split(" /")[0]} <span class="muted">· ${meta} km</span></span>
-      <b class="num ${v >= meta ? "ok" : ""}">${v == null ? (tentou ? (tr?.campo && tr.tipo === k ? "na dungeon" : "tentativa gasta") : "—") : `${fmt(v, 1)} km ${v >= meta ? "✔" : "✗"}`}</b></li>`; };
+      <b class="num ${v >= meta ? "ok" : ""}">${v == null ? (tentou ? (tr?.campo && tr.tipo === k ? (S.guardado === tr ? "guardada" : "na dungeon") : "tentativa gasta") : "—") : `${fmt(v, 1)} km ${v >= meta ? "✔" : "✗"}`}</b></li>`; };
   const entrar = tr ? (tr.campo ? "" : `<p class="small muted">Finalize o rastreamento atual para entrar.</p>`)
     : podeEntrarCampo(st) ? `<button class="btn primary block" style="margin-top:4px;background:${VERDE};border-color:${VERDE};color:#04140b" data-act="entrarCampo">Entrar na Dungeon de Campo</button>`
     : (st.ok || st.pendente) ? `<p class="small muted">Você já tentou os quatro percursos hoje. Amanhã ela abre de novo.</p>` : "";
@@ -202,7 +204,7 @@ export function bonusPanel() {
 }
 
 actions.entrarCampo = async () => {
-  if (S.tracking || !podeEntrarCampo()) return refresh();
+  if (S.tracking || S.guardado?.campo || !podeEntrarCampo()) return refresh();
   await portaoFx("Dungeon de Campo", VERDE, "Um percurso só, do começo ao fim · toque para continuar", "[ SISTEMA ] Você entrou na Dungeon de Campo.");
   const o = modal(`<div class="ptitle"><h2 style="color:${VERDE}">Dungeon de Campo</h2></div>
     <p class="small muted">Escolha o percurso. O GPS mede do começo ao fim: pode pausar, mas é um percurso só. Desistir depois de 100 m gasta a tentativa do dia.</p>
@@ -377,13 +379,20 @@ const relogio = ms => { const s = Math.floor(ms / 1000);
 const podePausar = tr => !tr.nativo || typeof nativo?.trackPause === "function";
 // Pausa/retomada do Android (a fonte da verdade quando é ele quem rastreia)
 const copiaPausa = (tr, st) => { tr.pausado = !!st.pausado; tr.pausadoMs = st.pausadoMs || 0; tr.pausaInicio = st.pausaInicio || 0; };
+// Números do Android no rastreamento. tr.base: o que já tinha sido medido antes de ele ser guardado e retomado
+function lerNativo(tr, st) {
+  const b = tr.base || {};
+  tr.dist = (b.dist || 0) + (st.dist || 0); tr.elev = (b.elev || 0) + (st.elev || 0);
+  if (st.passos != null) tr.passos = st.passos >= 0 || !(b.passos > 0) ? Math.max(0, b.passos || 0) + st.passos : b.passos;
+  if (st.km1 > 0) tr.km1 = b.km1 ? Math.min(b.km1, st.km1) : st.km1;
+  copiaPausa(tr, st);
+}
 // Passos: o Android 2.2 lê o contador de passos do celular nas atividades a pé (-1 = sem contador; ausente = app antigo)
 const A_PE = ["caminhada", "trilha", "corrida"];
 function mostraPassos(tr, st) {
   const el = $("#tr-passos"); if (!el) return;
   if (st.passos == null) return el.remove(); // app Android antigo: não conta passos
-  tr.passos = st.passos;
-  el.textContent = st.passos >= 0 ? `${fmt(st.passos)} passos`
+  el.textContent = tr.passos >= 0 ? `${fmt(tr.passos)} passos`
     : Date.now() - tr.start > 30000 ? "Sem passos: permita \"Atividade física\" para O Sistema nas permissões do Android" : "";
 }
 
@@ -392,6 +401,7 @@ function adotar() {
   if (S.tracking || !gpsNativo()) return;
   const st = nativeTrack("trackStatus");
   if (!st?.ativo || !typeOf(st.tipo)) return;
+  if (S.guardado?.start === st.start) return void nativeTrack("trackCancel"); // já está guardado: o app fechou antes de desligar o GPS
   S.tracking = { tipo: st.tipo, start: st.start, date: iso(new Date(st.start)), dist: st.dist || 0, nativo: true };
   copiaPausa(S.tracking, st);
   save();
@@ -423,15 +433,16 @@ function stopWatch() {
 }
 
 actions.cancelTrack = async () => {
-  const tr = S.tracking; if (!tr) return;
-  const poucoCampo = tr.campo && tr.dist < 100; // começou sem querer: não gasta a tentativa
-  if (!await confirmBox(tr.campo ? "Desistir da Dungeon de Campo" : "Descartar", tr.campo
-      ? (poucoCampo ? "Ainda não deu 100 m: a tentativa não é gasta e você pode entrar de novo." : `O percurso é descartado e a tentativa ${CAMPO[tr.tipo].nome} de hoje fica gasta.`)
-      : "O percurso rastreado será descartado.", tr.campo ? "Desistir" : "Descartar")) return;
+  const tr = S.tracking; if (!tr || !await confirmaDescarte(tr)) return;
   if (tr.nativo) nativeTrack("trackCancel");
-  if (poucoCampo) { const dd = S.days[tr.date]; if (dd?.campoTent) dd.campoTent = dd.campoTent.filter(k => k !== tr.tipo); }
+  devolveTentativa(tr);
   stopWatch(); keepScreenOn(false); delete S.tracking; save(); refresh();
 };
+const poucoCampo = tr => tr.campo && tr.dist < 100; // começou sem querer: não gasta a tentativa
+const confirmaDescarte = tr => confirmBox(tr.campo ? "Desistir da Dungeon de Campo" : "Descartar", tr.campo
+      ? (poucoCampo(tr) ? "Ainda não deu 100 m: a tentativa não é gasta e você pode entrar de novo." : `O percurso é descartado e a tentativa ${CAMPO[tr.tipo].nome} de hoje fica gasta.`)
+      : "O percurso rastreado será descartado.", tr.campo ? "Desistir" : "Descartar");
+function devolveTentativa(tr) { const dd = S.days[tr.date]; if (poucoCampo(tr) && dd?.campoTent) dd.campoTent = dd.campoTent.filter(k => k !== tr.tipo); }
 
 function setPausa(on) { if (mudaPausa(on)) { save(); refresh(); } }
 function mudaPausa(on) {
@@ -446,8 +457,60 @@ function mudaPausa(on) {
 // Encerra a medição do Android e traz os números finais
 function pararNativo(tr) {
   const st = tr.nativo ? nativeTrack("trackStop") : null; if (!st) return;
-  tr.dist = st.dist || 0; tr.elev = st.elev || 0; tr.passos = st.passos; if (st.km1 > 0) tr.km1 = st.km1; copiaPausa(tr, st);
+  lerNativo(tr, st);
 }
+// ---- guardar para depois -----------------------------------------------------------------------------
+// O celular mede um percurso por vez. Um rastreamento em pausa pode ser guardado (S.guardado) para a vaga ficar livre, por
+// exemplo para a corrida da missão no meio de uma Dungeon de Campo, e depois retomar de onde parou. Um de cada vez.
+const nomeTr = tr => tr.campo ? "Dungeon de Campo" : typeOf(tr.tipo).nome;
+export const guardadoTxt = () => { const g = S.guardado; return g ? `${typeOf(g.tipo).icone} ${nomeTr(g)} guardada: ${fmt(g.dist / 1000, 2)}${g.campo ? ` de ${metaTr(g)}` : ""} km` : ""; };
+async function guardarRastreio() {
+  const tr = S.tracking; if (!tr || tr.missao || tr.dungeon || S.guardado) return false;
+  if (tr.nativo) { const st = nativeTrack("trackStatus"); if (!st?.ativo) { toast("Não consegui ler o GPS do Android. Abra Atividades extras e tente de novo.", 5000); return false; } lerNativo(tr, st); }
+  const g = { ...tr, ativo: ativoMs(tr), pausado: true };
+  for (const k of ["last", "base", "jan", "pausadoMs", "pausaInicio"]) delete g[k];
+  S.guardado = g; delete S.tracking;
+  await save(); // primeiro guarda, só depois desliga o GPS: se o app fechar no meio, nada se perde
+  if (tr.nativo) nativeTrack("trackStop");
+  stopWatch(); keepScreenOn(false);
+  return true;
+}
+// Deixa o GPS livre para a missão: guarda o que estiver ligado, com a confirmação do jogador
+export async function abrirVaga() {
+  const tr = S.tracking; if (!tr || tr.missao || corridaSolta(tr)) return true;
+  if (tr.dungeon || S.guardado) { toast("Há outro rastreamento em andamento. Finalize em Atividades extras primeiro.", 5000); return false; }
+  if (!await confirmBox("Guardar para depois", `${tr.campo ? "A Dungeon de Campo" : `O rastreamento (${typeOf(tr.tipo).nome})`} fica guardad${tr.campo ? "a" : "o"} e em pausa: nada soma e nada se perde. Depois da missão, retome em Atividades extras, de onde parou.`, "Guardar e continuar")) return false;
+  return guardarRastreio();
+}
+actions.guardarTrack = async () => { if (await guardarRastreio()) { refresh(); toast("Guardado. Retome quando quiser.", 3500); } };
+actions.retomarGuardado = () => {
+  const g = S.guardado; if (!g) return refresh();
+  if (S.tracking) return toast(S.tracking.missao ? "O GPS está com a corrida da missão. Termine esse trecho primeiro." : "Há outro rastreamento em andamento. Finalize primeiro.", 5000);
+  const nat = gpsNativo(), start = Date.now() - g.ativo; // o tempo continua de onde estava
+  if (nat) { const r = nativeTrack("trackStart", g.tipo, start, true); if (r !== "ok") return toast(TRACK_ERR[r] || "Não consegui ligar o GPS. Tente de novo.", 5000); }
+  else keepScreenOn(true);
+  const { ativo, nativo: _, ...tr } = g;
+  S.tracking = { ...tr, start, pausado: false, last: null, ...(nat ? { nativo: true, base: { dist: g.dist, elev: g.elev, passos: g.passos, km1: g.km1 } } : {}) };
+  delete S.guardado; save(); refresh();
+};
+actions.finalizarGuardado = async () => {
+  const g = S.guardado; if (!g || !await podeFinalizar(g)) return;
+  delete S.guardado; save(); refresh();
+  return fimRastreio({ ...g, start: Date.now() - g.ativo, pausado: false });
+};
+actions.descartarGuardado = async () => {
+  const g = S.guardado; if (!g || !await confirmaDescarte(g)) return;
+  devolveTentativa(g); delete S.guardado; save(); refresh();
+};
+const guardadoPanel = g => { const meta = g.campo ? metaTr(g) : null;
+  return panel(`${nomeTr(g)}: guardada`, `<p class="mid glow center num" style="margin-top:0">${fmt(g.dist / 1000, 2)} km</p>
+    ${meta ? `<div class="bar" style="height:8px"><i style="width:${Math.min(100, g.dist / 10 / meta)}%;background:${VERDE};box-shadow:0 0 8px ${VERDE}"></i></div><p class="center small muted" style="margin:4px 0 0">Meta: <b>${meta} km</b></p>` : ""}
+    <p class="center small muted">${typeOf(g.tipo).icone} ${typeOf(g.tipo).nome} · ${relogio(g.ativo)} de atividade</p>
+    <p class="small muted">Em pausa: nada soma e o tempo não corre. Ao retomar, o percurso continua do lugar onde você estiver.</p>
+    <button class="btn primary block" style="margin-bottom:8px" data-act="retomarGuardado" ${S.tracking ? "disabled" : ""}>${S.tracking ? "Retomar (depois do GPS atual)" : "▶ Retomar"}</button>
+    <div class="row"><button class="btn ghost grow" data-act="descartarGuardado">${g.campo ? "Desistir" : "Descartar"}</button>
+    <button class="btn grow" data-act="finalizarGuardado">Finalizar</button></div>`, "", `<span class="chip">Guardada</span>`); };
+
 const dadosGps = tr => ({ km: Math.round(tr.dist / 10) / 100, tipo: tr.tipo, ...(tr.passos > 0 ? { passos: tr.passos } : {}), ...(tr.km1 ? { km1: tr.km1 } : {}) });
 
 // ---- corrida da missão, em trechos --------------------------------------------------------------------
@@ -461,7 +524,7 @@ export const corridaEmAtividades = () => corridaSolta(S.tracking); // corrida li
 export function ligarTrecho(qual) {
   const tr = S.tracking;
   if (tr?.missao) { tr.missao = qual; return true; }
-  if (tr && !corridaSolta(tr)) { toast("Há outro rastreamento em andamento. Finalize em Atividades primeiro.", 4000); return false; }
+  if (tr && !corridaSolta(tr)) { toast("Há outro rastreamento em andamento. Guarde ou finalize em Atividades extras.", 4000); return false; }
   if (!tr && !iniciarRastreio("corrida")) return false;
   S.tracking.missao = qual;
   return true;
@@ -496,7 +559,7 @@ export function trechosTxt(date = today()) {
 // uma atividade de corrida (as calorias entram no dia). A tela é a da dungeon (portao.js).
 export function gpsDungeonLigar(ws) {
   const tr = S.tracking;
-  if (tr && tr.dungeon !== ws) { toast("Há outro rastreamento em andamento. Finalize em Atividades primeiro.", 4000); return false; }
+  if (tr && tr.dungeon !== ws) { toast("Há outro rastreamento em andamento. Guarde ou finalize em Atividades extras.", 4000); return false; }
   if (tr) { if (tr.pausado && !mudaPausa(false)) return false; tr.ligadoEm = Date.now(); }
   else { if (!iniciarRastreio("corrida")) return false; Object.assign(S.tracking, { dungeon: ws, ligadoEm: Date.now() }); }
   if (S.tracking.nativo) keepScreenOn(true); else startWatch();
@@ -529,16 +592,20 @@ actions.pauseTrack = () => setPausa(true);
 actions.resumeTrack = () => setPausa(false);
 
 actions.stopTrack = async () => {
-  const tr = S.tracking; if (!tr) return;
-  if (tr.campo && tr.dist / 1000 < metaTr(tr) && !await confirmBox("Finalizar a Dungeon de Campo",
-    `Você tem ${fmt(tr.dist / 1000, 2)} de ${metaTr(tr)} km. Finalizar agora encerra a tentativa ${CAMPO[tr.tipo].nome} de hoje.`, "Finalizar")) return;
+  const tr = S.tracking; if (!tr || !await podeFinalizar(tr)) return;
   pararNativo(tr); stopWatch(); keepScreenOn(false);
   delete S.tracking; save(); refresh();
+  return fimRastreio(tr);
+};
+const podeFinalizar = async tr => !tr.campo || tr.dist / 1000 >= metaTr(tr) || confirmBox("Finalizar a Dungeon de Campo",
+  `Você tem ${fmt(tr.dist / 1000, 2)} de ${metaTr(tr)} km. Finalizar agora encerra a tentativa ${CAMPO[tr.tipo].nome} de hoje.`, "Finalizar");
+// Percurso terminado: a Dungeon de Campo salva sozinha; o resto abre o formulário para conferir
+function fimRastreio(tr) {
   if (tr.campo) return salvarCampo(tr);
   const tempo = Math.max(1, Math.round(ativoMs(tr) / 60000));
   form({ date: tr.date, tipo: tr.tipo, gps: dadosGps(tr),
     dados: { dist: tr.dist >= 50 ? Math.round(tr.dist / 10) / 100 : "", tempo, elev: tr.elev >= 5 ? Math.round(tr.elev) : "" } });
-};
+}
 
 // O 1 km mais rápido do percurso: uma janela que anda junto com os pontos (a mesma conta do Percurso.java no Android).
 // A pausa começa uma janela nova. tr.km1 em segundos.
@@ -594,9 +661,8 @@ export function medidorVivo() {
       if (st && (!st.ativo || !st.rodando) && !religou) { religou = true; nativeTrack("trackStart", tr.tipo, tr.start, !st.ativo); }
       if (st) {
         const mudou = !!st.pausado !== !!tr.pausado; // pausado/retomado pela notificação
-        copiaPausa(tr, st);
+        lerNativo(tr, st);
         if (mudou) { save(); return refresh(); }
-        tr.dist = st.dist || 0;
         const d = $("#tr-dist"); if (d) d.textContent = `${fmt(tr.dist / 1000, 2)} km`;
         mostraPassos(tr, st);
         const m = $("#tr-meta"); if (m) m.style.width = `${Math.min(100, tr.dist / 10 / metaTr(tr))}%`;

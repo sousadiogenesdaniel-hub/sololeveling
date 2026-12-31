@@ -47,6 +47,9 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
   valor inteiro). Editar ou excluir recalcula; um dia da regra antiga (+10/+20) editado é acertado pela regra nova. A tela mostra a
   barra do dia até as duas faixas e um diário (como o da Comida): totais da semana e do mês e cada dia com as suas
   atividades, kcal e XP.
+- **Guardar para depois:** o celular mede um percurso por vez. Um rastreamento em pausa (inclusive a Dungeon de Campo) pode ser
+  guardado para liberar o GPS para a missão ou outra atividade, e depois retomado de onde parou, com a distância e o tempo que
+  tinha. Só um fica guardado por vez. A missão oferece guardar sozinha ao tocar em "Sair correndo de casa" ou "Correr agora".
 - **Passos** (app Android 2.2): na caminhada, trilha e corrida rastreadas pelo GPS, o app conta os passos com o contador
   do próprio celular (permissão "Atividade física"). Aparecem ao vivo, ficam na atividade salva e somam no diário. Só
   informativo: não muda kcal, XP nem a Dungeon de Campo.

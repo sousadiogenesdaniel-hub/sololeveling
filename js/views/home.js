@@ -172,7 +172,7 @@ function kcalCard() {
     ["dungeons", g.dungeons], ["impulsos", g.impulsos]].filter(([, v]) => v > 0).map(([n, v]) => `${n} ~${fmt(v)}`).join(" + ");
   const saldoTxt = `<p class="small muted">Gasto estimado hoje: <b class="num">${fmt(gasto)} kcal</b> · saldo
     <b class="num ${saldo <= 0 ? "ok" : "warn"}">${signed(saldo, 0)} kcal</b>
-    · <a href="#/extras">${S.tracking ? (S.tracking.campo ? "na Dungeon de Campo…" : S.tracking.missao ? "na corrida da missão…" : "rastreando atividade…") : "fez algo a mais?"}</a></p>
+    · <a href="#/extras">${S.tracking ? (S.tracking.campo ? "na Dungeon de Campo…" : S.tracking.missao ? "na corrida da missão…" : "rastreando atividade…") : S.guardado ? (S.guardado.campo ? "Dungeon de Campo guardada" : "atividade guardada") : "fez algo a mais?"}</a></p>
     <p class="small muted" style="margin-top:-6px">${partes}</p>`;
   if (!meta) return panel("Calorias", `<p>Consumido hoje: <b class="num">${fmt(tot.kcal)} kcal</b></p>${saldoTxt}
     <p class="small muted">Defina uma meta de calorias no Perfil para ver quanto ainda pode comer.</p>${macros}`);
