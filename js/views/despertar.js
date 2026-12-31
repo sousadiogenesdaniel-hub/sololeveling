@@ -5,7 +5,7 @@ import { actions, refresh, go } from "../core.js";
 import { S, save } from "../store.js";
 import { today, esc, fmt, fmtDate, addDays } from "../util.js";
 import { panel, toast, aviso, confirmBox } from "../ui.js";
-import { levelInfo, sessaoAtiva } from "../game.js";
+import { levelInfo, sessaoAtiva, isObligated } from "../game.js";
 import { trackById } from "../tracks.js";
 import { classeDe, CLASSES } from "../classes.js";
 import { RANK_COLORS } from "../fx.js";
@@ -53,7 +53,8 @@ const TELAS = {
         <ul class="small ab-lista"><li>Outra classe? A sua coleção <b>vira a da classe nova</b>, peça por peça, no mesmo grau e nível.</li>
         <li>A trilha nova <b>segue da etapa em que você está</b> na modalidade dela.</li></ul>`)}
       ${rc ? panel("Recomeço limpo", `<ul class="small ab-lista" style="margin:0">${rc.zona ? `<li>${rc.multas ? `${rc.multas} multa${rc.multas > 1 ? "s" : ""} pendente${rc.multas > 1 ? "s" : ""} e a` : "A"} Zona de Penalidade <b>saem</b>.</li>` : ""}
-        ${rc.livres ? `<li>${rc.livres} dia${rc.livres > 1 ? "s" : ""} sem missão até ontem <b>não ${rc.livres > 1 ? "são cobrados" : "é cobrado"}</b>.</li>` : ""}<li>XP, nível e Ouro ficam como estão. A sequência recomeça do zero.</li></ul>`) : ""}
+        ${rc.livres ? `<li>${rc.livres} dia${rc.livres > 1 ? "s" : ""} sem missão até ontem <b>não ${rc.livres > 1 ? "são cobrados" : "é cobrado"}</b>.</li>` : ""}<li>XP, nível e Ouro ficam como estão. A sequência recomeça do zero.</li>
+        ${isObligated(today()) && !S.days[today()]?.workout?.done ? `<li class="warn"><b>Hoje já conta:</b> entrando agora, a missão de hoje fecha à meia-noite. Se não vai treinar hoje, entre só amanhã.</li>` : ""}</ul>`) : ""}
       <button class="btn primary block ab-ir" data-act="abreClasse">Escolher a classe</button>
       ${copiasPanel()}</div>`; },
 

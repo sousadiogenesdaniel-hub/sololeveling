@@ -347,5 +347,5 @@ README e no Manual).
     - Testado: mais de 60 mil dungeons geradas sem quebrar nenhuma regra (tempo, máximos, corrida, pernas, equipamento). Cerca de 3% saem
       um pouco fora da duração prevista, quase todas no rank E.
     - Falta testar num celular de verdade, principalmente o GPS dentro da dungeon com a tela apagada.
-50. **[decidido]** Lançar a 3.0 para o jogador começar o dia **31/12/2026** nela: escolher classe e trilha, importar os dados e fazer a
+50. **[feito, publicada em 30/12 à noite com o ok do jogador]** Lançar a 3.0 para o jogador começar o dia **31/12/2026** nela: escolher classe e trilha, importar os dados e fazer a
     missão. O recomeço limpo (item 1) acontece na chegada do backup da versão 2.
