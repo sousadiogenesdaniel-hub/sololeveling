@@ -193,13 +193,21 @@ export function kcalSessao(date, w, { semMarcasTudo = false } = {}) {
   if (!itens.length) return Math.round(k(w.indoor ? MET_INDOOR : metModo(tid), dur));
   const fase = w.fase ?? S.progress?.[tid]?.phase ?? 0, partes = [];
   const tudo = semMarcasTudo && !Object.values(w.sets || {}).flat().some(Boolean); // antigos sem marcas: o plano inteiro
-  // corrida da missão medida pelo GPS: vale o tempo e o ritmo dela, no lugar da estimativa da linha
+  // corrida da missão medida pelo GPS: vale o tempo e o ritmo dela, no lugar da estimativa da linha. Linha no alvo com o GPS
+  // cobrindo só um pedaço (ou só a ida e a volta, num dia de tiros): o resto entra pela estimativa
   const gps = (S.days[date]?.extras || []).filter(e => e.missao && e.dados?.tempo && e.met), corre = gps.length ? linhaCorrida(w)?.i : null;
   if (corre != null) for (const e of gps) partes.push([e.dados.tempo, e.met]);
   itens.forEach((it, e) => {
-    if (e === corre) return;
     const marcas = tudo ? Array(it.series).fill(true) : w.sets?.[e] || [];
     let feito = 0; for (let i = 0; i < it.series; i++) feito += marcas[i] === true ? 1 : marcas[i] === "low" ? 0.7 : 0;
+    if (e === corre) {
+      if (it.un === "m") { if (gps.some(x => !["ida", "volta"].includes(x.gps?.trecho))) return; }
+      else {
+        const medido = gps.reduce((n, x) => n + (it.un === "km" ? x.dados.dist || x.gps?.km || 0 : x.dados.tempo), 0);
+        feito = marcas.includes("low") ? 0 : feito - medido / it.alvo;
+        if (feito < .1) return;
+      }
+    }
     if (feito) for (const [min, met] of partesItem(it, fase)) partes.push([min * feito, met]);
   });
   const ativo = partes.reduce((n, [m]) => n + m, 0);

@@ -128,8 +128,9 @@ function questCard() {
   if (isRestDay(t) && !S.game.needsWorkout) return panel("Missão diária", `<p class="mid">Dia de descanso</p>
     <p class="muted small">Recupere-se. Amanhã o Sistema cobra de novo.${trocaDoDia(t)?.para === t ? ` Descanso trocado: ${fmtShort(trocaDoDia(t).de)} vira dia de missão.` : ""}</p>${barraRank(false)}`);
   const dividido = !!w?.partes && !w.in; // 1ª parte feita, falta a 2ª
+  const correndo = w?.rota?.voltando ? "Voltando" : S.tracking?.missao === "ida" ? "Correndo" : ""; // da casa ao local, ou de volta
   const plan = w?.in || dividido ? w.plano : modoDoDia() ? { titulo: MODOS[modoDoDia()].titulo, modo: true } : workoutFor(t);
-  const estado = dividido ? `<span class="chip warn">Falta a 2ª parte</span>` : w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
+  const estado = correndo ? `<span class="chip warn">${correndo}</span>` : dividido ? `<span class="chip warn">Falta a 2ª parte</span>` : w?.in ? `<span class="chip warn">Em andamento</span>` : `<span class="chip">Pendente</span>`;
   return panel("Missão diária", `
     <p class="mid">${esc(plan.titulo)}</p>
     ${plan.barraAlta && !plan.semBarraAlta && !plan.semAparelhos ? `<p class="small center" style="margin:0 0 6px;color:var(--glow)">📍 Dia do local com barra alta</p>` : ""}
@@ -137,7 +138,7 @@ function questCard() {
     ${premio(R.treinoXp, R.treinoOuro)}
     ${!isObligated(t) ? `<p class="small muted center">Hoje ainda não vale penalidade: a cobrança começa amanhã.</p>` : ""}
     ${trocaDoDia(t)?.de === t ? `<p class="small muted center">O descanso desta semana foi trocado para ${fmtShort(trocaDoDia(t).para)}: hoje é dia de missão.</p>` : ""}
-    <a class="btn primary block" href="#/treino">${dividido ? "Bater o ponto da 2ª parte" : w?.in ? "Continuar treino" : "Ir para a missão"}</a>`, "", estado);
+    <a class="btn primary block" href="#/treino">${correndo ? (w?.rota?.voltando ? "Cheguei em casa" : "Abrir a corrida") : dividido ? "Bater o ponto da 2ª parte" : w?.in ? "Continuar treino" : "Ir para a missão"}</a>`, "", estado);
 }
 
 // ---- resumo do jogador: abre no losango do rank ----
@@ -171,7 +172,7 @@ function kcalCard() {
     ["dungeons", g.dungeons], ["impulsos", g.impulsos]].filter(([, v]) => v > 0).map(([n, v]) => `${n} ~${fmt(v)}`).join(" + ");
   const saldoTxt = `<p class="small muted">Gasto estimado hoje: <b class="num">${fmt(gasto)} kcal</b> · saldo
     <b class="num ${saldo <= 0 ? "ok" : "warn"}">${signed(saldo, 0)} kcal</b>
-    · <a href="#/extras">${S.tracking ? (S.tracking.campo ? "na Dungeon de Campo…" : "rastreando atividade…") : "fez algo a mais?"}</a></p>
+    · <a href="#/extras">${S.tracking ? (S.tracking.campo ? "na Dungeon de Campo…" : S.tracking.missao ? "na corrida da missão…" : "rastreando atividade…") : "fez algo a mais?"}</a></p>
     <p class="small muted" style="margin-top:-6px">${partes}</p>`;
   if (!meta) return panel("Calorias", `<p>Consumido hoje: <b class="num">${fmt(tot.kcal)} kcal</b></p>${saldoTxt}
     <p class="small muted">Defina uma meta de calorias no Perfil para ver quanto ainda pode comer.</p>${macros}`);

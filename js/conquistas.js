@@ -3,7 +3,7 @@
 import { S, meu, meusDias } from "./store.js";
 import { today, addDays, daysBetween, fmt, iso } from "./util.js";
 import { levelInfo, isObligated, weightOn, weightGoal, mealsOf, totals as totalDieta, cotaKcal, RANK_ORDER, weekStart, V_ANDA, inPenalty, emViagemDia } from "./game.js";
-import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, ativas, temTag, ehCarga } from "./tracks.js";
+import { pr, EX_KEY, TEST_KEY, TRACKS, trackById, ativas, temTag, ehCarga, linhaCorrida } from "./tracks.js";
 import { TEMPOS, FEM, DIST, ajustado, ritmoTxt as ritmo } from "./tempos.js";
 import { valorEm } from "./proporcoes.js";
 import { GERAIS, DE_TRILHA } from "./lista-titulos.js";
@@ -95,17 +95,27 @@ export const ehCorrida = e => {
   const km = e.gps?.km ?? e.dados?.dist ?? 0;
   return (e.gps ? e.gps.tipo : e.tipo) === "corrida" && km > 0 && !(e.dados?.tempo > 0 && km * 1000 / e.dados.tempo <= V_ANDA);
 };
+// A corrida da missão medida pelo GPS (a soma dos trechos) pode passar do que a linha pedia, e a linha por tempo nem tem
+// km: { i (a linha), km (o que falta somar) }, ou null
+function kmAMais(rec) {
+  const w = rec.workout, km = (rec.extras || []).filter(e => e.missao).reduce((n, e) => n + (e.dados?.dist || 0), 0), l = w?.done && km ? linhaCorrida(w) : null;
+  if (!l) return null;
+  const q = l.it.alvo * (w.sets?.[l.i] || []).filter(Boolean).length, a = km - (l.it.un === "km" ? q : l.it.un === "m" ? q / 1000 : 0);
+  return a > .05 ? { ...l, km: a } : null;
+}
 export function feitosCorrida() {
   const out = [];
   for (const [d, rec] of meusDias()) {
+    let a = kmAMais(rec);
     for (const w of [rec.workout, rec.treino2]) {
       if (!w?.done || w.plano?.modo) continue;
       (w.plano?.itens || []).forEach((it, e) => {
         const tipo = tipoCorrida(it.nome, it.un), feitas = (w.sets?.[e] || []).filter(Boolean).length; if (!tipo || !feitas) return;
-        const q = it.alvo * feitas;
-        out.push({ d, tipo, nome: it.nome, km: it.un === "km" ? q : it.un === "m" ? q / 1000 : 0, min: it.un === "min" ? q : 0, series: feitas });
+        const q = it.alvo * feitas, gps = w === rec.workout && a?.i === e && it.un !== "m" ? a.km : 0; if (gps) a = null; // medida pelo GPS: km de verdade
+        out.push({ d, tipo, nome: it.nome, km: (it.un === "km" ? q : it.un === "m" ? q / 1000 : 0) + gps, min: it.un === "min" && !gps ? q : 0, series: feitas });
       });
     }
+    if (a) out.push({ d, tipo: a.it.un === "m" ? "leve" : tipoCorrida(a.it.nome, a.it.un) || "leve", nome: a.it.nome, km: a.km, min: 0, series: 0 }); // linha não marcada, ou o que passa dos tiros (aquecimento e volta)
     for (const e of rec.extras || []) if (ehCorrida(e) && !e.missao) out.push({ d, tipo: "livre", nome: TIPOS_CORRIDA.livre, km: e.gps?.km ?? e.dados.dist, min: 0, tempo: e.dados?.tempo || 0, vezes: 1 });
   }
   return out;
@@ -120,6 +130,7 @@ export function totais(ate = today(), desde = "") {
     if (d < desde || d > ate) continue;
     if (rec.workout?.done) t.missoes++;
     for (const e of rec.extras || []) if (e.dados?.dist && !e.missao) t.km += e.dados.dist; // a da missão já conta na missão
+    t.km += kmAMais(rec)?.km || 0;
   }
   for (const f of feitosExercicios()) {
     if (f.d < desde || f.d > ate) continue;

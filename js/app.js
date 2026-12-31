@@ -10,7 +10,7 @@ import { fecharDias, trocaDevida } from "./personagens.js";
 import { showEvents, toast, aviso } from "./ui.js";
 import { celebrate, porqueFx } from "./fx.js";
 import "./views/home.js";
-import "./views/treino.js";
+import { fecharVolta } from "./views/treino.js";
 import "./views/comida.js";
 import "./views/outros.js";
 import "./views/evolucao.js";
@@ -140,6 +140,7 @@ async function aoAbrir(sempre = false, abrindo = false) {
   if (avisando) return;
   avisando = true;
   try {
+    const volta = fecharVolta(); // voltou correndo ontem e não fechou a missão: fecha antes de cobrar o dia
     if (trocaDevida()) { conferirAnki(); const r = closeDays(); render(); await r; } // o ritual já é do personagem que chegou
     if (abrindo && await salaoDeEntrada()) render();
     if (await ritualDoDia()) render(); // primeira abertura do dia: o ritual vem antes de tudo
@@ -148,6 +149,7 @@ async function aoAbrir(sempre = false, abrindo = false) {
     const r = closeDays();
     if (r || sempre) render();
     if (r instanceof Promise) await r;
+    if (volta) { await volta.mostrar(); render(); }
     if (await avisosDoSistema()) render();
   } finally { avisando = false; }
 }

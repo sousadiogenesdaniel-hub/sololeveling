@@ -7,9 +7,9 @@ import { panel as panelBase } from "../ui.js";
 import { completeWorkout, completeTreino2, slotHoje, sessaoAtiva, passTest, isRestDay, kcalSessao, duracaoPlano, grant, R, RANK_ORDER } from "../game.js";
 import { TRACKS, trackById, currentTrack, currentPhase, progress, workoutFor, precisaAparelho, testStatus, TEST_COOLDOWN, JANELA_2A, trackFinished, unitLabel, SESSIONS_PER_STAGE, testKey, setPR,
   nomeDungeonRank, CHEFE_DIAS, chefeAtrasado, medicaoStatus, provasMedicao, medicaoHoje, rankMedido, propV, vOk, V_DIAS, V_MIN,
-  GRUPOS_TRILHA, gravarParte, PARTE_VALE, ehCarga, ehTempo, temTag, SEM_BARRA_ALTA } from "../tracks.js";
+  GRUPOS_TRILHA, linhaCorrida, gravarParte, PARTE_VALE, ehCarga, ehTempo, temTag, SEM_BARRA_ALTA } from "../tracks.js";
 import { nomeTrilha, aplicarMedicao, pularMedicao, vencerAtrasado, falhouAtrasado } from "../medicao.js";
-import { premiarAtividades } from "./extras.js";
+import { premiarAtividades, corridaMissao, marcarCorrida, ligarTrecho, fecharTrecho, soltarCorridas, trechoAoVivo, corridaEmAtividades, trechosTxt, mostrador, medidorVivo } from "./extras.js";
 import { statusList, avaliacaoLiberada, avaliacaoForm, provasHoje, avaliouHoje } from "./avaliacao.js";
 import { camposProva, lerProva, metaEmKg, cargaSugerida, registrarCargas } from "../carga.js";
 import { posMissao } from "../recompensas.js";
@@ -30,13 +30,34 @@ const PUNCH_EXPIRES_H = 5;    // ponto de entrada vence depois disso
 export const MIN_DIST = 1000, MIN_MIN = 30;
 const minDist = () => Math.max(MIN_DIST, S.profile.minDist ?? MIN_DIST);
 const minMin = () => Math.max(MIN_MIN, S.profile.minMin ?? MIN_MIN);
-const elapsedMin = w => (Date.now() - w.in.t) / 60000;
+const elapsedMin = w => (Date.now() - w.in.t) / 60000; // no local
 
 // Treino dividido em dois horários (trilhas combinadas): ponto de entrada e de saída nas duas partes, no mesmo dia
 const PARTE_MIN = 15;         // minutos mínimos de cada parte
 const pausado = w => !!w && !w.done && !w.in && !!w.partes?.length;
 const emCurso = t => sessaoAtiva(t) || (pausado(S.days[t]?.workout) ? S.days[t].workout : null); // andando ou entre as duas partes
 const minFeitos = w => (w.partes || []).reduce((n, x) => n + x.min, 0);
+
+// Missão correndo de casa: a ida e a volta contam na corrida da missão. O percurso medido pelo GPS é a prova, e o tempo
+// de um trecho só conta com TRECHO_M medidos (o local fica sempre a mais de 1 km de casa). w.rota: { saiu (hora de casa),
+// voltando, fim }. O treino só existe a partir do ponto no local: antes disso há só o GPS ligado (S.tracking.missao).
+const TRECHO_M = 900;
+const saiuEm = w => w.rota?.saiu || w.in.t;
+const minPedidos = w => w.partes ? Math.max(PARTE_MIN, minMin() - minFeitos(w)) : minMin();
+// Quantos minutos faltam para poder sair do local, e se quem segura é o mínimo no local
+function faltaSair(w) {
+  const total = minPedidos(w) - (Date.now() - saiuEm(w)) / 60000, local = w.rota?.saiu ? PARTE_MIN - elapsedMin(w) : 0;
+  return { min: Math.ceil(Math.max(total, local)), local: local > total };
+}
+const temCorrida = (w, seg = false) => !seg && !w.indoor && !!linhaCorrida(w);
+// A corrida da missão até agora, somando os trechos: barra e texto (o relógio da tela atualiza os dois)
+const faltaCorrida = c => { const n = c.un === "km" ? Math.max(.01, c.alvo - c.feito) : Math.max(1, Math.ceil(c.alvo - c.feito));
+  return `falta${n >= 2 ? "m" : ""} <b>${c.un === "km" ? fmt(n, 2) : n} ${c.un}</b>`; };
+const txtCorrida = c => !c.mede ? `${fmt(c.km, 2)} km corridos. Os tiros você marca na lista.`
+  : c.pronta ? `✔ Corrida completa: ${fmt(c.feito, c.un === "km" ? 2 : 0)} de ${fmt(c.alvo, c.alvo % 1 ? 1 : 0)} ${c.un}`
+  : `${c.un === "km" ? fmt(c.feito, 2) : Math.floor(c.feito)} de ${fmt(c.alvo, c.alvo % 1 ? 1 : 0)} ${c.un} · ${faltaCorrida(c)}`;
+const barraCorrida = c => `${c.mede ? `<div class="bar" style="height:8px"><i id="cm-bar" style="width:${Math.min(100, c.feito / c.alvo * 100)}%"></i></div>` : ""}
+  <p class="center small ${c.pronta ? "ok" : "muted"}" id="cm-txt" style="margin:4px 0 0">${txtCorrida(c)}</p>`;
 
 // Locais de treino: o ponto só vale dentro do raio de um local cadastrado
 export const SPOT = { raio: 100, folgaMax: 50, max: 3, carenciaDias: 3 };
@@ -552,6 +573,7 @@ function feitoCard(w, seg = false) {
       <div class="tile"><div class="lbl">Gasto</div><div class="val num">~${w.kcal} kcal</div></div>
       <div class="tile"><div class="lbl">${w.plano.modo ? "Tipo" : "Séries"}</div><div class="val">${w.plano.modo ? MODOS[w.plano.modo].icone : w.hit ? "No alvo" : w.etapa ? `${w.exAlvo.verdes}/${w.exAlvo.total} no alvo` : w.full ? "Abaixo" : "Parcial"}</div></div></div>
     <p class="small muted">${w.indoor ? "Treino indoor validado pelo clima." : `Ponto: entrada ${fmtTime(w.in.t)} (${fmt(w.in.dist / 1000, 1)} km de casa) · saída ${fmtTime(w.out.t)} (${fmt(w.out.dist / 1000, 1)} km)${w.partes?.length > 1 ? `. Dividido em duas partes: ${w.partes.map(x => `${x.min} min`).join(" + ")}` : ""}`}
+    ${!seg && trechosTxt() ? `<br>🏃 Corrida medida pelo GPS: ${trechosTxt()}.` : ""}
     ${seg ? "<br>Não é a missão: as calorias entraram nas atividades extras do dia." : ""}
     ${w.plano.modo ? "<br>Dia especial: o treino da fila fica para a próxima." : w.hit ? "" : w.etapa ? `<br>Algumas séries ficaram abaixo do alvo, mas ${w.exAlvo.verdes} de ${w.exAlvo.total} exercícios ficaram no alvo (80% ou mais): o treino conta para a etapa.` : w.full ? `<br>Séries abaixo do alvo em mais de 20% dos exercícios: a carga se mantém e esse treino não conta para a etapa.` : "<br>Como nem todas as séries foram marcadas, este treino não conta para subir a carga, e o gasto conta só as marcadas."}</p>`, "good");
 }
@@ -574,18 +596,137 @@ function andamentoCard(cur, seg = false) {
   }
   return panel(segundoTit(seg, plan.titulo), `
     <div class="timer num glow" id="timer">00:00</div>
-    <p class="center small muted">${cur.indoor ? "Dungeon Indoor" : `Entrada às ${fmtTime(cur.in.t)} · ${cur.in.spot ? esc(cur.in.spot) : fmt(cur.in.dist / 1000, 1) + " km de casa"}`} · mínimo ${need} min</p>
-    ${cur.partes ? `<p class="small center ok" style="margin-top:0">2ª parte. A 1ª foi das ${fmtTime(cur.partes[0].in.t)} às ${fmtTime(cur.partes[0].out.t)} (${cur.partes[0].min} min).</p>` : ""}${barraAltaHtml(plan)}
+    <p class="center small muted">${cur.indoor ? "Dungeon Indoor" : `${cur.rota?.saiu ? `Saiu de casa às ${fmtTime(cur.rota.saiu)} · chegou` : "Entrada"} às ${fmtTime(cur.in.t)} · ${cur.in.spot ? esc(cur.in.spot) : fmt(cur.in.dist / 1000, 1) + " km de casa"}`} · mínimo ${need} min${cur.rota?.saiu ? ` desde a saída, ${PARTE_MIN} deles aqui` : ""}</p>
+    ${cur.partes ? `<p class="small center ok" style="margin-top:0">2ª parte. A 1ª foi das ${fmtTime(cur.partes[0].in.t)} às ${fmtTime(cur.partes[0].out.t)} (${cur.partes[0].min} min).</p>` : ""}${temCorrida(cur, seg) ? corridaNoLocal() : ""}${barraAltaHtml(plan)}
     <p class="small muted center">Toque 1× na série = no alvo · 2× = abaixo do alvo (a carga não sobe) · 3× = desmarca. O gasto do treino conta só as séries marcadas.</p>
     ${exerciseList(cur, plan, true)}
     ${botaoSemAparelhos(plan, cur)}
     ${cur.indoor
       ? `<label class="btn primary block" style="margin-top:12px">Concluir: tirar selfie de prova
           <input type="file" accept="image/*" capture="user" class="hidden" data-chg="finishIndoor"></label>`
-      : `<button class="btn primary block" style="margin-top:12px" data-act="punchOut">Bater ponto: saída</button>`}
+      : `<button class="btn primary block" style="margin-top:12px" data-act="punchOut">Bater ponto: saída</button>${temCorrida(cur, seg) ? voltaBotao() : ""}`}
     ${plan.combinado && !cur.indoor && !cur.partes && !seg ? `<button class="btn block" style="margin-top:8px" data-act="dividirTreino">⏸ Dividir: sair agora e voltar hoje</button>
       <p class="small muted" style="margin:4px 0 0">Ex.: a corrida de manhã e a força à noite. Ponto nas duas partes, no mínimo ${PARTE_MIN} min em cada. A missão só vale com as duas no mesmo dia.</p>` : ""}
     <button class="btn ghost sm block" style="margin-top:8px" data-act="cancelWorkout">Cancelar este treino</button>`, "", chip);
+}
+
+// No local, a corrida da missão: ligar, parar e quanto falta. Cada vez que liga é um trecho, e a força fica fora do GPS
+function corridaNoLocal() {
+  const c = corridaMissao(), tr = S.tracking, caixa = html => `<div class="tile" style="margin:8px 0 12px"><div class="lbl">🏃 Corrida da missão</div>${html}</div>`;
+  if (tr?.missao) return caixa(`${mostrador(tr, barraCorrida(c), "pare a corrida")}<button class="btn primary block" data-act="pararCorrida">■ Parar a corrida</button>`);
+  if (corridaEmAtividades()) return caixa(`<p class="small" style="margin:6px 0">Há uma corrida ligada em Atividades extras (${fmt(tr.dist / 1000, 2)} km).</p><button class="btn block" data-act="correrMissao">Contar na missão</button>`);
+  return caixa(`<div style="margin:8px 0">${barraCorrida(c)}</div>${tr ? "" : `<button class="btn ${c.pronta ? "ghost sm" : ""} block" data-act="correrMissao">▶ ${c.pronta ? "Correr mais" : c.trechos ? "Continuar a corrida" : "Correr agora com o GPS"}</button>`}`);
+}
+const voltaBotao = () => corridaMissao().pronta
+  ? `<p class="small muted" style="margin:6px 0 0">A corrida da missão já está completa. Se for voltar correndo, bata a saída e ligue o GPS em <a href="#/extras">Atividades extras</a>: a volta conta como atividade a mais.</p>`
+  : `<button class="btn block" style="margin-top:8px" data-act="sairVoltando">🏃 Bater a saída e voltar correndo</button>
+     <p class="small muted" style="margin:4px 0 0">Terminou a força e falta corrida? O ponto de saída vale agora, a volta completa os km e a missão fecha quando você chegar em casa.</p>`;
+
+// A caminho do local: o GPS está ligado e a missão só começa no ponto de entrada
+function idaCard(w) {
+  const plan = w?.plano || workoutFor(today()), c = corridaMissao(today(), plan);
+  return panel(plan.titulo, `<p class="mid ok" style="margin-top:0">🏃 A caminho do local</p>
+    ${mostrador(S.tracking, c ? barraCorrida(c) : "", "bata o ponto de entrada")}
+    <button class="btn primary block" data-act="punchIn">Cheguei: bater ponto ${w ? "da 2ª parte" : "de entrada"}</button>
+    <p class="small muted">No ponto, a corrida para sozinha e o Sistema mostra quanto falta. O tempo mínimo conta desde a saída de casa, com pelo menos ${PARTE_MIN} min no local.</p>
+    <details><summary class="small">Ver o treino de hoje</summary>${exerciseList(w || null, plan, false)}</details>
+    <button class="btn ghost sm block" style="margin-top:8px" data-act="naoChegou">Não vou mais ao local</button>`, "", `<span class="chip warn">Correndo</span>`);
+}
+// Voltando para casa: o ponto de saída já foi batido no local, e a missão fecha na chegada
+function voltaCard(w) {
+  const tr = S.tracking?.missao ? S.tracking : null, c = corridaMissao();
+  return panel(w.plano.titulo, `<p class="mid ok" style="margin-top:0">🏃 Voltando para casa</p>
+    <p class="small muted">Saída do local às ${fmtTime(w.out.t)}${w.out.spot ? ` · ${esc(w.out.spot)}` : ""}. Já são ${Math.round((w.out.t - saiuEm(w)) / 60000) + minFeitos(w)} min de missão.</p>
+    ${tr ? mostrador(tr, barraCorrida(c), "feche a missão") : `${barraCorrida(c)}<p class="small warn">O GPS está desligado: a volta não está sendo medida.</p><button class="btn block" style="margin-bottom:8px" data-act="religarVolta">▶ Ligar o GPS</button>`}
+    <button class="btn primary block" data-act="chegueiCasa">Cheguei em casa: fechar a missão</button>
+    <p class="small muted">Se esquecer, o Sistema fecha a missão na virada do dia, com o que o GPS mediu.</p>
+    <details><summary class="small">Ver ou corrigir as séries</summary>${exerciseList(w, w.plano, true)}</details>
+    <button class="btn ghost sm block" style="margin-top:8px" data-act="aindaNoLocal">Ainda estou no local</button>`, "", `<span class="chip warn">Voltando</span>`);
+}
+const sairCorrendoHtml = `<button class="btn block" style="margin-top:8px" data-act="sairCorrendo">🏃 Sair correndo de casa</button>
+    <p class="small muted" style="margin:4px 0 8px">O GPS liga agora, e a ida já conta na corrida de hoje. No local, você bate o ponto e faz o resto; a volta também pode contar.</p>`;
+
+actions.sairCorrendo = async () => {
+  if (!homeOk()) return void locate(); // explica como cadastrar a casa
+  if (slotHoje() !== "workout" || S.days[today()]?.workout?.in) return refresh();
+  if (corridaEmAtividades() && !await confirmBox("Sair correndo", `Já há uma corrida ligada em Atividades extras (${fmt(S.tracking.dist / 1000, 2)} km). Ela passa a ser a ida da missão.`, "Contar na missão")) return;
+  if (!ligarTrecho("ida")) return;
+  save(); refresh(); toast("GPS ligado. Boa corrida!");
+};
+actions.naoChegou = async () => {
+  if (!await confirmBox("Não vou mais ao local", "A corrida continua, agora como atividade extra comum: é só finalizar em Atividades. A missão de hoje segue aberta.", "Virar atividade extra")) return;
+  soltarCorridas(); save(); location.hash = "#/extras";
+};
+actions.correrMissao = () => { if (sessaoAtiva() && ligarTrecho("local")) { save(); refresh(); } };
+actions.pararCorrida = () => {
+  if (trechoAoVivo() !== "local") return refresh();
+  const f = fecharTrecho(), m = marcarCorrida(today(), false);
+  save(); refresh();
+  toast(m || (f.m < 100 ? "Menos de 100 m: esse trecho não foi guardado." : `Trecho de ${fmt(f.km, 2)} km guardado.`), 4000);
+};
+// Chegou correndo: a ida fecha, e o tempo dela conta se o GPS mediu o percurso. Devolve o texto da chegada
+function chegada(w) {
+  if (!linhaCorrida(w) || S.tracking.date !== today()) { delete S.tracking.missao; return ""; } // dia especial, ou saiu antes da meia-noite
+  const f = fecharTrecho(), vale = f.m >= TRECHO_M;
+  w.rota = vale ? { saiu: f.inicio } : {};
+  marcarCorrida(today(), false);
+  const c = corridaMissao();
+  return `<p class="ok">🏃 Ida: <b>${fmt(f.km, 2)} km</b> em ${relogioMin(f.min)}</p>${barraCorrida(c)}
+    <p class="small muted">${vale ? `O tempo conta desde a saída de casa, às ${fmtTime(f.inicio)}: no mínimo ${minPedidos(w) > PARTE_MIN ? `${minPedidos(w)} min no total e ` : ""}${PARTE_MIN} min aqui.` : `O GPS mediu menos de ${TRECHO_M} m, então o tempo conta a partir de agora: no mínimo ${minPedidos(w)} min.`}
+    ${c.pronta || !c.mede ? "" : " O que falta da corrida pode ser aqui ou na volta."}</p>`;
+}
+const relogioMin = m => `${Math.floor(m)} min${m % 1 >= .05 ? ` ${Math.round(m % 1 * 60)} s` : ""}`;
+actions.sairVoltando = async () => {
+  const w = sessaoAtiva(); if (!w || !temCorrida(w) || w.rota?.voltando) return refresh();
+  const falta = Math.ceil(PARTE_MIN - elapsedMin(w));
+  if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b>: são pelo menos ${PARTE_MIN} min no local antes de voltar.</p>`);
+  const pos = await locate(); if (!pos) return;
+  const motivo = refuse(pos, true, w);
+  if (motivo) return sysMessage("Ponto recusado", motivo);
+  if (trechoAoVivo()) { fecharTrecho(); marcarCorrida(today(), false); }
+  if (!ligarTrecho("volta")) { save(); return refresh(); } // sem GPS, nada muda: continua no local
+  w.out = pos; w.rota = { ...w.rota, voltando: true };
+  save(); refresh();
+  const c = corridaMissao(), resta = Math.ceil(minPedidos(w) - (pos.t - saiuEm(w)) / 60000);
+  sysMessage("Saída registrada", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p>
+    <p>${c.mede && !c.pronta ? `Da corrida, ${faltaCorrida(c)}.` : "A volta já está contando."}</p>
+    ${resta > 0 ? `<p class="small warn">Até aqui foram menos de ${minPedidos(w)} min: a volta precisa durar pelo menos ${resta} min.</p>` : ""}
+    <p class="small muted">Ao chegar, toque em <b>Cheguei em casa: fechar a missão</b>.</p>`, { botao: "Boa corrida" });
+};
+actions.religarVolta = () => { if (sessaoAtiva()?.rota?.voltando && ligarTrecho("volta")) { save(); refresh(); } };
+actions.aindaNoLocal = async () => {
+  const w = sessaoAtiva(); if (!w?.rota?.voltando) return refresh();
+  if (!await confirmBox("Ainda estou no local", "O ponto de saída é desfeito, e você bate outro quando sair. O que o GPS já mediu continua guardado.", "Desfazer a saída")) return;
+  fecharTrecho(); delete w.out; delete w.rota.voltando; marcarCorrida(today(), false);
+  save(); refresh();
+};
+actions.chegueiCasa = async () => {
+  const w = sessaoAtiva();
+  if (!w?.rota?.voltando) { const v = fecharVolta(); refresh(); return v?.mostrar(); } // passou da meia-noite com a tela aberta
+  const m = S.tracking?.missao ? S.tracking.dist : 0, vale = m >= TRECHO_M;
+  const falta = Math.ceil(minPedidos(w) - ((vale ? Date.now() : w.out.t) - saiuEm(w)) / 60000);
+  if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b> para o mínimo de ${minPedidos(w)} min.</p>${vale ? "" : `<p class="small muted">O tempo da volta só conta com pelo menos ${TRECHO_M} m medidos pelo GPS (até agora, ${fmt(m)} m). Continue correndo por perto.</p>`}`);
+  const c = corridaMissao();
+  if (c.mede && !c.pronta && w.sets?.[linhaCorrida(w).i]?.[0] !== true && !await confirmBox("Fechar a missão", `A corrida ainda não está completa: ${txtCorrida(c)}. Fechando agora, ${c.feito >= c.alvo * .5 ? "ela fica abaixo do alvo" : "ela não é marcada"}.`, "Fechar assim")) return;
+  fecharMissaoNaVolta(w, vale ? Date.now() : w.out.t, today());
+  return finish(w);
+};
+function fecharMissaoNaVolta(w, fim, date) {
+  if (trechoAoVivo()) fecharTrecho();
+  marcarCorrida(date); w.rota.fim = fim; delete w.rota.voltando;
+}
+// Voltou correndo e esqueceu de fechar: na virada do dia o Sistema fecha a missão com o que o GPS mediu, se deu o tempo
+// mínimo. Uma ida que não chegou ao local vira atividade comum. Roda antes de fechar os dias; devolve { mostrar } ou null
+export function fecharVolta() {
+  const t = today(), d = Object.keys(S.days).find(k => k < t && k > (S.game.lastProcessed || "") && S.days[k].workout?.rota?.voltando && !S.days[k].workout.done);
+  if (!d) { if (S.tracking?.missao && S.tracking.date !== t) { delete S.tracking.missao; save(); } return null; }
+  const w = S.days[d].workout, f = trechoAoVivo() ? fecharTrecho({ limite: true }) : null, fim = w.out.t + (f?.m >= TRECHO_M ? f.min * 60000 : 0);
+  if (minPedidos(w) > (fim - saiuEm(w)) / 60000) { soltarCorridas(d); save(); return null; }
+  fecharMissaoNaVolta(w, fim, d);
+  contasDoTreino(w, d);
+  const events = completeWorkout(d), pos = posMissao(w, d);
+  save();
+  return { mostrar: () => telaMissaoConcluida(events, pos, w, d) };
 }
 
 // Treino dividido, entre as duas partes: o que já foi e o botão de voltar
@@ -596,6 +737,7 @@ function pausaCard(w) {
     <p class="small warn">A missão ainda não vale: volte hoje, até a meia-noite, e bata o ponto da 2ª parte.</p>
     ${barraAltaHtml(plan)}${exerciseList(w, plan, false)}
     <button class="btn primary block" style="margin-top:12px" data-act="punchIn">Bater ponto: entrada da 2ª parte</button>
+    ${temCorrida(w) && !corridaMissao().pronta ? sairCorrendoHtml : ""}
     <button class="btn ghost sm block" style="margin-top:8px" data-act="cancelWorkout">Cancelar este treino</button>`, "", `<span class="chip warn">Dividido</span>`);
 }
 actions.dividirTreino = async () => {
@@ -606,8 +748,9 @@ actions.dividirTreino = async () => {
   const pos = await locate(); if (!pos) return;
   const motivo = refuse(pos, true, w);
   if (motivo) return sysMessage("Ponto recusado", motivo);
-  w.partes = [{ in: w.in, out: pos, min: Math.round((pos.t - w.in.t) / 60000) }];
-  delete w.in;
+  if (trechoAoVivo()) { fecharTrecho(); marcarCorrida(today(), false); }
+  w.partes = [{ in: w.in, out: pos, min: Math.round((pos.t - saiuEm(w)) / 60000) }];
+  delete w.in; delete w.rota;
   save(); refresh();
   sysMessage("1ª parte registrada", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p><p class="small">Volte <b>hoje</b> para a 2ª parte: ponto de entrada e de saída de novo.</p>`, { botao: "Até daqui a pouco" });
 };
@@ -628,6 +771,7 @@ function antesCard(seg = false, extra = "") {
     ${botaoSemAparelhos(plan)}
     <p class="small muted">${viagem() ? `Em viagem: bata o ponto de entrada em qualquer lugar a ${VIAGEM.km} km ou mais de casa` : `Para valer: bata o ponto de entrada ${activeSpots().length ? "no seu local de treino" : `a mais de ${fmt(minDist() / 1000, 1)} km de casa`}`} (GPS preciso), treine pelo menos ${minMin()} min e bata o ponto de saída no ${viagem() ? "mesmo lugar" : "local"}.</p>
     <button class="btn primary block" data-act="punchIn">Bater ponto: entrada</button>
+    ${temCorrida({ plano: plan }, seg) ? sairCorrendoHtml : ""}
     ${seg || (temTag("academia") && !temTag("corrida")) ? "" : `<button class="btn ghost block" style="margin-top:8px" data-act="checkRain">🌧 Chuva forte? Verificar clima</button>`}
     ${escolha}${seg ? "" : botaoDoente()}`,
     "", `<span class="chip ${plan.leve ? "ok" : ""}">${plan.leve ? "Semana leve · " : ""}Etapa ${plan.stage}/${plan.stages}</span>`);
@@ -635,7 +779,10 @@ function antesCard(seg = false, extra = "") {
 
 // Ponto de entrada que passou de 5 h: vence
 function vencerPonto(t) {
-  for (const k of ["workout", "treino2"]) { const w = S.days[t]?.[k]; if (w?.in && !w.done && elapsedMin(w) > PUNCH_EXPIRES_H * 60) { if (w.partes?.length) delete w.in; else delete day(t)[k]; save(); } } // dividido: a 1ª parte fica
+  for (const k of ["workout", "treino2"]) { const w = S.days[t]?.[k]; if (w?.in && !w.done && !w.rota?.voltando && elapsedMin(w) > PUNCH_EXPIRES_H * 60) { // voltando para casa: o ponto de saída já está batido
+    if (w.partes?.length) { delete w.in; delete w.rota; if (S.tracking?.missao) delete S.tracking.missao; } // dividido: a 1ª parte fica
+    else { delete day(t)[k]; if (k === "workout") soltarCorridas(t); }
+    save(); } }
 }
 
 function todayCard() {
@@ -647,7 +794,8 @@ function todayCard() {
   }
   const cur = S.days[t]?.workout;
   if (cur?.done) return feitoCard(cur);
-  if (cur?.in) return andamentoCard(cur);
+  if (cur?.in) return cur.rota?.voltando ? voltaCard(cur) : andamentoCard(cur);
+  if (trechoAoVivo()) return idaCard(cur);
   if (pausado(cur)) return pausaCard(cur);
   return antesCard();
 }
@@ -728,29 +876,33 @@ actions.punchIn = async () => {
   const slot = slotHoje(), dd = day();
   if (dd[slot]?.in) return refresh();
   if (pausado(dd[slot])) { // 2ª parte do treino dividido
-    dd[slot].in = pos; save(); refresh();
-    return sysMessage("2ª parte iniciada", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p>
-      <p class="small muted">Pelo menos ${Math.max(PARTE_MIN, minMin() - minFeitos(dd[slot]))} min até a saída.</p>`, { botao: "Bom treino" });
+    dd[slot].in = pos; const veio = trechoAoVivo() ? chegada(dd[slot]) : ""; save(); refresh();
+    return sysMessage("2ª parte iniciada", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p>${veio}
+      ${veio ? "" : `<p class="small muted">Pelo menos ${minPedidos(dd[slot])} min até a saída.</p>`}`, { botao: "Bom treino" });
   }
   const m = modoDoDia();
   const plano = m ? { titulo: MODOS[m].titulo, modo: m, itens: [], idx: null } : workoutFor(today());
   dd[slot] = { trackId: S.track.id, plano, in: pos, sets: {} };
+  const veio = trechoAoVivo() ? chegada(dd[slot]) : "";
   save(); refresh();
-  sysMessage("Ponto de entrada registrado", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p>
+  sysMessage(veio ? "Chegada registrada" : "Ponto de entrada registrado", `<p>${posLine(pos)}</p><p class="mid glow">${fmtTime(pos.t)}</p>${veio}
     ${voltou != null ? `<p class="ok small">Bem-vindo de volta: o modo viagem acabou (${voltou} dia${voltou === 1 ? "" : "s"} fora).</p>` : ""}
     ${pos.viagem ? `<p class="small">Ponto de viagem: bata a saída neste mesmo lugar.</p>` : activeSpots().length ? "" : `<p class="small warn">Cadastre seu local de treino abaixo: depois de ativo, o ponto só vale dentro dele.</p>`}
-    <p class="small muted">Treine pelo menos ${minMin()} min e bata o ponto de saída ainda no local.</p>`, { botao: "Bom treino" });
+    ${veio ? "" : `<p class="small muted">Treine pelo menos ${minMin()} min e bata o ponto de saída ainda no local.</p>`}`, { botao: "Bom treino" });
 };
 
 actions.punchOut = async () => {
   const w = sessaoAtiva(); if (!w) return refresh();
-  const min = w.partes ? Math.max(PARTE_MIN, minMin() - minFeitos(w)) : minMin(), falta = Math.ceil(min - elapsedMin(w));
-  if (falta > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta} min</b> para o tempo mínimo de ${min} min ${w.partes ? "desta parte" : "de treino"}.</p>`);
+  if (w.rota?.voltando) return actions.chegueiCasa();
+  const falta = faltaSair(w);
+  if (falta.min > 0) return sysMessage("Ainda não", `<p>Faltam <b>${falta.min} min</b> para o tempo mínimo de ${falta.local ? `${PARTE_MIN} min no local` : `${minPedidos(w)} min ${w.partes ? "desta parte" : "de treino"}`}.</p>`);
   if (w.plano.modo && !MODOS[w.plano.modo].feito()) return sysMessage("Faltam os resultados", `<p>Registre os resultados ${w.plano.modo === "avaliacao" ? "da avaliação" : "da Dungeon de Rank"} antes de bater o ponto de saída.</p>`);
   const pos = await locate(); if (!pos) return;
   const motivo = refuse(pos, true, w);
   if (motivo) return sysMessage("Ponto recusado", motivo);
   w.out = pos;
+  if (trechoAoVivo()) fecharTrecho();
+  if (w === S.days[today()].workout) marcarCorrida();
   finish(w);
 };
 
@@ -810,15 +962,19 @@ actions.delSpot = async ({ id }) => {
   save(); refresh();
 };
 
-async function finish(w) {
-  w.durMin = Math.round(((w.out?.t ?? Date.now()) - w.in.t) / 60000);
+// Duração (com a ida e a volta correndo), cargas e calorias do treino que terminou
+function contasDoTreino(w, date) {
+  w.durMin = Math.round(((w.rota?.fim ?? w.out?.t ?? Date.now()) - saiuEm(w)) / 60000);
   if (w.partes?.length) { // dividido: a duração soma as duas partes, e o treino vai da 1ª entrada à última saída
     w.partes.push({ in: w.in, out: w.out, min: w.durMin });
     w.durMin = minFeitos(w); w.in = w.partes[0].in;
   }
   registrarCargas(w); // academia: a carga de cada exercício e a sugestão do próximo treino
   w.fase = S.progress?.[w.trackId]?.phase ?? 0; // o ritmo da corrida no gasto depende da fase
-  w.kcal = kcalSessao(today(), w);
+  w.kcal = kcalSessao(date, w);
+}
+async function finish(w) {
+  contasDoTreino(w, today());
   if (w === S.days[today()].treino2) { // treino no descanso: soma nas atividades extras e anda a trilha
     const events = [...completeTreino2(), ...premiarAtividades(today())];
     delete day().foco2;
@@ -833,11 +989,13 @@ async function finish(w) {
 }
 
 actions.cancelWorkout = async () => {
-  if (!await confirmBox("Cancelar treino", "O ponto de entrada e as séries marcadas serão apagados.", "Cancelar treino")) return;
-  const d = day();
+  const corre = (S.days[today()]?.extras || []).some(e => e.missao) || trechoAoVivo();
+  if (!await confirmBox("Cancelar treino", `O ponto de entrada e as séries marcadas serão apagados.${corre ? " A corrida de hoje não se perde: vira atividade extra." : ""}`, "Cancelar treino")) return;
+  const d = day(); let ev = [];
   if (d.treino2?.in && !d.treino2.done) delete d.treino2;
-  else { delete d.workout; delete d.modo; delete d.modoTrilha; }
+  else { delete d.workout; delete d.modo; delete d.modoTrilha; ev = soltarCorridas(); }
   save(); refresh();
+  if (ev.length) showEvents("Atividade registrada", ev);
 };
 
 // ---- chuva forte: Dungeon Indoor ---------------------------------------------------
@@ -941,11 +1099,17 @@ views.treino = () => {
 let tick = null;
 views.treino.after = () => {
   clearInterval(tick);
-  const el = $("#timer"); if (!el) return;
+  if (S.tracking?.missao) medidorVivo();
+  const el = $("#timer"), cm = $("#cm-txt"); if (!el && !cm) return;
   const upd = () => {
+    if (!(el || cm).isConnected) return clearInterval(tick);
     const w = sessaoAtiva();
-    if (!w?.in || !el.isConnected) return clearInterval(tick);
-    const s = Math.floor((Date.now() - w.in.t) / 1000);
+    if (cm && S.tracking?.missao) { // a corrida da missão ao vivo
+      const c = corridaMissao(today(), w?.plano || S.days[today()]?.workout?.plano || workoutFor(today()));
+      if (c) { cm.innerHTML = txtCorrida(c); cm.className = `center small ${c.pronta ? "ok" : "muted"}`; const b = $("#cm-bar"); if (b) b.style.width = `${Math.min(100, c.feito / c.alvo * 100)}%`; }
+    }
+    if (!el || !w?.in) return;
+    const s = Math.floor((Date.now() - saiuEm(w)) / 1000);
     const hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
     el.textContent = (hh ? hh + ":" : "") + String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
   };

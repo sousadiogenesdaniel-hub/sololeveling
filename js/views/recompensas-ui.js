@@ -72,7 +72,7 @@ export const linhaEv = e => {
 const linhaTxt = t => `<li><span class="grow" style="text-align:left">${esc(t)}</span></li>`;
 
 // Missão concluída: animação da missão → comemoração de nível/rank → janela da missão → Baú → títulos → classe
-export async function telaMissaoConcluida(events, pos, w = null) {
+export async function telaMissaoConcluida(events, pos, w = null, date = today()) {
   const todos = [...events, ...pos.ev];
   if (w) await missaoFx(w);
   await celebrate(todos);
@@ -83,7 +83,7 @@ export async function telaMissaoConcluida(events, pos, w = null) {
       ${pos.linhas.map(linhaTxt).join("")}${pos.marcos.map(m => linhaTxt(`Marco: ${m.texto}`)).join("")}</ul>
     <p class="small muted">Nível ${li.level} · ${fmt(li.into)} / ${fmt(li.need)} XP${corposNovos ? ` · ${K().t.guardado(corposNovos)} esperando ${noExercito()}` : ""}</p>`,
     { botao: "Abrir o Baú do Sistema" });
-  await abrirBauAnimado();
+  await abrirBauAnimado(date);
   await anunciarDungeonRank(); // a missão de hoje pode ter aberto a Dungeon de Rank (metade ou fim da fase)
   if (pos.campo?.bau) await bauFx(pos.campo.bau.raridade, RAR[pos.campo.bau.raridade].nome, RAR[pos.campo.bau.raridade].cor, pos.campo.bau.premios);
   await mostrarCrescimento(pos.niveis, pos.evolucoes);

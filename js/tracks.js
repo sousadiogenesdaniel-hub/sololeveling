@@ -350,11 +350,13 @@ function comRitmo(dica, ph) {
   return dica.replace("{ritmo}", ritmoTxt(min)).replace("{tiro}", ritmoTxt(min - (t[2] === "t10" ? 8 : 20) / 60));
 }
 
-// A linha principal de corrida de um treino (sem aquecimento e trote): { i, it } ou null
+// A linha de corrida de um treino: { i, it, trote } ou null. É a principal; no dia que só tem o trote de aquecimento, é ele
 export function linhaCorrida(w) {
   const l = w?.plano?.modo ? [] : w?.plano?.itens || [];
   const i = l.findIndex(it => it.corrida ? it.corrida !== "trote" : ["km", "m", "min"].includes(it.un) && /corrida|trote|tiro|forte \+/i.test(it.nome) && !/aquec|estacion/i.test(it.nome));
-  return i < 0 ? null : { i, it: l[i] };
+  if (i >= 0) return { i, it: l[i], trote: false };
+  const j = l.findIndex(it => it.un === "min" && /trote/i.test(it.nome));
+  return j < 0 ? null : { i: j, it: l[j], trote: true };
 }
 
 // ---- Sem barra alta hoje ------------------------------------------------------------------------------
@@ -457,4 +459,4 @@ function workoutBase(date, indoor = false) {
 // "x" (academia) e "xc" (com o peso do corpo): máximo estimado ÷ peso do corpo · "t10", "t21", "t42": velocidade → tempo
 export const ehCarga = un => un === "x" || un === "xc";
 export const unitLabel = (v, un) => un === "reps" ? `${v} reps` : ehCarga(un) ? `${typeof v === "number" ? v.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : v}× o peso`
-  : ehTempo(un) ? (v > 0 ? tempoTxt(minDe(v, un)) : "sem tempo") : `${v} ${un}`;
+  : ehTempo(un) ? (v > 0 ? tempoTxt(minDe(v, un)) : "sem tempo") : `${String(v).replace(".", ",")} ${un}`;

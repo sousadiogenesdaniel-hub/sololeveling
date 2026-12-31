@@ -186,9 +186,13 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
 
   - **Corrida calibrada:** a distância do treino parte da maior corrida das últimas 6 semanas e sobe até 15% por vez,
     até alcançar o plano da etapa. Quem já corre bem mais do que o plano pede recebe até 1,4× dele.
-  - **Corrida da missão pelo GPS:** ao parar o GPS com o treino em andamento, a atividade já vem marcada como "Foi a
-    corrida da missão": a linha por distância é marcada sozinha, e km e calorias contam só na missão (com o tempo e o ritmo do
-    GPS). Não vale para as faixas de atividades extras nem para dungeons.
+  - **Corrida da missão pelo GPS:** no treino em andamento, o quadro "Corrida da missão" liga e para o GPS e mostra quanto
+    falta. Cada vez que liga é um **trecho**, e a soma de todos marca a linha da corrida sozinha: no alvo com 97% ou mais, abaixo do
+    alvo com metade ou mais (só no fim). Vale para as linhas por distância e por tempo corrido, inclusive o trote do dia de pernas;
+    os tiros são marcados à mão. Km e calorias contam só na missão (com o tempo e o ritmo do GPS): não valem para as faixas de
+    atividades extras nem para dungeons. Uma corrida ligada em Atividades extras pode ser trazida ("Contar na missão"), ou
+    marcada como "Foi a corrida da missão de hoje" ao salvar. Recordes de corrida sem parar usam cada trecho, não a soma.
+  - **Sair correndo de casa:** nos treinos com corrida, a ida e a volta contam (ver "Como o treino é verificado").
   - **Treino dividido:** nas combinadas, dá para bater a saída, descansar e voltar no mesmo dia. Ponto nas duas partes, 15 min
     no mínimo em cada; a missão só vale com as duas.
 - **Dungeon de Rank em mais de um dia:** nas combinadas, do B em diante, a corrida é um dia próprio; na Calistenia A e S,
@@ -448,6 +452,13 @@ Não tem servidor nem conta. Todos os dados ficam no próprio aparelho (IndexedD
    Com **locais de treino** cadastrados (até 3, na tela Missão), entrada e saída só valem num raio de 100 m
    de um deles (+ até 50 m de margem do GPS). O primeiro local vale na hora; os seguintes, só 3 dias depois.
 3. Depois de pelo menos 30 min, toque em **Bater ponto: saída**, ainda no local.
+
+**Sair correndo de casa** (missões com corrida): o botão liga o GPS em casa. Chegando ao local, o ponto de entrada fecha a
+ida, mostra quanto falta e os 30 min contam desde a saída de casa, com pelo menos 15 no local; para isso, o GPS precisa ter
+medido 900 m ou mais (a prova é o percurso). A corrida que falta pode ser no local ou na volta: **Bater a saída e voltar
+correndo** registra a saída no local, e a missão fecha em **Cheguei em casa: fechar a missão**. Quem esquece de fechar tem a
+missão fechada na virada do dia, com o que o GPS mediu, se o tempo mínimo foi cumprido. Quem sai e não chega ao local fica com
+uma corrida comum nas atividades extras, e a missão continua aberta. O treino no dia de descanso não tem essa opção.
 
 **Chuva forte:** o botão "Verificar clima" consulta a previsão (Open-Meteo, com coordenadas arredondadas): o agora,
 a última hora e a próxima (de 15 em 15 min) e a previsão do dia. Se confirmar chuva forte, libera o treino em casa:

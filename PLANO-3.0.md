@@ -349,3 +349,8 @@ README e no Manual).
     - Falta testar num celular de verdade, principalmente o GPS dentro da dungeon com a tela apagada.
 50. **[feito, publicada em 30/12 à noite com o ok do jogador]** Lançar a 3.0 para o jogador começar o dia **31/12/2026** nela: escolher classe e trilha, importar os dados e fazer a
     missão. O recomeço limpo (item 1) acontece na chegada do backup da versão 2.
+51. **[feito em 31/12, a pedido do jogador]** Missão correndo de casa, com ida e volta: a corrida de casa ao parque, a feita no parque e a
+    da volta contam como a corrida da missão. Cada trecho é um rastreamento próprio (o GPS fica desligado durante a força) e a soma
+    marca a linha. O tempo mínimo conta desde a saída de casa, com 15 min no local; na volta, a missão fecha na chegada. Corrigido junto:
+    uma segunda corrida mais curta rebaixava para "abaixo do alvo" uma corrida já no alvo, porque os trechos não eram somados.
+    - Falta testar num celular de verdade.
